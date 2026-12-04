@@ -11,11 +11,20 @@
     var SIZES = { wide: [640, 280, 48], medium: [470, 250, 46], small: [300, 220, 42] };
     var WIDTH, HEIGHT, PAD, PLOT_W, PLOT_H;
 
-    function setSize(name) {
+    function setSize(name, container) {
         var s = SIZES[name] || SIZES.medium;
-        WIDTH = s[0];
+        var w = s[0];
+        var padLeft = s[2];
+        // Kapsayıcı preset genişlikten darsa (mobil) viewBox'ı gerçek piksel genişliğine eşitle:
+        // böylece SVG küçültülmez, yazılar 1:1 okunur kalır. Masaüstü (geniş kapsayıcı) aynen eskisi gibi.
+        var cw = container && container.clientWidth;
+        if (cw && cw < w) {
+            w = Math.max(240, Math.round(cw));
+            padLeft = Math.min(padLeft, 40);
+        }
+        WIDTH = w;
         HEIGHT = s[1];
-        PAD = { left: s[2], right: 22, top: 14, bottom: 28 };
+        PAD = { left: padLeft, right: w < 400 ? 14 : 22, top: 14, bottom: 28 };
         PLOT_W = WIDTH - PAD.left - PAD.right;
         PLOT_H = HEIGHT - PAD.top - PAD.bottom;
     }
@@ -195,7 +204,7 @@
     /* opts: { series:[{name,color,points:[{date,y}]}], refLines:[{y,label,color}], xDomain:[startDate,endDate],
                format:fn(y), emptyText } */
     function line(container, opts) {
-        setSize(opts.size);
+        setSize(opts.size, container);
         var series = opts.series.filter(function (s) {
             return s.points.length;
         });
@@ -326,7 +335,7 @@
     /* opts: { items:[{date,value}], goal, goalLabel, color, warnColor, isWarn(value, item), format, emptyText }
        isWarn verilmezse hedefi aşan çubuklar uyarı rengiyle çizilir. */
     function bars(container, opts) {
-        setSize(opts.size);
+        setSize(opts.size, container);
         var items = opts.items;
         if (!items.length) {
             container.innerHTML = empty(opts.emptyText || "Gösterilecek veri yok.");
@@ -395,5 +404,26 @@
         container.innerHTML = frame(html) + tips;
     }
 
-    global.DiyetistanCharts = { line: line, bars: bars, empty: empty };
+    // Genişlik değişince (döndürme, pencere boyutu, gizli sayfa görünür olunca) grafiği yeniden çizer.
+    function responsive(draw) {
+        return function (container, opts) {
+            draw(container, opts);
+            container._chartDraw = function () {
+                draw(container, opts);
+            };
+            container._chartWidth = container.clientWidth;
+            if (!container._chartObserver && global.ResizeObserver) {
+                container._chartObserver = new ResizeObserver(function () {
+                    var w = Math.round(container.clientWidth);
+                    if (w && w !== container._chartWidth && container._chartDraw) {
+                        container._chartWidth = w;
+                        container._chartDraw();
+                    }
+                });
+                container._chartObserver.observe(container);
+            }
+        };
+    }
+
+    global.DiyetistanCharts = { line: responsive(line), bars: responsive(bars), empty: empty };
 })(window);
