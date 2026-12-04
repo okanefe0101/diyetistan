@@ -26,6 +26,7 @@
     var timer = null;
     var pushing = false;
     var started = false;
+    var userEmail = null;
 
     // Türkçe karakterleri sadeleştirir; e-posta adresi yalnızca ASCII olabilir.
     function toEmail(name) {
@@ -275,6 +276,16 @@
         var who = document.createElement("span");
         who.className = "auth-session-name";
         who.textContent = username;
+        who.setAttribute("role", "button");
+        who.tabIndex = 0;
+        who.title = "Hesabım";
+        who.addEventListener("click", openProfile);
+        who.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                openProfile();
+            }
+        });
         var btn = document.createElement("button");
         btn.type = "button";
         btn.id = "auth-logout";
@@ -329,6 +340,7 @@
         }
         started = true;
         userId = session.user.id;
+        userEmail = session.user.email;
         global.__DIYETISTAN_USER = userId;
         dataKey = "diyetistan.data." + userId;
         dirtyKey = "diyetistan.dirty." + userId;
@@ -349,6 +361,177 @@
                     document.body.classList.remove("app-loading");
                 });
             });
+    }
+
+    /* ---------- Şifre değiştirme ---------- */
+    function passwordError(err) {
+        var m = String((err && err.message) || "").toLowerCase();
+        if (m.indexOf("different from the old") !== -1) {
+            return "Yeni şifre mevcut şifreyle aynı olamaz.";
+        }
+        if (m.indexOf("at least") !== -1 || m.indexOf("weak") !== -1) {
+            return "Yeni şifre çok kısa ya da zayıf. En az 6 karakter kullanın.";
+        }
+        if (err && err.status === 429) {
+            return "Çok fazla deneme yapıldı. Biraz bekleyip tekrar deneyin.";
+        }
+        return "Şifre değiştirilemedi. Lütfen tekrar deneyin.";
+    }
+
+    function changePassword(current, next) {
+        if (!client || !userEmail) {
+            return Promise.resolve({ ok: false, message: "Oturum bulunamadı. Sayfayı yenileyin." });
+        }
+        // 1) Mevcut şifreyi doğrula
+        return client.auth
+            .signInWithPassword({ email: userEmail, password: current })
+            .then(function (res) {
+                if (res.error) {
+                    if (res.error.status === 429) {
+                        return { ok: false, message: passwordError(res.error) };
+                    }
+                    return { ok: false, message: "Mevcut şifre hatalı." };
+                }
+                // 2) Yeni şifreyi kaydet
+                return client.auth.updateUser({ password: next }).then(function (r) {
+                    if (r.error) {
+                        return { ok: false, message: passwordError(r.error) };
+                    }
+                    // 3) Diğer cihazlardaki oturumları kapat (bu cihaz açık kalır)
+                    return client.auth
+                        .signOut({ scope: "others" })
+                        .catch(function () {})
+                        .then(function () {
+                            return { ok: true };
+                        });
+                });
+            })
+            .catch(function () {
+                return { ok: false, message: "Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin." };
+            });
+    }
+
+    /* ---------- Hesabım penceresi ---------- */
+    var profileDlg = null;
+
+    function buildProfileDialog() {
+        var dlg = document.createElement("dialog");
+        dlg.className = "profile-dialog";
+        dlg.innerHTML =
+            '<div class="profile-dialog-box">' +
+            '<header class="profile-dialog-header">' +
+            '<h2 class="profile-dialog-title">Hesabım</h2>' +
+            '<button type="button" class="profile-dialog-close" data-pd-close aria-label="Kapat">&times;</button>' +
+            "</header>" +
+            '<label class="field"><span class="field-label">Mail</span>' +
+            '<input class="field-input" type="text" data-pd-email disabled /></label>' +
+            '<label class="field"><span class="field-label">Ad Soyad</span>' +
+            '<input class="field-input" type="text" data-pd-fullname disabled /></label>' +
+            '<button type="button" class="button button--secondary profile-dialog-toggle" data-pd-toggle>' +
+            '<i class="button-icon ti ti-key" aria-hidden="true"></i><span class="button-label">Şifre değiştir</span></button>' +
+            '<p class="profile-dialog-status" data-pd-status role="status" hidden></p>' +
+            '<form class="profile-dialog-form" data-pd-form hidden novalidate>' +
+            '<label class="field"><span class="field-label">Mevcut şifre</span>' +
+            '<input class="field-input" type="password" name="current" autocomplete="current-password" /></label>' +
+            '<label class="field"><span class="field-label">Yeni şifre</span>' +
+            '<input class="field-input" type="password" name="next" autocomplete="new-password" minlength="6" /></label>' +
+            '<label class="field"><span class="field-label">Yeni şifre (tekrar)</span>' +
+            '<input class="field-input" type="password" name="repeat" autocomplete="new-password" minlength="6" /></label>' +
+            '<div class="profile-dialog-actions">' +
+            '<button type="button" class="button button--secondary" data-pd-cancel><span class="button-label">Vazgeç</span></button>' +
+            '<button type="submit" class="button button--primary"><span class="button-label">Şifreyi Değiştir</span></button>' +
+            "</div></form></div>";
+        document.body.appendChild(dlg);
+
+        var form = dlg.querySelector("[data-pd-form]");
+        var toggle = dlg.querySelector("[data-pd-toggle]");
+        var status = dlg.querySelector("[data-pd-status]");
+
+        function say(msg, ok) {
+            status.hidden = !msg;
+            status.textContent = msg || "";
+            status.className = "profile-dialog-status" + (ok ? " profile-dialog-status--ok" : " profile-dialog-status--error");
+        }
+        function closeForm() {
+            form.hidden = true;
+            form.reset();
+            toggle.hidden = false;
+        }
+
+        dlg.querySelector("[data-pd-close]").addEventListener("click", function () {
+            dlg.close();
+        });
+        dlg.addEventListener("click", function (e) {
+            if (e.target === dlg) {
+                dlg.close();
+            }
+        });
+        toggle.addEventListener("click", function () {
+            say("");
+            toggle.hidden = true;
+            form.hidden = false;
+            form.elements.current.focus();
+        });
+        dlg.querySelector("[data-pd-cancel]").addEventListener("click", function () {
+            say("");
+            closeForm();
+        });
+
+        form.addEventListener("submit", function (ev) {
+            ev.preventDefault();
+            var current = form.elements.current.value;
+            var next = form.elements.next.value;
+            var repeat = form.elements.repeat.value;
+            var btn = form.querySelector("button[type=submit]");
+
+            if (!current || !next || !repeat) {
+                return say("Tüm alanları doldurun.", false);
+            }
+            if (next.length < 6) {
+                return say("Yeni şifre en az 6 karakter olmalı.", false);
+            }
+            if (next !== repeat) {
+                return say("Yeni şifre ve tekrarı aynı değil.", false);
+            }
+            if (next === current) {
+                return say("Yeni şifre mevcut şifreyle aynı olamaz.", false);
+            }
+            btn.disabled = true;
+            changePassword(current, next).then(function (r) {
+                btn.disabled = false;
+                if (r.ok) {
+                    closeForm();
+                    say("Şifren değiştirildi. Diğer cihazlardaki oturumlar kapatıldı.", true);
+                } else {
+                    say(r.message, false);
+                }
+            });
+        });
+
+        return dlg;
+    }
+
+    function openProfile() {
+        if (!profileDlg) {
+            profileDlg = buildProfileDialog();
+        }
+        var p = null;
+        try {
+            p = global.DiyetistanStore && global.DiyetistanStore.get().profile;
+        } catch (e) {
+            p = null;
+        }
+        var full = p ? [p.name, p.surname].filter(Boolean).join(" ") : "";
+        profileDlg.querySelector("[data-pd-email]").value = userEmail || "";
+        profileDlg.querySelector("[data-pd-fullname]").value = full || "Ayarlar'dan eklenebilir";
+
+        var form = profileDlg.querySelector("[data-pd-form]");
+        form.hidden = true;
+        form.reset();
+        profileDlg.querySelector("[data-pd-toggle]").hidden = false;
+        profileDlg.querySelector("[data-pd-status]").hidden = true;
+
+        profileDlg.showModal();
     }
 
     /* ---------- Giriş formu ---------- */

@@ -355,3 +355,89 @@ body.auth-locked .app {
         background: var(--color-primary-active);
     }
 }
+
+/* ---------- Hesabım penceresi ---------- */
+.auth-session-name {
+    cursor: pointer;
+    transition: color 0.15s;
+}
+.auth-session-name:hover,
+.auth-session-name:focus-visible {
+    color: var(--color-text-primary);
+    text-decoration: none;
+    outline: none;
+}
+
+.profile-dialog {
+    width: min(440px, calc(100vw - 32px));
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-large, 16px);
+    background: var(--color-surface);
+    color: var(--color-text-primary);
+    box-shadow: var(--shadow-popover);
+}
+.profile-dialog::backdrop {
+    background: var(--color-overlay, rgba(0, 0, 0, 0.4));
+}
+.profile-dialog-box {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 24px;
+}
+.profile-dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.profile-dialog-title {
+    font-size: 18px;
+    font-weight: 600;
+}
+.profile-dialog-close {
+    padding: 0 6px;
+    font-size: 24px;
+    line-height: 1;
+    color: var(--color-text-secondary);
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+.profile-dialog-close:hover {
+    color: var(--color-text-primary);
+}
+.profile-dialog .field-input:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+.profile-dialog-toggle {
+    align-self: flex-start;
+}
+.profile-dialog-form[hidden],
+.profile-dialog-toggle[hidden],
+.profile-dialog-status[hidden] {
+    display: none;
+}
+.profile-dialog-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--color-border);
+}
+.profile-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+.profile-dialog-status {
+    font-size: 14px;
+    line-height: 1.5;
+}
+.profile-dialog-status--ok {
+    color: var(--color-success-text, #1a7f4b);
+}
+.profile-dialog-status--error {
+    color: var(--color-danger-text, #c0392b);
+}
