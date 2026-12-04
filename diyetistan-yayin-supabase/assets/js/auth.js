@@ -192,6 +192,58 @@
             });
     }
 
+    /* ---------- Oturum doğrulama ---------- */
+    // Sunucuya sorar: hesap silinmiş ya da geçersizse oturum kapatılır. Ağ hatalarında oturuma dokunulmaz.
+    function checkUser() {
+        return client.auth
+            .getUser()
+            .then(function (res) {
+                var err = res && res.error;
+                if (err && err.status >= 400 && err.status < 500 && err.status !== 429) {
+                    return false;
+                }
+                return true;
+            })
+            .catch(function () {
+                return true;
+            });
+    }
+
+    function kick(id) {
+        try {
+            if (id) {
+                global.localStorage.removeItem("diyetistan.data." + id);
+                global.localStorage.removeItem("diyetistan.backup." + id);
+                global.localStorage.removeItem("diyetistan.corrupt." + id);
+                global.localStorage.removeItem("diyetistan.dirty." + id);
+            }
+        } catch (e) {
+            /* yok say */
+        }
+        client.auth
+            .signOut({ scope: "local" })
+            .catch(function () {})
+            .then(function () {
+                global.location.reload();
+            });
+    }
+
+    function watchSession() {
+        var run = function () {
+            checkUser().then(function (ok) {
+                if (!ok) {
+                    kick(userId);
+                }
+            });
+        };
+        setInterval(run, 5 * 60 * 1000);
+        document.addEventListener("visibilitychange", function () {
+            if (document.visibilityState === "visible") {
+                run();
+            }
+        });
+    }
+
     /* ---------- Uygulamayı başlat ---------- */
     function loadScripts(list, done) {
         if (!list.length) {
@@ -265,6 +317,7 @@
                     document.body.classList.remove("auth-locked");
                     $("auth").hidden = true;
                     addLogout(username);
+                    watchSession();
                     if (isDirty()) {
                         flush();
                     }
@@ -321,7 +374,14 @@
             .getSession()
             .then(function (res) {
                 if (res.data && res.data.session) {
-                    start(res.data.session);
+                    var sess = res.data.session;
+                    checkUser().then(function (ok) {
+                        if (ok) {
+                            start(sess);
+                        } else {
+                            kick(sess.user && sess.user.id);
+                        }
+                    });
                 } else {
                     showForm();
                 }
