@@ -413,6 +413,39 @@
 
     /* ---------- Hesabım penceresi ---------- */
     var profileDlg = null;
+    var SUPPORT_EMAIL = "okan.yilmaz@acibadem.com";
+
+    function legacyCopy(text) {
+        return new Promise(function (resolve, reject) {
+            var ta = document.createElement("textarea");
+            ta.value = text;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            var ok = false;
+            try {
+                ok = document.execCommand("copy");
+            } catch (e) {
+                ok = false;
+            }
+            document.body.removeChild(ta);
+            if (ok) {
+                resolve();
+            } else {
+                reject();
+            }
+        });
+    }
+    function copyText(text) {
+        if (global.navigator && navigator.clipboard && navigator.clipboard.writeText) {
+            return navigator.clipboard.writeText(text).catch(function () {
+                return legacyCopy(text);
+            });
+        }
+        return legacyCopy(text);
+    }
 
     function buildProfileDialog() {
         var dlg = document.createElement("dialog");
@@ -423,10 +456,12 @@
             '<h2 class="profile-dialog-title">Hesabım</h2>' +
             '<button type="button" class="profile-dialog-close" data-pd-close aria-label="Kapat">&times;</button>' +
             "</header>" +
+            '<div class="profile-dialog-row">' +
             '<label class="field"><span class="field-label">Kullanıcı Adı</span>' +
             '<input class="field-input" type="text" data-pd-email disabled /></label>' +
             '<label class="field"><span class="field-label">Ad Soyad</span>' +
             '<input class="field-input" type="text" data-pd-fullname disabled /></label>' +
+            "</div>" +
             '<button type="button" class="button button--secondary profile-dialog-toggle" data-pd-toggle>' +
             '<i class="button-icon ti ti-key" aria-hidden="true"></i><span class="button-label">Şifre değiştir</span></button>' +
             '<p class="profile-dialog-status" data-pd-status role="status" hidden></p>' +
@@ -440,7 +475,14 @@
             '<div class="profile-dialog-actions">' +
             '<button type="button" class="button button--secondary" data-pd-cancel><span class="button-label">Vazgeç</span></button>' +
             '<button type="submit" class="button button--primary"><span class="button-label">Şifreyi Değiştir</span></button>' +
-            "</div></form></div>";
+            "</div></form>" +
+            '<div class="profile-dialog-support">' +
+            "<span>Destek:</span>" +
+            '<button type="button" class="profile-dialog-copy" data-pd-copy aria-label="Destek e-postasını kopyala">' +
+            SUPPORT_EMAIL +
+            "</button>" +
+            '<span class="profile-dialog-tip" data-pd-tip role="status" aria-live="polite">Kopyalandı!</span>' +
+            "</div></div>";
         document.body.appendChild(dlg);
 
         var form = dlg.querySelector("[data-pd-form]");
@@ -457,6 +499,21 @@
             form.reset();
             toggle.hidden = false;
         }
+
+        var tip = dlg.querySelector("[data-pd-tip]");
+        var tipTimer = null;
+        dlg.querySelector("[data-pd-copy]").addEventListener("click", function () {
+            copyText(SUPPORT_EMAIL).then(
+                function () {
+                    tip.classList.add("profile-dialog-tip--show");
+                    clearTimeout(tipTimer);
+                    tipTimer = setTimeout(function () {
+                        tip.classList.remove("profile-dialog-tip--show");
+                    }, 1500);
+                },
+                function () {}
+            );
+        });
 
         dlg.querySelector("[data-pd-close]").addEventListener("click", function () {
             dlg.close();
@@ -536,6 +593,7 @@
         profileDlg.querySelector("[data-pd-toggle]").hidden = false;
         profileDlg.querySelector("[data-pd-status]").hidden = true;
 
+        profileDlg.querySelector("[data-pd-tip]").classList.remove("profile-dialog-tip--show");
         profileDlg.showModal();
     }
 

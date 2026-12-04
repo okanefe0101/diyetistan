@@ -369,7 +369,7 @@ body.auth-locked .app {
 }
 
 .profile-dialog {
-    width: min(440px, calc(100vw - 32px));
+    width: min(480px, calc(100vw - 32px));
     padding: 0;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-large, 16px);
@@ -440,4 +440,65 @@ body.auth-locked .app {
 }
 .profile-dialog-status--error {
     color: var(--color-danger-text, #c0392b);
+}
+
+/* Kullanıcı adı + Ad soyad yan yana */
+.profile-dialog-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+@media (max-width: 480px) {
+    .profile-dialog-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Destek e-postası (sade) */
+.profile-dialog-support {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding-top: 12px;
+    border-top: 1px solid var(--color-border);
+    font-size: 12px;
+    color: var(--color-text-muted);
+}
+.profile-dialog-copy {
+    padding: 2px 4px;
+    font: inherit;
+    color: var(--color-text-secondary);
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: color 0.15s;
+}
+.profile-dialog-copy:hover,
+.profile-dialog-copy:focus-visible {
+    color: var(--color-text-primary);
+    outline: none;
+}
+.profile-dialog-tip {
+    position: absolute;
+    bottom: calc(100% - 4px);
+    left: 50%;
+    padding: 4px 8px;
+    font-size: 12px;
+    color: var(--color-text-primary);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    box-shadow: var(--shadow-popover);
+    opacity: 0;
+    pointer-events: none;
+    white-space: nowrap;
+    transform: translate(-50%, 4px);
+    transition: opacity 0.15s, transform 0.15s;
+}
+.profile-dialog-tip--show {
+    opacity: 1;
+    transform: translate(-50%, 0);
 }
