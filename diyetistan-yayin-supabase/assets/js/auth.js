@@ -36,6 +36,10 @@
             .replace(/[çğıöşü]/g, function (c) {
                 return map[c] || c;
             });
+        // Tam e-posta yazılırsa olduğu gibi kullanılır (ör. okan@diyetistan.com).
+        if (/^[a-z0-9._-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(n)) {
+            return n;
+        }
         if (!/^[a-z0-9._-]+$/.test(n)) {
             return null;
         }
@@ -275,7 +279,7 @@
         var email = toEmail($("auth-user").value);
         var pass = $("auth-pass").value;
         if (!email || !pass) {
-            showError("Kullanıcı adı ve şifre gerekli. Kullanıcı adında yalnızca harf, rakam, nokta, tire ve alt çizgi olabilir.");
+            showError("Kullanıcı adı ve şifre gerekli. Kullanıcı adında yalnızca harf, rakam, nokta, tire ve alt çizgi olabilir (ya da tam e-posta adresini yazın).");
             return;
         }
         var btn = $("auth-submit");
