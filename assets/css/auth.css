@@ -502,3 +502,53 @@ body.auth-locked .app {
     opacity: 1;
     transform: translate(-50%, 0);
 }
+
+/* Giriş ekranı destek e-postası (profile-dialog-support'tan esinli, sola dayalı) */
+.auth-support {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    padding-top: 12px;
+    border-top: 1px solid var(--color-border);
+    font-size: 12px;
+    text-align: left;
+    color: var(--color-text-muted);
+}
+.auth-support-copy {
+    padding: 2px 4px;
+    font: inherit;
+    color: var(--color-text-secondary);
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: color 0.15s;
+}
+.auth-support-copy:hover,
+.auth-support-copy:focus-visible {
+    color: var(--color-text-primary);
+    outline: none;
+}
+.auth-support-tip {
+    position: absolute;
+    bottom: calc(100% - 4px);
+    left: 0;
+    padding: 4px 8px;
+    font-size: 12px;
+    color: var(--color-text-primary);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    box-shadow: var(--shadow-popover);
+    opacity: 0;
+    pointer-events: none;
+    white-space: nowrap;
+    transform: translateY(4px);
+    transition: opacity 0.15s, transform 0.15s;
+}
+.auth-support-tip--show {
+    opacity: 1;
+    transform: translateY(0);
+}

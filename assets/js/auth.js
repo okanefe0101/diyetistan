@@ -637,6 +637,20 @@
             auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
         });
         $("auth-form").addEventListener("submit", onSubmit);
+        var supportTip = $("auth-support-tip");
+        var supportTimer = null;
+        $("auth-support-copy").addEventListener("click", function () {
+            copyText(SUPPORT_EMAIL).then(
+                function () {
+                    supportTip.classList.add("auth-support-tip--show");
+                    clearTimeout(supportTimer);
+                    supportTimer = setTimeout(function () {
+                        supportTip.classList.remove("auth-support-tip--show");
+                    }, 1500);
+                },
+                function () {}
+            );
+        });
         client.auth.onAuthStateChange(function (event) {
             if (event === "SIGNED_OUT" && started) {
                 global.location.reload();

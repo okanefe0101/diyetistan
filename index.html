@@ -35,13 +35,14 @@
                     <p class="auth-text" id="auth-loading">Yükleniyor…</p>
                     <form class="auth-form" id="auth-form" hidden novalidate>
                         <label class="auth-field">
-                            <span class="auth-label">Kullanıcı adı</span>
+                            <span class="auth-label">Kullanıcı Adı</span>
                             <span class="auth-input-wrap">
                                 <i class="auth-input-icon ti ti-user" aria-hidden="true"></i>
                                 <input
                                     class="auth-input"
                                     id="auth-user"
                                     type="text"
+                                    placeholder="Kullanıcı adınızı yazın"
                                     autocomplete="username"
                                     autocapitalize="none"
                                     spellcheck="false"
@@ -52,7 +53,13 @@
                             <span class="auth-label">Şifre</span>
                             <span class="auth-input-wrap">
                                 <i class="auth-input-icon ti ti-lock" aria-hidden="true"></i>
-                                <input class="auth-input" id="auth-pass" type="password" autocomplete="current-password" required />
+                                <input
+                                    class="auth-input"
+                                    id="auth-pass"
+                                    type="password"
+                                    placeholder="Şifrenizi yazın"
+                                    autocomplete="current-password"
+                                    required />
                             </span>
                         </label>
                         <p class="auth-error" id="auth-error" role="alert" hidden></p>
@@ -60,6 +67,11 @@
                             <span class="auth-button-label">Giriş yap</span>
                             <i class="ti ti-arrow-right" aria-hidden="true"></i>
                         </button>
+                        <div class="auth-support">
+                            <span>Destek:</span>
+                            <button type="button" class="auth-support-copy" id="auth-support-copy" aria-label="Destek e-postasını kopyala">okan.yilmaz@acibadem.com</button>
+                            <span class="auth-support-tip" id="auth-support-tip" role="status" aria-live="polite">Kopyalandı!</span>
+                        </div>
                     </form>
                 </div>
             </div>
