@@ -423,7 +423,7 @@
             '<h2 class="profile-dialog-title">Hesabım</h2>' +
             '<button type="button" class="profile-dialog-close" data-pd-close aria-label="Kapat">&times;</button>' +
             "</header>" +
-            '<label class="field"><span class="field-label">Mail</span>' +
+            '<label class="field"><span class="field-label">Kullanıcı Adı</span>' +
             '<input class="field-input" type="text" data-pd-email disabled /></label>' +
             '<label class="field"><span class="field-label">Ad Soyad</span>' +
             '<input class="field-input" type="text" data-pd-fullname disabled /></label>' +
@@ -522,7 +522,12 @@
             p = null;
         }
         var full = p ? [p.name, p.surname].filter(Boolean).join(" ") : "";
-        profileDlg.querySelector("[data-pd-email]").value = userEmail || "";
+        var shownName = userEmail || "";
+        var suffix = "@" + (cfg.emailDomain || "");
+        if (cfg.emailDomain && shownName.toLowerCase().slice(-suffix.length) === suffix.toLowerCase()) {
+            shownName = shownName.slice(0, -suffix.length);
+        }
+        profileDlg.querySelector("[data-pd-email]").value = shownName;
         profileDlg.querySelector("[data-pd-fullname]").value = full || "Ayarlar'dan eklenebilir";
 
         var form = profileDlg.querySelector("[data-pd-form]");
