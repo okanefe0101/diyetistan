@@ -191,6 +191,37 @@ body.auth-locked .app {
     border-radius: 10px;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
+/* Şifre göster/gizle (göz) */
+.auth-input-toggle {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    font-size: 18px;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    transform: translateY(-50%);
+    transition: color 0.15s ease;
+}
+.auth-input-toggle:hover,
+.auth-input-toggle:focus-visible {
+    color: var(--color-text-primary);
+    outline: none;
+}
+.auth-input-toggle:focus-visible {
+    box-shadow: var(--focus-ring);
+}
+#auth-pass {
+    padding-right: 46px;
+}
 .auth-input:focus {
     outline: none;
     border-color: var(--color-primary);

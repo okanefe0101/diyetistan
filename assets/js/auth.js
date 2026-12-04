@@ -637,6 +637,16 @@
             auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
         });
         $("auth-form").addEventListener("submit", onSubmit);
+        var passInput = $("auth-pass");
+        var passToggle = $("auth-pass-toggle");
+        passToggle.addEventListener("click", function () {
+            var show = passInput.type === "password";
+            passInput.type = show ? "text" : "password";
+            passToggle.setAttribute("aria-label", show ? "Şifreyi gizle" : "Şifreyi göster");
+            passToggle.setAttribute("aria-pressed", show ? "true" : "false");
+            passToggle.querySelector("i").className = "ti " + (show ? "ti-eye-off" : "ti-eye");
+            passInput.focus();
+        });
         var supportTip = $("auth-support-tip");
         var supportTimer = null;
         $("auth-support-copy").addEventListener("click", function () {
