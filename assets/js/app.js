@@ -116,22 +116,39 @@
             " g"
         );
     }
-    // Günün toplamı satırındaki makro eki; veritabanı dışı yemekler hesaba katılmaz.
+    // Günün toplamı metni: 3 satır parçası olarak üretilir (kcal / protein + karbonhidrat / yağ + şeker).
+    // Masaüstünde parçalar " · " ile tek satırda akar (görünüm eskisiyle aynı); mobilde CSS parçaları alt alta dizer.
     // Şeker (sugar), karbonhidrat (carbs) değerinin bir alt kümesidir; ayrıca toplama eklenmez, yalnızca bilgi amaçlı gösterilir.
-    function macroSuffix(m) {
-        if (!m || !m.has) {
-            return "";
+    // Veritabanı dışı yemekler makro hesabına katılmaz.
+    function renderDayTotalText(el, kcal, m) {
+        function line(text) {
+            var s = document.createElement("span");
+            s.className = "daily-page-total-line";
+            s.textContent = text;
+            return s;
         }
-        return (
-            " · Protein " +
-            gramText(m.protein) +
-            " · Karbonhidrat " +
-            gramText(m.carbs) +
-            " · Yağ " +
-            gramText(m.fat) +
-            " · Şeker " +
-            gramText(m.sugar) +
-            (m.missing ? " (" + m.missing + " yemek hariç)" : "")
+        function breakSep() {
+            var s = document.createElement("span");
+            s.className = "daily-page-total-sep";
+            s.textContent = " · ";
+            return s;
+        }
+        el.textContent = "";
+        if (kcal === null) {
+            return;
+        }
+        el.appendChild(line("Günün toplamı: " + U.formatNumber(kcal, 0) + " kcal"));
+        if (!m || !m.has) {
+            return;
+        }
+        el.appendChild(breakSep());
+        el.appendChild(line("Protein " + gramText(m.protein) + " · Karbonhidrat " + gramText(m.carbs)));
+        el.appendChild(breakSep());
+        el.appendChild(
+            line(
+                "Yağ " + gramText(m.fat) + " · Şeker " + gramText(m.sugar) +
+                    (m.missing ? " (" + m.missing + " yemek hariç)" : "")
+            )
         );
     }
 
@@ -1461,8 +1478,7 @@
         var dayTotal = $("[data-day-total]");
         var dayCal = C.dayTotals(day).calories;
         dayTotal.hidden = dayCal === null;
-        $("[data-day-total-text]", dayTotal).textContent =
-            dayCal === null ? "" : "Günün toplamı: " + U.formatNumber(dayCal, 0) + " kcal" + macroSuffix(C.dayMacros(day));
+        renderDayTotalText($("[data-day-total-text]", dayTotal), dayCal, dayCal === null ? null : C.dayMacros(day));
         var dayGoalEl = $("[data-day-total-goal]", dayTotal);
         var dayGoal = C.dailyCalorieGoal(S.get(), ui.date).value;
         dayGoalEl.hidden = dayCal === null || typeof dayGoal !== "number";
@@ -1624,6 +1640,130 @@
         }
     }
 
+    // Düzenleme paneli: dar ekranlarda "Düzenle" seçeneği formu yukarıya doldurmak yerine, satır menüsüyle aynı alttan açılan panelde
+    // tarih ve kilo alanlarını gösterir. Kaydet ya da Vazgeç ile kapanır; Vazgeç kaydı olduğu gibi bırakır. Not alanı mobilde gizli olduğu
+    // için panelde yoktur, kaydedilirken mevcut notu aynen korunur.
+    var editSheet = { el: null, form: null, kind: null, id: null, note: "", initial: null };
+
+    function isCompactLayout() {
+        return window.matchMedia("(max-width: 880px)").matches;
+    }
+
+    function ensureEditSheet() {
+        if (editSheet.el) {
+            return editSheet.el;
+        }
+        var el = document.createElement("div");
+        el.className = "row-menu row-edit-sheet";
+        el.hidden = true;
+        el.innerHTML =
+            '<form class="row-menu-panel" role="dialog" aria-modal="true" aria-label="Kaydı düzenle" tabindex="-1" novalidate>' +
+            '<p class="row-menu-title">Kaydı düzenle</p>' +
+            '<label class="field"><span class="field-label">Tarih</span><input class="field-input" type="date" name="date" /></label>' +
+            '<label class="field"><span class="field-label">Kilo (kg)</span><input class="field-input" type="number" name="weight" min="' +
+            SPEC.weight[0] +
+            '" max="' +
+            SPEC.weight[1] +
+            '" step="0.1" inputmode="decimal" placeholder="0,0" /></label>' +
+            '<div class="row-edit-sheet-actions">' +
+            '<button class="button button--primary" type="submit"><span class="button-label">Güncelle</span></button>' +
+            '<button class="button button--secondary" type="button" data-edit-sheet-cancel><span class="button-label">Vazgeç</span></button>' +
+            "</div></form>";
+        document.body.appendChild(el);
+        var form = $("form", el);
+        enhanceDate(form.elements.date);
+        form.addEventListener("submit", function (e) {
+            e.preventDefault();
+            submitEditSheet();
+        });
+        $("[data-edit-sheet-cancel]", el).addEventListener("click", closeEditSheet);
+        // Panelin dışına dokunmak yalnızca değişiklik yoksa kapatır; yazılmış bir değer yanlışlıkla kaybolmasın.
+        el.addEventListener("click", function (e) {
+            if (e.target === el && !editSheetChanged()) {
+                closeEditSheet();
+            }
+        });
+        document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape" && !el.hidden && !controls.open) {
+                closeEditSheet();
+            }
+        });
+        window.addEventListener("resize", function () {
+            if (window.innerWidth > 880) {
+                closeEditSheet();
+            }
+        });
+        editSheet.el = el;
+        editSheet.form = form;
+        return el;
+    }
+
+    function editSheetChanged() {
+        if (!editSheet.form || !editSheet.initial) {
+            return false;
+        }
+        return (
+            editSheet.form.elements.date.value !== editSheet.initial.date ||
+            editSheet.form.elements.weight.value.trim() !== editSheet.initial.weight
+        );
+    }
+
+    function openEditSheet(kind, id) {
+        var rec = S.get()[KINDS[kind].list].filter(function (r) {
+            return r.id === id;
+        })[0];
+        if (!rec || rec.locked === true) {
+            return;
+        }
+        var el = ensureEditSheet();
+        var form = editSheet.form;
+        clearErrors(form);
+        form.elements.date.max = U.today();
+        form.elements.date.value = rec.date;
+        form.elements.weight.value = numberToInput(rec.weight);
+        editSheet.kind = kind;
+        editSheet.id = id;
+        editSheet.note = rec.note || "";
+        editSheet.initial = { date: form.elements.date.value, weight: form.elements.weight.value.trim() };
+        el.hidden = false;
+        $(".row-menu-panel", el).focus();
+    }
+
+    function closeEditSheet() {
+        if (!editSheet.el || editSheet.el.hidden) {
+            return;
+        }
+        if (controls.open) {
+            closeControl();
+        }
+        editSheet.el.hidden = true;
+        editSheet.id = null;
+        editSheet.initial = null;
+    }
+
+    function submitEditSheet() {
+        var form = editSheet.form;
+        var cfg = KINDS[editSheet.kind];
+        clearErrors(form);
+        var dateInput = form.elements.date;
+        if (!U.isDateString(dateInput.value)) {
+            setFieldError(dateInput, "Geçerli bir tarih seçin.");
+            return;
+        }
+        if (dateInput.value > U.today()) {
+            setFieldError(dateInput, "Gelecek tarihli kayıt eklenemez.");
+            return;
+        }
+        var w = readNumber(form.elements.weight, cfg.numeric.weight, true, true);
+        if (w.error) {
+            return;
+        }
+        var res = cfg.save({ id: editSheet.id, date: dateInput.value, weight: w.value, note: editSheet.note });
+        if (report(res, "Kayıt güncellendi.")) {
+            closeEditSheet();
+        }
+    }
+
     function actionButtons(kind, id, editLabel, locked) {
         if (locked) {
             return "";
@@ -1723,6 +1863,14 @@
         }
     }
 
+    // Gönder düğmesinin soldaki simgesi: Ekle için artı, Güncelle için yenile simgesi.
+    function setSubmitIcon(form, iconClass) {
+        var icon = $('button[type="submit"] .button-icon', form);
+        if (icon) {
+            icon.className = "button-icon ti " + iconClass;
+        }
+    }
+
     function resetEntryForm(kind) {
         var form = $('[data-form="' + kind + '"]');
         form.reset();
@@ -1731,6 +1879,7 @@
         ui.edit[kind] = null;
         clearErrors(form);
         $("[data-submit-label]", form).textContent = "Ekle";
+        setSubmitIcon(form, "ti-plus");
         $('[data-action="' + kind + '-cancel"]', form).hidden = true;
     }
 
@@ -1752,8 +1901,10 @@
             form.elements[k].value = rec[k] || "";
         });
         $("[data-submit-label]", form).textContent = "Güncelle";
+        setSubmitIcon(form, "ti-refresh");
         $('[data-action="' + kind + '-cancel"]', form).hidden = false;
-        form.elements.date.focus();
+        // Düzenlemede asıl değişen alan kilo olduğu için odak doğrudan kilo alanına gelir.
+        form.elements.weight.focus();
     }
 
     function submitRecord(kind) {
@@ -2461,7 +2612,11 @@
         var m = action.match(/^(weight)-(edit|delete|cancel)$/);
         if (m) {
             if (m[2] === "edit") {
-                startEdit(m[1], id);
+                if (isCompactLayout()) {
+                    openEditSheet(m[1], id);
+                } else {
+                    startEdit(m[1], id);
+                }
             } else if (m[2] === "delete") {
                 deleteRecord(m[1], id);
             } else {

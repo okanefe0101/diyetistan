@@ -3247,6 +3247,18 @@ body.app-loading {
 
                     & .daily-page-total-text {
                         overflow-wrap: anywhere;
+                        text-align: left;
+
+                        /* Üç satır: kcal / protein + karbonhidrat / yağ + şeker; hepsi sola dayalı. */
+                        & .daily-page-total-line {
+                            display: block;
+                            text-align: left;
+                        }
+
+                        /* Satır geçişlerindeki " · " ayracı mobilde gizlenir. */
+                        & .daily-page-total-sep {
+                            display: none;
+                        }
                     }
 
                     /* Günlük alınan / hedef kalori, makroların altında ayrı satırda durur. */
@@ -4006,13 +4018,19 @@ body.app-loading {
 
                         & .button.row-menu-toggle {
                             display: inline-flex !important;
-                            width: 44px;
-                            height: 44px;
+                            width: 32px;
+                            height: 32px;
+                            padding: 0;
                         }
                     }
                 }
             }
         }
+    }
+
+    .app .app-main .weight-page .weight-page-records .data-table-wrap .data-table tbody td.data-table-cell.data-table-cell--actions {
+        padding-right: var(--space-4);
+        padding-left: 0;
     }
 
     .row-menu {
@@ -4086,6 +4104,34 @@ body.app-loading {
                     border-color: transparent;
                     background: var(--color-surface-secondary);
                     color: var(--color-text-secondary);
+                }
+            }
+        }
+
+        /* Düzenleme paneli: aynı alttan açılan panel, içinde tarih + kilo alanları ve Kaydet / Vazgeç */
+        &.row-edit-sheet {
+            & .row-menu-panel {
+                gap: var(--space-12);
+                overflow: visible;
+                outline: none;
+
+                & .row-edit-sheet-actions {
+                    display: flex;
+                    flex-direction: column;
+                    gap: var(--space-8);
+                    margin-top: var(--space-4);
+
+                    & .button {
+                        width: 100%;
+                        height: 52px;
+                    }
+                }
+
+                /* Takvim, panelin altında kalmasın diye tetikleyicinin üstüne açılır */
+                & .custom-date-popover {
+                    top: auto;
+                    bottom: calc(100% + var(--space-4));
+                    max-width: calc(100vw - 2 * var(--space-16));
                 }
             }
         }
