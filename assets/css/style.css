@@ -1,7 +1,6 @@
 /* ==========================================================================
    DİYETİSTAN – style.css
-   Yalnızca masaüstü. BEM (tire ile birleşik, "__" yok), native CSS nesting.
-   Media query kullanılmaz.
+   BEM (tire ile birleşik, "__" yok), native CSS nesting.
 ========================================================================== */
 
 /* ==========================================================================
@@ -2923,6 +2922,1171 @@ body.app-loading {
             & .tour-card-actions {
                 display: flex;
                 gap: var(--space-8);
+            }
+        }
+    }
+}
+
+/* ==========================================================================
+   MOBİL KENAR ÇUBUĞU (soldan sağa açılan çekmece)
+   Masaüstünde üst çubuk, karartma ve kapatma düğmesi gizlidir; kenar çubuğu
+   olduğu gibi sabit durur. Dar ekranda kenar çubuğu ekran dışına alınır,
+   üst çubuktaki menü düğmesiyle soldan kayarak açılır. Açık durumu
+   sidebar.js ".app" öğesine "app--sidebar-open" sınıfı ekleyerek yönetir.
+========================================================================== */
+.app-topbar,
+.app-sidebar-backdrop {
+    display: none;
+}
+
+.app .app-sidebar .app-sidebar-close {
+    display: none;
+}
+
+@media (max-width: 880px) {
+    body {
+        min-width: 0;
+    }
+
+    .app {
+        --app-topbar-height: 56px;
+
+        grid-template-columns: minmax(0, 1fr);
+        padding-top: calc(var(--app-topbar-height) + env(safe-area-inset-top, 0px));
+    }
+
+    /* Üst çubuk tüm sayfalarda ekranın üstüne sabittir (fixed). ".app" bir grid olduğundan
+       sticky yalnızca kendi grid satırı içinde yapışırdı; bu yüzden fixed kullanılır. */
+    .app .app-topbar {
+        position: fixed;
+        top: 0;
+        right: 0;
+        left: 0;
+        z-index: 40;
+        display: flex;
+        align-items: center;
+        gap: var(--space-12);
+        height: calc(var(--app-topbar-height) + env(safe-area-inset-top, 0px));
+        padding: env(safe-area-inset-top, 0px) calc(var(--space-16) + env(safe-area-inset-right, 0px)) 0 calc(var(--space-16) + env(safe-area-inset-left, 0px));
+        border-bottom: 1px solid var(--color-border);
+        background: var(--color-surface);
+    }
+
+    .app .app-topbar-logo {
+        width: 24px;
+        height: 24px;
+    }
+
+    .app .app-topbar-title {
+        font-size: var(--font-size-18);
+        font-weight: var(--font-weight-bold);
+        letter-spacing: -0.01em;
+    }
+
+    .app .app-sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 100;
+        width: min(var(--sidebar-width), 85vw);
+        height: 100vh;
+        height: 100dvh;
+        max-height: 100dvh;
+        align-self: start;
+        padding-top: calc(var(--space-24) + env(safe-area-inset-top, 0px));
+        padding-bottom: calc(var(--space-24) + env(safe-area-inset-bottom, 0px));
+        padding-left: calc(var(--space-16) + env(safe-area-inset-left, 0px));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        transform: translateX(-100%);
+        visibility: hidden;
+        transition:
+            transform 0.25s ease,
+            visibility 0s linear 0.25s;
+    }
+
+    .app.app--sidebar-open .app-sidebar {
+        transform: translateX(0);
+        visibility: visible;
+        box-shadow: var(--shadow-popover);
+        transition:
+            transform 0.25s ease,
+            visibility 0s;
+    }
+
+    .app .app-sidebar .app-sidebar-close {
+        display: inline-flex;
+        margin-left: auto;
+    }
+
+    .app .app-sidebar-nav-link {
+        min-height: 44px;
+    }
+
+    .app .app-sidebar-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 90;
+        display: block;
+        background: rgba(23, 33, 29, 0.45);
+        opacity: 0;
+        visibility: hidden;
+        transition:
+            opacity 0.25s ease,
+            visibility 0s linear 0.25s;
+    }
+
+    .app.app--sidebar-open .app-sidebar-backdrop {
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 0.25s ease;
+    }
+}
+
+@media (max-width: 880px) and (prefers-reduced-motion: reduce) {
+    .app .app-sidebar,
+    .app .app-sidebar-backdrop {
+        transition: none;
+    }
+}
+
+/* ==========================================================================
+   MOBİL – GENEL BAKIŞ
+   Yalnızca dar ekranda geçerlidir; masaüstü görünümü değişmez.
+   İkincil bilgiler yalnızca gizlenir (HTML, hesaplama ve veri yerinde kalır).
+   Gizleme kuralları, masaüstü kurallarının uzun seçicilerini ezmek için
+   !important kullanır.
+========================================================================== */
+@media (max-width: 880px) {
+    .app .app-main {
+        padding: var(--space-16) calc(var(--space-16) + env(safe-area-inset-right, 0px)) calc(var(--space-32) + env(safe-area-inset-bottom, 0px))
+            calc(var(--space-16) + env(safe-area-inset-left, 0px));
+    }
+
+    /* ---- Mobilde gizlenen ikincil bilgiler ---- */
+    .app .app-main .overview-page .page-header-description,
+    .app .app-main .overview-page .page-header-tools .status-badge,
+    .app .app-main .overview-page .summary-card-macros,
+    .app .app-main .overview-page .overview-chart-stats,
+    .app .app-main .overview-page .legend,
+    .app .app-main .overview-page .overview-motivation-steps,
+    .app .app-main .overview-page .overview-forecast-stats,
+    .app .app-main .overview-page .overview-bmi-scale,
+    .app .app-main .overview-page .overview-bmi-details {
+        display: none !important;
+    }
+
+    /* ---- Üst kısım: başlık üstte, tarih araçları altta tam genişlikte ---- */
+    .app .app-main .overview-page .page-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--space-12);
+        margin-bottom: var(--space-16);
+    }
+
+    .app .app-main .overview-page .page-header .page-header-title {
+        font-size: 24px;
+    }
+
+    .app .app-main .overview-page .page-header .page-header-tools {
+        width: 100%;
+    }
+
+    .app .app-main .overview-page .page-header .date-picker {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .app .app-main .overview-page .page-header .date-picker-input {
+        flex: 1;
+        min-width: 0;
+    }
+
+    /* ---- Özet kartları 2 × 2, ana bölüm tek sütun ---- */
+    .app .app-main .overview-page .overview-page-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-12);
+        margin-bottom: var(--space-12);
+    }
+
+    .app .app-main .overview-page .overview-page-main {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-12);
+    }
+
+    .app .app-main .overview-page .overview-page-main .overview-page-main-left,
+    .app .app-main .overview-page .overview-page-main .overview-page-main-right {
+        gap: var(--space-12);
+    }
+
+    .app .app-main .overview-page .summary-card {
+        padding: var(--space-12) var(--space-16);
+    }
+
+    .app .app-main .overview-page .summary-card .summary-card-value {
+        font-size: 22px;
+    }
+
+    .app .app-main .overview-page .summary-card .summary-card-donut {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-8);
+    }
+
+    .app .app-main .overview-page .summary-card .donut {
+        width: 72px;
+        height: 72px;
+    }
+
+    /* ---- Kartlar: daha dar iç boşluk, başlık ve araçlar gerekirse alt satıra iner ---- */
+    .app .app-main .overview-page .card .card-header {
+        flex-wrap: wrap;
+        padding: var(--space-16) var(--space-16) 0;
+    }
+
+    .app .app-main .overview-page .card .card-body {
+        padding: var(--space-12) var(--space-16) var(--space-16);
+    }
+
+    .app .app-main .overview-page .overview-page-main .card .card-body .overview-daily {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* ---- Kahve tüketimi: başlık ve değer alt alta, sola dayalı ---- */
+    .app .app-main .overview-page .overview-page-main .card .card-body .overview-daily .overview-daily-coffee .overview-daily-coffee-head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-4);
+        text-align: left;
+    }
+
+    .app .app-main .overview-page .segmented {
+        display: flex;
+        width: 100%;
+    }
+
+    .app .app-main .overview-page .segmented .segmented-button {
+        flex: 1;
+        padding: 0 var(--space-8);
+    }
+}
+
+
+/* ==========================================================================
+   MOBİL – GÜNLÜK KAYITLAR
+   Ekran 880px ve altındayken geçerli kurallar. İkincil bilgiler yalnızca
+   gizlenir; HTML, hesaplama ve veri yerinde kalır. Seçiciler masaüstü
+   kurallarıyla aynı özgüllükte yazılmıştır, dosyada sonra geldikleri için
+   onları ezer.
+========================================================================== */
+@media (max-width: 880px) {
+    .app {
+        & .app-main {
+            & .daily-page {
+                /* ---- Mobilde gizlenen ikincil bilgiler ---- */
+                & .page-header .page-header-description,
+                & .daily-page-form .daily-page-details .card .card-body .water .water-hint,
+                & .daily-page-form .daily-page-details .card .card-body .coffee .coffee-hint {
+                    display: none !important;
+                }
+
+                /* ---- Üst kısım: başlık üstte, tarih araçları altta tam genişlikte ---- */
+                & .page-header {
+                    flex-direction: column;
+                    align-items: stretch;
+                    gap: var(--space-12);
+                    margin-bottom: var(--space-16);
+
+                    & .page-header-title {
+                        font-size: 24px;
+                    }
+
+                    & .page-header-tools {
+                        flex-direction: column;
+                        align-items: stretch;
+                        gap: var(--space-8);
+                        width: 100%;
+
+                        & .date-picker {
+                            width: 100%;
+                            min-width: 0;
+
+                            & .date-picker-input {
+                                flex: 1;
+                                min-width: 0;
+                            }
+                        }
+
+                        /* Kayıt durumu rozeti üst çubuğun en sağında, çubuğa göre dikey ortalı durur.
+                           Üst çubuk (40) üstünde, karartma (90) ve çekmecenin (100) altında kalır. */
+                        & .status-badge {
+                            position: fixed;
+                            top: calc(env(safe-area-inset-top, 0px) + var(--app-topbar-height) / 2);
+                            right: calc(var(--space-16) + env(safe-area-inset-right, 0px));
+                            z-index: 41;
+                            max-width: calc(100vw - 217px);
+                            height: auto;
+                            min-height: 28px;
+                            padding: var(--space-4) var(--space-8);
+                            line-height: 1.25;
+                            text-align: center;
+                            white-space: normal;
+                            transform: translateY(-50%);
+                        }
+                    }
+                }
+
+                /* ---- Günlük toplam bandı ---- */
+                & .daily-page-total {
+                    flex-direction: column;
+                    align-items: stretch;
+                    gap: var(--space-8);
+                    margin-bottom: var(--space-12);
+                    padding: var(--space-12);
+                    line-height: 1.5;
+
+                    & .daily-page-total-text {
+                        overflow-wrap: anywhere;
+                    }
+
+                    /* Günlük alınan / hedef kalori, makroların altında ayrı satırda durur. */
+                    & .daily-page-total-goal {
+                        margin-left: 0;
+                        padding-top: var(--space-8);
+                        border-top: 1px solid var(--color-border);
+                        color: var(--color-text-primary);
+                        font-weight: var(--font-weight-medium);
+                        white-space: normal;
+                    }
+                }
+
+                /* ---- Form: iki sütunlu düzen tek sütuna iner ---- */
+                & .daily-page-form {
+                    grid-template-columns: minmax(0, 1fr);
+                    grid-auto-rows: auto;
+                    row-gap: var(--space-12);
+                    column-gap: 0;
+
+                    & .daily-page-meals {
+                        & .meal-card {
+                            grid-column: 1;
+                            grid-row-end: auto !important;
+
+                            &:nth-of-type(even) {
+                                grid-column: 1;
+                            }
+
+                            & .meal-card-header {
+                                gap: var(--space-8);
+                                padding: var(--space-16) var(--space-16) 0;
+
+                                & .meal-card-template {
+                                    & .button {
+                                        height: 44px;
+                                        min-width: 44px;
+                                    }
+
+                                    & .meal-card-template-menu {
+                                        width: min(280px, calc(100vw - 3 * var(--space-16)));
+                                        max-height: 50vh;
+
+                                        & .meal-card-template-menu-item {
+                                            height: 44px;
+                                        }
+                                    }
+                                }
+                            }
+
+                            & .meal-card-body {
+                                grid-template-columns: minmax(0, 1fr);
+                                gap: var(--space-12);
+                                padding: var(--space-12) var(--space-16) var(--space-16);
+
+                                & .meal-card-summary {
+                                    flex-direction: column;
+                                    align-items: flex-start;
+                                    gap: var(--space-4);
+
+                                    & .meal-card-macros {
+                                        flex: none;
+                                        width: 100%;
+                                        display: grid;
+                                        grid-template-columns: repeat(2, minmax(0, 1fr));
+                                        gap: var(--space-8) var(--space-12);
+                                        font-size: var(--font-size-13);
+
+                                        & .meal-card-macros-item {
+                                            min-width: 0;
+                                            flex-wrap: wrap;
+                                        }
+
+                                        & .meal-card-macros-note {
+                                            grid-column: 1 / -1;
+                                            text-align: left;
+                                        }
+                                    }
+                                }
+
+                                & .meal-card-foods {
+                                    & .meal-card-foods-list {
+                                        gap: var(--space-12);
+
+                                        & .meal-card-foods-item {
+                                            flex-wrap: wrap;
+                                            gap: var(--space-8);
+
+                                            & .meal-card-foods-item-name {
+                                                order: 1;
+                                                flex: 1 1 calc(100% - 53px);
+                                                min-width: 0;
+
+                                                & .field-input {
+                                                    height: 44px;
+                                                    font-size: 16px;
+                                                }
+
+                                                & .meal-card-foods-item-suggestions {
+                                                    right: -52px;
+                                                    max-height: min(240px, 40vh);
+
+                                                    & .meal-card-foods-item-suggestion {
+                                                        min-height: 44px;
+                                                    }
+                                                }
+                                            }
+
+                                            & .button {
+                                                order: 2;
+                                                flex: none;
+                                                align-self: center;
+                                                width: 44px;
+                                                height: 44px;
+                                            }
+
+                                            & .meal-card-foods-item-amount,
+                                            & .meal-card-foods-item-calories {
+                                                order: 3;
+                                                flex: 1 1 0;
+                                                min-width: 0;
+                                                height: 44px;
+                                                padding: 0 var(--space-12);
+
+                                                & .field-input {
+                                                    flex: 1 1 0;
+                                                    width: auto;
+                                                    height: 44px;
+                                                    margin-block: -1px;
+                                                    font-size: 16px;
+                                                }
+                                            }
+
+                                            & .meal-card-foods-item-calories {
+                                                order: 4;
+
+                                                & .field-input {
+                                                    width: auto;
+                                                }
+                                            }
+                                        }
+
+                                        & .meal-card-foods-item .meal-card-foods-item-amount .field-input,
+                                        & .meal-card-foods-item .meal-card-foods-item-calories .field-input {
+                                            width: auto;
+                                        }
+                                    }
+
+                                    & .button {
+                                        align-self: stretch;
+                                        height: 44px;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    & .daily-page-details {
+                        & .card {
+                            grid-column: 1;
+                            grid-row-end: auto !important;
+
+                            &:has(.coffee),
+                            &:has(.daily-other) {
+                                grid-column: 1;
+                            }
+
+                            & .card-header {
+                                padding: var(--space-16) var(--space-16) 0;
+                            }
+
+                            & .card-body {
+                                padding: var(--space-12) var(--space-16) var(--space-16);
+
+                                & .water {
+                                    & .water-value {
+                                        font-size: 28px;
+
+                                        & .water-value-icon {
+                                            font-size: 24px;
+                                        }
+                                    }
+
+                                    & .water-controls {
+                                        gap: var(--space-8);
+
+                                        & .button {
+                                            flex: none;
+                                            width: 44px;
+                                            height: 44px;
+                                        }
+
+                                        & .water-controls-field .field-input {
+                                            height: 44px;
+                                            font-size: 16px;
+                                        }
+                                    }
+                                }
+
+                                & .coffee {
+                                    & .coffee-value {
+                                        font-size: 28px;
+
+                                        & .coffee-value-icon {
+                                            font-size: 24px;
+                                        }
+                                    }
+
+                                    & .coffee-controls {
+                                        gap: var(--space-8);
+
+                                        & .button {
+                                            flex: none;
+                                            width: 44px;
+                                            height: 44px;
+                                        }
+
+                                        & .coffee-controls-field .field-input {
+                                            height: 44px;
+                                            font-size: 16px;
+                                        }
+                                    }
+                                }
+
+                                & .daily-other {
+                                    & .daily-other-score {
+                                        & .daily-other-score-label .daily-other-score-hint {
+                                            display: block;
+                                            margin-left: 0;
+                                        }
+
+                                        & .score-picker {
+                                            grid-template-columns: repeat(5, minmax(0, 1fr));
+                                            gap: var(--space-8);
+
+                                            & .score-picker-button {
+                                                height: 44px;
+                                                font-size: 16px;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+/* ==========================================================================
+   MOBİL – KİLO TAKİBİ
+   Ekran 880px ve altındayken geçerli kurallar. İkincil bilgiler yalnızca
+   gizlenir; HTML, hesaplama ve veri yerinde kalır. Seçiciler masaüstü
+   kurallarıyla aynı ya da daha yüksek özgüllükte yazılmıştır, dosyada sonra
+   geldikleri için onları ezer.
+========================================================================== */
+@media (max-width: 880px) {
+    .app {
+        & .app-main {
+            & .weight-page {
+                /* ---- Mobilde gizlenen ikincil bilgiler ---- */
+                & .page-header .page-header-description {
+                    display: none !important;
+                }
+
+                /* ---- Üst kısım ---- */
+                & .page-header {
+                    margin-bottom: var(--space-16);
+
+                    & .page-header-title {
+                        font-size: 24px;
+                    }
+                }
+
+                /* ---- Özet kartları: 2 sütun, son kart tam genişlikte ---- */
+                & .weight-page-summary {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                    gap: var(--space-12);
+                    margin-bottom: var(--space-12);
+
+                    & .summary-card {
+                        padding: var(--space-12) var(--space-16);
+
+                        & .summary-card-value {
+                            font-size: 22px;
+                        }
+
+                        &:last-child:nth-child(odd) {
+                            grid-column: 1 / -1;
+                        }
+                    }
+                }
+
+                /* ---- Kayıtlar kartı ---- */
+                & .weight-page-records {
+                    gap: var(--space-12);
+                    margin-bottom: var(--space-12);
+
+                    & .card .card-header {
+                        padding: var(--space-16) var(--space-16) 0;
+                    }
+
+                    & .card .card-body {
+                        padding: var(--space-12) var(--space-16) var(--space-16);
+                    }
+
+                    /* Form: Tarih ve Kilo yan yana, Not ve butonlar tam genişlikte */
+                    & .entry-form.entry-form--weight {
+                        grid-template-columns: repeat(2, minmax(0, 1fr));
+                        gap: var(--space-12);
+
+                        & .field .field-input {
+                            height: 44px;
+                            font-size: 16px;
+                        }
+
+                        & .field.field--wide {
+                            grid-column: 1 / -1;
+                        }
+
+                        & .entry-form-actions {
+                            grid-column: 1 / -1;
+
+                            & .button {
+                                flex: 1;
+                                height: 44px;
+                            }
+                        }
+                    }
+
+                    /* Tablo: sayfayla birlikte akar, yalnızca yatayda kendi kutusunda kayar */
+                    & .data-table-wrap {
+                        max-height: none;
+                        overflow-x: auto;
+                        overflow-y: visible;
+                        margin-top: var(--space-12);
+
+                        & .data-table {
+                            & tbody td:first-child {
+                                white-space: nowrap;
+                            }
+
+                            & .data-table-cell.data-table-cell--note {
+                                max-width: 120px;
+                            }
+
+                            & .data-table-cell.data-table-cell--actions .button {
+                                width: 44px;
+                                height: 44px;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+/* ==========================================================================
+   MOBİL – AYARLAR
+   Ekran 880px ve altındayken geçerli kurallar. İkincil bilgiler yalnızca
+   gizlenir; HTML, hesaplama ve veri yerinde kalır. Seçiciler masaüstü
+   kurallarıyla aynı ya da daha yüksek özgüllükte yazılmıştır, dosyada sonra
+   geldikleri için onları ezer.
+========================================================================== */
+@media (max-width: 880px) {
+    .app {
+        & .app-main {
+            & .settings-page {
+                /* ---- Mobilde gizlenen ikincil bilgiler ---- */
+                & .page-header .page-header-description,
+                & .card:has([data-action="product-show"]),
+                & .card:has([name="startPage"]),
+                & .card .card-body .settings-data .settings-data-group:has([data-action="export-json"]) {
+                    display: none !important;
+                }
+
+                /* ---- Üst kısım ---- */
+                & .page-header {
+                    margin-bottom: var(--space-16);
+
+                    & .page-header-title {
+                        font-size: 24px;
+                    }
+                }
+
+                /* ---- Kartlar: daha dar iç boşluk ---- */
+                & .card {
+                    & .card-header {
+                        padding: var(--space-16) var(--space-16) 0;
+                    }
+
+                    & .card-body {
+                        padding: var(--space-12) var(--space-16) var(--space-16);
+                    }
+                }
+
+                & > .card + .card {
+                    margin-top: var(--space-12);
+                }
+
+                /* ---- Form ---- */
+                & .settings-page-form {
+                    gap: var(--space-12);
+                    margin-bottom: var(--space-12);
+
+                    /* Kişisel Bilgiler ve Öğünler: 2 sütun; uzun seçenekli ya da tek kalan alan tam genişlikte */
+                    & .card .card-body .settings-grid {
+                        grid-template-columns: repeat(2, minmax(0, 1fr));
+                        align-items: end;
+                        gap: var(--space-12);
+
+                        & .field:has([name="activity"]),
+                        & .field:has([name="targetWeight"]) {
+                            grid-column: 1 / -1;
+                        }
+
+                        /* Kişisel Hedefler: çiftler yan yana, notlar tam genişlikte */
+                        &.settings-grid--two-columns {
+                            grid-template-columns: repeat(2, minmax(0, 1fr));
+
+                            @media (max-width: 430px) {
+                                grid-template-columns: minmax(0, 1fr);
+                            }
+                        }
+
+                        & .field .field-input {
+                            height: 44px;
+                            font-size: 16px;
+                        }
+                    }
+
+                    /* Görünüm ve Tercihler alt alta */
+                    & .settings-page-row {
+                        grid-template-columns: minmax(0, 1fr);
+                        gap: var(--space-12);
+                    }
+
+                    & .settings-page-actions {
+                        & .button {
+                            flex: 1;
+                            height: 44px;
+                        }
+                    }
+                }
+
+                /* ---- Yemek Veritabanı ve Veri Yönetimi: butonlar tam genişlikte ---- */
+                & .card .card-body .settings-data {
+                    gap: var(--space-12);
+
+                    & .settings-data-group {
+                        &.settings-data-group--row {
+                            flex-direction: column;
+                            align-items: stretch;
+                            gap: var(--space-12);
+
+                            & .settings-data-buttons {
+                                flex-shrink: 1;
+                            }
+                        }
+
+                        & .settings-data-buttons {
+                            flex-direction: column;
+                            gap: var(--space-8);
+
+                            & .button {
+                                width: 100%;
+                                height: 44px;
+                            }
+                        }
+                    }
+                }
+
+                /* ---- Şablonlar tablosu: sayfayla birlikte akar, yalnızca yatayda kendi kutusunda kayar ---- */
+                & .card .card-body .data-table-wrap {
+                    max-height: none;
+                    overflow-x: auto;
+                    overflow-y: visible;
+
+                    & .data-table {
+                        & tbody td:first-child {
+                            white-space: nowrap;
+                        }
+
+                        & .data-table-cell.data-table-cell--note {
+                            max-width: 120px;
+                        }
+
+                        & .data-table-cell.data-table-cell--actions .button {
+                            width: 44px;
+                            height: 44px;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+/* ==========================================================================
+   MOBİL – RAPORLAR
+   Ekran 880px ve altındayken geçerli kurallar. İkincil bilgiler yalnızca
+   gizlenir; HTML, hesaplama ve veri yerinde kalır. Seçiciler masaüstü
+   kurallarıyla aynı özgüllükte yazılmıştır, dosyada sonra geldikleri için
+   onları ezer.
+========================================================================== */
+@media (max-width: 880px) {
+    .app {
+        & .app-main {
+            & .reports-page {
+                /* ---- Mobilde gizlenen ikincil bilgiler ---- */
+                & .page-header .page-header-description {
+                    display: none !important;
+                }
+
+                /* ---- Üst kısım: başlık üstte, tarih aralığı altta tam genişlikte ---- */
+                & .page-header {
+                    flex-direction: column;
+                    align-items: stretch;
+                    gap: var(--space-12);
+                    margin-bottom: var(--space-16);
+
+                    & .page-header-title {
+                        font-size: 24px;
+                    }
+
+                    & .page-header-tools {
+                        width: 100%;
+
+                        & .reports-page-filter {
+                            flex-direction: column;
+                            align-items: stretch;
+                            gap: var(--space-8);
+                            width: 100%;
+
+                            & .segmented {
+                                display: flex;
+                                width: 100%;
+
+                                & .segmented-button {
+                                    flex: 1;
+                                    min-width: 0;
+                                    height: 44px;
+                                    padding: 0 var(--space-4);
+                                    font-size: var(--font-size-12);
+                                    line-height: 1.2;
+                                    text-align: center;
+                                    white-space: normal;
+                                }
+                            }
+
+                            & .reports-page-filter-custom {
+                                width: 100%;
+
+                                & .date-picker-input {
+                                    flex: 1;
+                                    min-width: 0;
+                                    height: 38px;
+                                    font-size: 14px;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                /* ---- Kartlar tek sütun ---- */
+                & .reports-page-grid {
+                    flex-direction: column;
+                    align-items: stretch;
+                    gap: var(--space-12);
+
+                    & .reports-page-col {
+                        flex: none;
+                        width: 100%;
+                        gap: var(--space-12);
+
+                        & .card .card-header {
+                            padding: var(--space-16) var(--space-16) 0;
+                        }
+
+                        & .card .card-body {
+                            gap: var(--space-12);
+                            padding: var(--space-12) var(--space-16) var(--space-16);
+
+                            & .stat-list .stat-list-item {
+                                gap: var(--space-12);
+
+                                & .stat-list-label {
+                                    min-width: 0;
+                                }
+
+                                & .stat-list-value {
+                                    flex-shrink: 0;
+                                    white-space: nowrap;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+/* ==========================================================================
+   MOBİL – DİYALOGLAR, BİLDİRİMLER VE UYARI BANDI
+   Ekran 880px ve altındayken geçerli kurallar. Hiçbir bilgi gizlenmez;
+   yalnızca ölçüler, yerleşim ve dokunma alanları değişir. Seçiciler masaüstü
+   kurallarıyla aynı özgüllükte yazılmıştır, dosyada sonra geldikleri için
+   onları ezer.
+========================================================================== */
+@media (max-width: 880px) {
+    /* ---- Uyarı bandı: uzun metin birden çok satıra yayılır, simge ilk satırda durur ---- */
+    .app {
+        & .app-main {
+            & .alert-banner {
+                align-items: flex-start;
+                gap: var(--space-8);
+                margin-bottom: var(--space-16);
+                padding: var(--space-12);
+
+                & .alert-banner-icon {
+                    margin-top: 1px;
+                }
+
+                & .alert-banner-message {
+                    min-width: 0;
+                    line-height: 1.5;
+                    overflow-wrap: anywhere;
+                }
+            }
+        }
+    }
+
+    /* ---- Bildirimler: üst çubuğun altında, ekran genişliğinde ---- */
+    .toast-area {
+        top: calc(env(safe-area-inset-top, 0px) + var(--app-topbar-height, 56px) + var(--space-8));
+        right: calc(var(--space-16) + env(safe-area-inset-right, 0px));
+        left: calc(var(--space-16) + env(safe-area-inset-left, 0px));
+        width: auto;
+        gap: var(--space-8);
+        pointer-events: none;
+
+        & .toast {
+            padding: var(--space-12);
+
+            & .toast-message {
+                min-width: 0;
+                line-height: 1.5;
+                overflow-wrap: anywhere;
+            }
+        }
+    }
+
+    /* ---- Diyaloglar: ekrana sığar, uzun içerik kendi içinde kayar ---- */
+    .confirm-dialog,
+    .template-dialog,
+    .tab-dialog {
+        width: calc(100% - var(--space-32) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+        max-width: 480px;
+        max-height: calc(100dvh - var(--space-32) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+        overflow-y: auto;
+    }
+
+    .confirm-dialog .confirm-dialog-form,
+    .template-dialog .template-dialog-form,
+    .tab-dialog .tab-dialog-form {
+        padding: var(--space-20);
+    }
+
+    .confirm-dialog .confirm-dialog-form .confirm-dialog-message,
+    .tab-dialog .tab-dialog-form .tab-dialog-message {
+        overflow-wrap: anywhere;
+    }
+
+    /* Düğmeler: yan yana eşit genişlikte, en az 44px */
+    .confirm-dialog .confirm-dialog-form .confirm-dialog-actions,
+    .template-dialog .template-dialog-form .template-dialog-actions,
+    .tab-dialog .tab-dialog-form .tab-dialog-actions {
+        gap: var(--space-12);
+
+        & .button {
+            flex: 1;
+            min-width: 0;
+            height: 44px;
+        }
+    }
+
+    /* Şablon adı alanı: dokunma ölçüsü ve iOS yakınlaştırmasını önleyen yazı boyutu */
+    .template-dialog .template-dialog-form .field .field-input {
+        height: 44px;
+        font-size: 16px;
+    }
+}
+
+
+/* ==========================================================================
+   MOBİL – KİLO TAKİBİ (NOT)
+   Ekran 880px ve altındayken geçerli kurallar. Not alanı ve not sütunu
+   yalnızca gizlenir; HTML, veri ve hesaplama yerinde kalır. Seçiciler
+   masaüstü kurallarıyla aynı ya da daha yüksek özgüllükte yazılmıştır,
+   dosyada sonra geldikleri için onları ezer.
+========================================================================== */
+@media (max-width: 880px) {
+    .app {
+        & .app-main {
+            & .weight-page {
+                & .weight-page-records {
+                    /* Formdaki Not alanı */
+                    & .entry-form.entry-form--weight .field.field--wide {
+                        display: none !important;
+                    }
+
+                    /* Tablodaki Not sütunu (başlık ve hücreler) */
+                    & .data-table-wrap .data-table thead th:nth-child(4),
+                    & .data-table-wrap .data-table tbody td.data-table-cell--note {
+                        display: none !important;
+                    }
+
+                    /* Kalan üç sütun (Tarih, Kilo, Değişim) ve düğmeler için yatay boşluk daraltılır */
+                    & .data-table-wrap .data-table thead th,
+                    & .data-table-wrap .data-table tbody td {
+                        padding-right: var(--space-6);
+                        padding-left: var(--space-6);
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+/* ==========================================================================
+   MOBİL – SATIR MENÜSÜ
+   Ekran 880px ve altındayken geçerli kurallar. Kilo kayıtlarındaki düzenle ve
+   sil düğmeleri yerinde kalır; satırda tek "Seçenekler" düğmesi gösterilir ve
+   seçenekler alttan açılan menüde sunulur. Seçiciler masaüstü kurallarıyla
+   aynı ya da daha yüksek özgüllükte yazılmıştır, dosyada sonra geldikleri
+   için onları ezer.
+========================================================================== */
+@media (max-width: 880px) {
+    .app {
+        & .app-main {
+            & .weight-page {
+                & .weight-page-records {
+                    & .data-table-wrap .data-table .data-table-cell.data-table-cell--actions {
+                        /* Düzenle ve sil düğmeleri menüye taşınır */
+                        & .button:not(.row-menu-toggle) {
+                            display: none !important;
+                        }
+
+                        & .button.row-menu-toggle {
+                            display: inline-flex !important;
+                            width: 44px;
+                            height: 44px;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    .row-menu {
+        position: fixed;
+        inset: 0;
+        z-index: 95;
+        display: flex;
+        align-items: flex-end;
+        background: var(--color-overlay);
+
+        &[hidden] {
+            display: none;
+        }
+
+        & .row-menu-panel {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-8);
+            width: 100%;
+            max-height: 100%;
+            overflow-y: auto;
+            padding: var(--space-16) calc(var(--space-16) + env(safe-area-inset-right, 0px))
+                calc(var(--space-16) + env(safe-area-inset-bottom, 0px)) calc(var(--space-16) + env(safe-area-inset-left, 0px));
+            border-radius: var(--radius-large) var(--radius-large) 0 0;
+            background: var(--color-surface);
+            box-shadow: var(--shadow-popover);
+
+            & .row-menu-title {
+                padding-bottom: var(--space-4);
+                color: var(--color-text-secondary);
+                font-size: var(--font-size-13);
+                font-weight: var(--font-weight-medium);
+                text-align: center;
+            }
+
+            & .row-menu-item {
+                display: flex;
+                align-items: center;
+                gap: var(--space-12);
+                width: 100%;
+                height: 52px;
+                padding: 0 var(--space-16);
+                border: 1px solid var(--color-border);
+                border-radius: var(--radius-medium);
+                background: var(--color-surface);
+                color: var(--color-text-primary);
+                font-size: var(--font-size-16);
+                font-weight: var(--font-weight-semibold);
+                text-align: left;
+                cursor: pointer;
+
+                &:focus-visible {
+                    outline: none;
+                    box-shadow: var(--focus-ring);
+                }
+
+                & .row-menu-item-icon {
+                    font-size: 20px;
+                }
+
+                &.row-menu-item--danger {
+                    color: var(--color-danger-text);
+
+                    & .row-menu-item-icon {
+                        color: var(--color-danger);
+                    }
+                }
+
+                &.row-menu-item--cancel {
+                    justify-content: center;
+                    border-color: transparent;
+                    background: var(--color-surface-secondary);
+                    color: var(--color-text-secondary);
+                }
             }
         }
     }

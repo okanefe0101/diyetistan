@@ -3,6 +3,9 @@
    İki panelli giriş kartı: solda marka/özellik paneli (geniş ekranda),
    sağda giriş formu. Dar ekranda panel gizlenir, yalnızca form kalır.
 ========================================================================== */
+body.auth-locked {
+    min-width: 0;
+}
 body.auth-locked .app {
     display: none;
 }
@@ -12,9 +15,9 @@ body.auth-locked .app {
     inset: 0;
     z-index: 1000;
     display: flex;
-    align-items: center;
-    justify-content: center;
     padding: 24px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     background:
         radial-gradient(620px circle at 10% 10%, var(--color-primary-subtle), transparent 60%),
         radial-gradient(520px circle at 92% 90%, var(--color-primary-soft), transparent 55%),
@@ -30,6 +33,7 @@ body.auth-locked .app {
 }
 
 .auth-shell {
+    margin: auto;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     width: 100%;
@@ -274,6 +278,9 @@ body.auth-locked .app {
 
 /* ---------- Dar ekran: panel gizlenir, tek sütun kart kalır ---------- */
 @media (max-width: 880px) {
+    .auth {
+        padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
     .auth-shell {
         grid-template-columns: 1fr;
         max-width: 420px;
@@ -296,5 +303,55 @@ body.auth-locked .app {
     }
     .auth-card .auth-field {
         text-align: left;
+    }
+    .auth-input {
+        min-height: 46px;
+    }
+    .auth-button {
+        min-height: 48px;
+    }
+}
+
+/* ---------- Telefon: daha dar kart içi boşluk ---------- */
+@media (max-width: 480px) {
+    .auth-shell {
+        border-radius: var(--radius-medium, 12px);
+    }
+    .auth-card {
+        gap: 14px;
+        padding: 28px 20px;
+    }
+    .auth-title {
+        font-size: 22px;
+    }
+}
+
+/* ---------- Yatay telefon: kısa ekranda boşluklar daralır, logo gizlenir ---------- */
+@media (max-width: 880px) and (max-height: 560px) {
+    .auth-logo {
+        display: none;
+    }
+    .auth-card {
+        gap: 12px;
+        padding: 20px 28px;
+    }
+}
+
+/* ---------- Dokunmatik: iOS'ta odaklanınca yakınlaşmayı önlemek için 16px, hover kalıcı kalmaz ---------- */
+@media (pointer: coarse) {
+    .auth-input {
+        font-size: 16px;
+    }
+}
+@media (hover: none) {
+    .auth-button:hover {
+        background: var(--color-primary);
+        transform: none;
+    }
+    .auth-button:hover i {
+        transform: none;
+    }
+    .auth-button:active {
+        background: var(--color-primary-active);
     }
 }

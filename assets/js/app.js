@@ -1478,7 +1478,7 @@
     function refreshDailyStatus() {
         var stored = S.get().days[ui.date];
         if (ui.dirty) {
-            setSaveStatus("warning", "Kaydedilmemiş değişiklik");
+            setSaveStatus("warning", "Kaydedilmedi");
         } else if (stored && stored.savedAt) {
             setSaveStatus("success", "Kaydedildi, " + U.formatTime(stored.savedAt));
         } else if (stored) {
@@ -1491,7 +1491,7 @@
     function onDailyEdit() {
         ui.dirty = true;
         updateDailySummary(readDailyForm(false).day);
-        setSaveStatus("warning", "Kaydedilmemiş değişiklik");
+        setSaveStatus("warning", "Kaydedilmedi");
         clearTimeout(ui.autosaveTimer);
         ui.autosaveTimer = setTimeout(function () {
             commitDaily(false);
@@ -1552,6 +1552,78 @@
     /* ----------------------------------------------------------------------
        3. Kilo Takibi
     ---------------------------------------------------------------------- */
+    // Satır menüsü: dar ekranlarda düzenle/sil seçenekleri tek düğmeyle açılan alt menüde sunulur.
+    var rowMenu = { el: null, toggle: null };
+
+    function rowMenuToggle(kind, id, locked) {
+        if (locked) {
+            return "";
+        }
+        return (
+            '<button class="button button--secondary button--icon button--small row-menu-toggle" type="button" hidden data-action="row-menu" data-kind="' +
+            kind +
+            '" data-id="' +
+            esc(id) +
+            '" aria-label="Seçenekler" aria-haspopup="menu" aria-expanded="false"><i class="button-icon ti ti-dots-vertical" aria-hidden="true"></i></button>'
+        );
+    }
+
+    function ensureRowMenu() {
+        if (rowMenu.el) {
+            return rowMenu.el;
+        }
+        var el = document.createElement("div");
+        el.className = "row-menu";
+        el.hidden = true;
+        el.innerHTML =
+            '<div class="row-menu-panel" role="menu">' +
+            '<p class="row-menu-title"></p>' +
+            '<button class="row-menu-item" type="button" role="menuitem" data-row-menu-item="edit"><i class="row-menu-item-icon ti ti-edit" aria-hidden="true"></i><span>Düzenle</span></button>' +
+            '<button class="row-menu-item row-menu-item--danger" type="button" role="menuitem" data-row-menu-item="delete"><i class="row-menu-item-icon ti ti-trash" aria-hidden="true"></i><span>Sil</span></button>' +
+            '<button class="row-menu-item row-menu-item--cancel" type="button" data-row-menu-item="cancel"><span>Vazgeç</span></button>' +
+            "</div>";
+        document.body.appendChild(el);
+        document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape") {
+                closeRowMenu();
+            }
+        });
+        window.addEventListener("resize", function () {
+            if (window.innerWidth > 880) {
+                closeRowMenu();
+            }
+        });
+        rowMenu.el = el;
+        return el;
+    }
+
+    function openRowMenu(toggle) {
+        var el = ensureRowMenu();
+        var kind = toggle.getAttribute("data-kind");
+        var id = toggle.getAttribute("data-id");
+        var row = toggle.closest("tr");
+        $(".row-menu-title", el).textContent = row && row.firstElementChild ? row.firstElementChild.textContent : "";
+        $('[data-row-menu-item="edit"]', el).setAttribute("data-action", kind + "-edit");
+        $('[data-row-menu-item="edit"]', el).setAttribute("data-id", id);
+        $('[data-row-menu-item="delete"]', el).setAttribute("data-action", kind + "-delete");
+        $('[data-row-menu-item="delete"]', el).setAttribute("data-id", id);
+        toggle.setAttribute("aria-expanded", "true");
+        rowMenu.toggle = toggle;
+        el.hidden = false;
+        $('[data-row-menu-item="edit"]', el).focus();
+    }
+
+    function closeRowMenu() {
+        if (!rowMenu.el || rowMenu.el.hidden) {
+            return;
+        }
+        rowMenu.el.hidden = true;
+        if (rowMenu.toggle) {
+            rowMenu.toggle.setAttribute("aria-expanded", "false");
+            rowMenu.toggle = null;
+        }
+    }
+
     function actionButtons(kind, id, editLabel, locked) {
         if (locked) {
             return "";
@@ -1636,6 +1708,7 @@
                         esc(r.note) +
                         '</td><td class="data-table-cell data-table-cell--actions">' +
                         actionButtons("weight", r.id, undefined, r.locked === true) +
+                        rowMenuToggle("weight", r.id, r.locked === true) +
                         "</td></tr>"
                     );
                 })
@@ -2355,6 +2428,9 @@
     }
 
     function onClick(event) {
+        if (!event.target.closest('[data-action="row-menu"]')) {
+            closeRowMenu();
+        }
         var menuToggle = event.target.closest('[data-action="template-menu"]');
         closeTemplateMenus(menuToggle ? menuToggle.closest(".meal-card-template") : null);
         var scoreBtn = event.target.closest(".score-picker-button");
@@ -2429,6 +2505,9 @@
             },
             "template-delete": function () {
                 deleteTemplate(id);
+            },
+            "row-menu": function () {
+                openRowMenu(btn);
             },
             "template-dialog-cancel": function () {
                 $(".template-dialog").close();

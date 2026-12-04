@@ -2,6 +2,7 @@
 <html lang="tr">
     <head>
         <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <title>Diyetistan</title>
         <link rel="icon" type="image/svg+xml" href="assets/logo/logo-green.svg" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -57,10 +58,27 @@
             </div>
         </div>
         <div class="app">
-            <aside class="app-sidebar">
+            <header class="app-topbar">
+                <button
+                    class="button button--secondary button--icon app-topbar-toggle"
+                    type="button"
+                    data-sidebar-toggle
+                    aria-controls="app-sidebar"
+                    aria-expanded="false"
+                    aria-label="Menüyü aç">
+                    <i class="button-icon ti ti-menu-2" aria-hidden="true"></i>
+                </button>
+                <img class="app-topbar-logo" src="assets/logo/logo-green.svg" alt="" />
+                <span class="app-topbar-title">Diyetistan</span>
+            </header>
+            <div class="app-sidebar-backdrop" data-sidebar-close aria-hidden="true"></div>
+            <aside class="app-sidebar" id="app-sidebar">
                 <div class="app-sidebar-brand">
                     <img class="app-sidebar-brand-logo" src="assets/logo/logo-green.svg" alt="" />
                     <span class="app-sidebar-brand-name">Diyetistan</span>
+                    <button class="button button--secondary button--icon app-sidebar-close" type="button" data-sidebar-close aria-label="Menüyü kapat">
+                        <i class="button-icon ti ti-x" aria-hidden="true"></i>
+                    </button>
                 </div>
                 <nav class="app-sidebar-nav" aria-label="Ana menü">
                     <a class="app-sidebar-nav-link" href="#overview" data-nav="overview" data-icon="overview">
@@ -633,7 +651,7 @@
                             <div class="reports-page-filter">
                                 <div class="segmented" data-segmented="reports" role="group" aria-label="Tarih aralığı">
                                     <button class="segmented-button" type="button" data-value="7d">Son 7 gün</button>
-                                    <button class="segmented-button" type="button" data-value="30d">Son 30 gün</button>
+                                    <button class="segmented-button" type="button" data-value="30d">Son 1 ay</button>
                                     <button class="segmented-button" type="button" data-value="3m">Son 3 ay</button>
                                     <button class="segmented-button" type="button" data-value="6m">Son 6 ay</button>
                                     <button class="segmented-button" type="button" data-value="custom">Özel</button>
@@ -1090,5 +1108,6 @@
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
         <script src="assets/js/config.js"></script>
         <script src="assets/js/auth.js"></script>
+        <script src="assets/js/sidebar.js"></script>
     </body>
 </html>
