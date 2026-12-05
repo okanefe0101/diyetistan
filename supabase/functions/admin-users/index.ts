@@ -1,7 +1,8 @@
 // Supabase Edge Function: admin-users
 // Yönetim sayfasının kullanıcı işlemleri. Yalnızca admin rolündeki kullanıcı çağırabilir.
 // service_role anahtarı yalnızca ortam değişkeninden okunur (Supabase bunu otomatik tanımlar).
-// İstek: POST { action: "reset_password", user_id: "<uuid>" }
+// İstek: POST { action: "reset_password", user_id: "<uuid>", password?: "<yeni şifre>" }
+// password verilmezse rastgele şifre üretilir ve yanıtta bir kez döner.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "*";
@@ -75,6 +76,14 @@ function requireUuid(value: unknown): string {
     return value.toLowerCase();
 }
 
+// Şifre: en az 6 karakter; bcrypt sınırı nedeniyle en fazla 72 bayt.
+function requirePassword(value: unknown): string {
+    if (typeof value !== "string" || value.length < 6 || new TextEncoder().encode(value).length > 72) {
+        throw new HttpError(400, "Şifre en az 6 karakter olmalı.");
+    }
+    return value;
+}
+
 // Güçlü rastgele geçici şifre: karışabilecek karakterler (0/O, 1/l/I) yok,
 // modulo yanlılığını önlemek için rejection sampling kullanılır.
 function generatePassword(length = 12): string {
@@ -115,14 +124,23 @@ async function resetPassword(caller: Caller, body: Record<string, unknown>): Pro
     if (data.user.app_metadata?.role === "admin") {
         throw new HttpError(403, "Yönetici hesabının şifresi buradan sıfırlanamaz.");
     }
-    const password = generatePassword();
+    // Admin şifreyi kendisi yazar; yazılmadıysa güçlü rastgele bir şifre üretilir ve yanıtta bir kez döner.
+    let password: string;
+    let generated = false;
+    if (body.password === undefined || body.password === null || body.password === "") {
+        password = generatePassword();
+        generated = true;
+    } else {
+        password = requirePassword(body.password);
+    }
     const { error: updateError } = await admin().auth.admin.updateUserById(userId, { password });
     if (updateError) {
         // Şifre loglanmaz; yalnızca hata mesajı.
         console.error("reset_password: şifre güncellenemedi:", updateError.message);
         throw new HttpError(500, GENERIC_ERROR);
     }
-    return json(200, { ok: true, password });
+    // Admin kendi yazdığı şifreyi zaten biliyor; yanıtta yalnızca üretilmişse döner.
+    return json(200, generated ? { ok: true, password } : { ok: true });
 }
 
 const actions: Record<string, (caller: Caller, body: Record<string, unknown>) => Promise<Response>> = {

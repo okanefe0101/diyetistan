@@ -4822,6 +4822,15 @@ body.app-loading {
         letter-spacing: 0.04em;
     }
 
+    & .admin-dialog-error {
+        color: var(--color-danger);
+        font-size: var(--font-size-13);
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
     & .admin-dialog-actions {
         display: flex;
         justify-content: flex-end;
@@ -4996,6 +5005,7 @@ body.app-loading {
             }
         }
 
+        & .admin-secret-gen,
         & .admin-secret-copy,
         & .admin-secret-input {
             min-height: 44px;

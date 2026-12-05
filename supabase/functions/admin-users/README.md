@@ -18,7 +18,7 @@ supabase functions deploy admin-users --no-verify-jwt --project-ref pelhknwhiuxk
 (Komutu bu klasör yapısının kökünde, yani `supabase/functions/admin-users/index.ts`
 dosyasının bulunduğu proje kökünde çalıştır.)
 
-## Hızlı kontrol
+## Hızlı kontrol (şifre alanı boş gönderilirse fonksiyon rastgele şifre üretir; arayüz şifreyi admin yazar)
 Admin olarak girip tarayıcı konsolunda:
 ```
 DiyetistanSupabase.client.functions.invoke("admin-users", { body: { action: "x" } })

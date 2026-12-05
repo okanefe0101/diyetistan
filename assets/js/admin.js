@@ -273,11 +273,21 @@
         secret.hidden = true;
         var input = el("input", "field-input admin-secret-input");
         input.type = "text";
-        input.readOnly = true;
         input.setAttribute("autocomplete", "off");
         input.setAttribute("autocapitalize", "off");
         input.setAttribute("spellcheck", "false");
-        input.setAttribute("aria-label", "Geçici şifre");
+        input.setAttribute("aria-label", "Yeni şifre");
+        var gen = el("button", "button button--secondary admin-secret-gen");
+        gen.type = "button";
+        var genIcon = el("i", "button-icon ti ti-dice");
+        genIcon.setAttribute("aria-hidden", "true");
+        gen.appendChild(genIcon);
+        gen.appendChild(el("span", "button-label", "Üret"));
+        gen.addEventListener("click", function () {
+            input.value = randomPassword();
+            input.focus();
+            input.select();
+        });
         var copy = el("button", "button button--secondary admin-secret-copy");
         copy.type = "button";
         var copyIcon = el("i", "button-icon ti ti-copy");
@@ -285,13 +295,25 @@
         copy.appendChild(copyIcon);
         copy.appendChild(el("span", "button-label", "Kopyala"));
         copy.addEventListener("click", function () {
+            if (!input.value) {
+                return;
+            }
             copyText(input.value, input).then(function (ok) {
                 toast(ok ? "Şifre kopyalandı." : "Kopyalanamadı. Şifreyi elle seçip kopyala.", ok ? "success" : "error");
             });
         });
+        // Enter, ilk submit düğmesi olan "Vazgeç"i tetiklemesin; onay düğmesine yönlendirilir.
+        input.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                form.querySelector(".admin-dialog-ok").click();
+            }
+        });
         secret.appendChild(input);
+        secret.appendChild(gen);
         secret.appendChild(copy);
         form.appendChild(secret);
+        form.appendChild(el("p", "admin-dialog-error"));
 
         var actions = el("div", "admin-dialog-actions");
         var cancel = el("button", "button button--secondary admin-dialog-cancel");
@@ -306,12 +328,28 @@
         actions.appendChild(ok);
         form.appendChild(actions);
 
+        // Şifre alanı varken geçersizse pencere kapanmaz.
+        form.addEventListener("submit", function (e) {
+            var box = dlg.querySelector(".admin-dialog-secret");
+            var submitter = e.submitter;
+            if (box.hidden || !submitter || submitter.value !== "confirm") {
+                return;
+            }
+            var v = dlg.querySelector(".admin-secret-input").value;
+            if (v.length < 6 || v.length > 72) {
+                e.preventDefault();
+                var err = dlg.querySelector(".admin-dialog-error");
+                err.textContent = "Şifre en az 6 karakter olmalı.";
+                err.hidden = false;
+            }
+        });
+
         dlg.appendChild(form);
         document.body.appendChild(dlg);
     }
 
-    // options: title, message, confirmLabel, cancelLabel (null: yalnızca tek düğme), secret (gösterilecek şifre)
-    // Kapanınca true (onaylandı) ya da false döner; şifre alanı kapanırken temizlenir.
+    // options: title, message, confirmLabel, cancelLabel, passwordInput (true: şifre alanı gösterilir)
+    // Vazgeçilirse null; onaylanırsa true, şifre alanı varsa yazılan şifre döner. Alan kapanırken temizlenir.
     function openDialog(options) {
         return new Promise(function (resolve) {
             if (!dlg) {
@@ -326,30 +364,47 @@
             ok.querySelector(".button-label").textContent = options.confirmLabel || "Tamam";
             cancel.querySelector(".button-label").textContent = options.cancelLabel || "Vazgeç";
             cancel.hidden = options.cancelLabel === null;
-            if (options.secret) {
-                input.value = options.secret;
-                secretBox.hidden = false;
-            } else {
-                input.value = "";
-                secretBox.hidden = true;
-            }
+            var errBox = dlg.querySelector(".admin-dialog-error");
+            errBox.textContent = "";
+            errBox.hidden = true;
+            input.value = "";
+            secretBox.hidden = !options.passwordInput;
             dlg.returnValue = "";
             var onClose = function () {
                 dlg.removeEventListener("close", onClose);
-                input.value = ""; // şifre bellekten/DOM'dan silinir
+                var value = input.value;
+                input.value = ""; // şifre DOM'dan silinir
                 secretBox.hidden = true;
-                resolve(dlg.returnValue === "confirm");
+                if (dlg.returnValue !== "confirm") {
+                    resolve(null);
+                    return;
+                }
+                resolve(options.passwordInput ? value : true);
             };
             dlg.addEventListener("close", onClose);
             dlg.showModal();
-            if (options.secret) {
+            if (options.passwordInput) {
                 input.focus();
-                input.select();
             }
         });
     }
 
-    /* ---------- Şifre sıfırlama ---------- */
+    /* ---------- Şifre değiştirme ---------- */
+    // Admin yeni şifreyi kendisi yazar (ya da "Üret" ile rastgele doldurur).
+    function randomPassword() {
+        var chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+        var limit = 256 - (256 % chars.length);
+        var out = "";
+        var buf = new Uint8Array(1);
+        while (out.length < 12) {
+            global.crypto.getRandomValues(buf);
+            if (buf[0] < limit) {
+                out += chars.charAt(buf[0] % chars.length);
+            }
+        }
+        return /[A-Z]/.test(out) && /[a-z]/.test(out) && /[0-9]/.test(out) ? out : randomPassword();
+    }
+
     function resetPassword(r) {
         if (busy || !r.user_id) {
             return;
@@ -357,39 +412,28 @@
         var name = displayName(r);
         var who = r.username && String(r.username) !== name ? name + " (" + r.username + ")" : name;
         openDialog({
-            title: "Şifre sıfırlansın mı?",
+            title: "Şifreyi değiştir",
             message:
                 who +
-                " için yeni bir geçici şifre üretilecek ve mevcut şifresi geçersiz olacak. " +
-                "Geçici şifre yalnızca bir kez gösterilir.",
-            confirmLabel: "Şifreyi sıfırla",
+                " için yeni şifreyi yaz (en az 6 karakter). Mevcut şifresi geçersiz olacak. " +
+                "Kullanıcı giriş yaptıktan sonra Hesabım penceresinden şifresini değiştirebilir.",
+            confirmLabel: "Şifreyi değiştir",
             cancelLabel: "Vazgeç",
-        }).then(function (confirmed) {
-            if (!confirmed) {
+            passwordInput: true,
+        }).then(function (pass) {
+            if (!pass) {
                 return;
             }
             setBusy(true);
-            callFunction({ action: "reset_password", user_id: r.user_id }).then(function (res) {
+            callFunction({ action: "reset_password", user_id: r.user_id, password: pass }).then(function (res) {
+                pass = null;
                 setBusy(false);
                 if (!res.ok) {
                     toast(res.message, "error");
                     return;
                 }
-                var pass = res.data.password;
-                res.data = null;
-                toast("Şifre sıfırlandı.", "success");
+                toast("Şifre değiştirildi.", "success");
                 load();
-                openDialog({
-                    title: "Geçici şifre",
-                    message:
-                        who +
-                        " için yeni geçici şifre aşağıda. Bu pencere kapanınca şifre tekrar gösterilemez; " +
-                        "kullanıcıya ilet. Kullanıcı giriş yaptıktan sonra Hesabım penceresinden şifresini değiştirebilir.",
-                    confirmLabel: "Kapat",
-                    cancelLabel: null,
-                    secret: pass,
-                });
-                pass = null;
             });
         });
     }
@@ -400,7 +444,7 @@
         var icon = el("i", "button-icon ti ti-key");
         icon.setAttribute("aria-hidden", "true");
         b.appendChild(icon);
-        b.appendChild(el("span", "button-label", "Şifre sıfırla"));
+        b.appendChild(el("span", "button-label", "Şifre değiştir"));
         b.disabled = busy || !r.user_id;
         b.addEventListener("click", function () {
             resetPassword(r);
