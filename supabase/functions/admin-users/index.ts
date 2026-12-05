@@ -13,6 +13,14 @@
 //   Ad ve soyadı sunucuda üç yere yazar: user_data.data.profile (name/surname), profiles.full_name
 //   ve auth kullanıcısının user_metadata.admin_name (sürüm işareti: { name, surname, at }).
 //   Kullanıcının açık/sonraki oturumu, işareti görünce ad-soyadı yerelinde günceller (presence.js).
+// - { action: "list_users" }
+//   Tüm kullanıcıların devre dışı durumunu döner: { ok: true, users: [{ user_id, disabled }] }.
+// - { action: "set_disabled", user_id: "<uuid>", disabled: true | false }
+//   Hesabı devre dışı bırakır (Supabase ban; geri alınabilir, veriler korunur) ya da yeniden etkinleştirir.
+// - { action: "delete_user", user_id: "<uuid>", confirm_username: "<kullanıcı adı>" }
+//   Hesabı kalıcı siler (geri alınamaz). Yazılan kullanıcı adı sunucuda hesabın e-postasıyla doğrulanır.
+//   user_data ve profiles satırları, auth.users'a bağlı yabancı anahtarın ON DELETE CASCADE kuralıyla silinir.
+//   set_disabled ve delete_user kendi hesabına ve admin rolündeki hesaplara uygulanmaz.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "*";
@@ -285,10 +293,114 @@ async function updateFullName(_caller: Caller, body: Record<string, unknown>): P
     return json(200, { ok: true, full_name: fullName });
 }
 
+// Devre dışı: Supabase "ban" ile (banned_until ileri bir tarihte). Süresiz yerine 100 yıl kullanılır.
+const BAN_FOREVER = "876000h";
+// deno-lint-ignore no-explicit-any
+function isBanned(u: any): boolean {
+    const until = u?.banned_until;
+    if (!until) {
+        return false;
+    }
+    const t = Date.parse(until);
+    return Number.isFinite(t) && t > Date.now();
+}
+
+async function listUsers(_caller: Caller, _body: Record<string, unknown>): Promise<Response> {
+    const perPage = 1000;
+    const users: { user_id: string; disabled: boolean }[] = [];
+    for (let page = 1; page <= 20; page++) {
+        const { data, error } = await admin().auth.admin.listUsers({ page, perPage });
+        if (error) {
+            console.error("list_users: kullanıcılar alınamadı:", error.message);
+            throw new HttpError(500, GENERIC_ERROR);
+        }
+        const batch = data?.users ?? [];
+        for (const u of batch) {
+            users.push({ user_id: u.id, disabled: isBanned(u) });
+        }
+        if (batch.length < perPage) {
+            break;
+        }
+    }
+    return json(200, { ok: true, users });
+}
+
+// Devre dışı bırakma / silme için hedef kullanıcıyı doğrular: var olmalı, kendisi ya da admin olmamalı.
+async function loadManageableTarget(caller: Caller, userId: string, selfMessage: string, adminMessage: string, logName: string) {
+    if (userId === caller.id) {
+        throw new HttpError(400, selfMessage);
+    }
+    const { data, error } = await admin().auth.admin.getUserById(userId);
+    if (error || !data?.user) {
+        if (error) {
+            console.error(logName + ": kullanıcı alınamadı:", error.message);
+        }
+        throw new HttpError(404, "Kullanıcı bulunamadı.");
+    }
+    if (data.user.app_metadata?.role === "admin") {
+        throw new HttpError(403, adminMessage);
+    }
+    return data.user;
+}
+
+async function setDisabled(caller: Caller, body: Record<string, unknown>): Promise<Response> {
+    const userId = requireUuid(body.user_id);
+    if (typeof body.disabled !== "boolean") {
+        throw new HttpError(400, "Geçersiz istek.");
+    }
+    await loadManageableTarget(
+        caller,
+        userId,
+        "Kendi hesabını devre dışı bırakamazsın.",
+        "Yönetici hesabı devre dışı bırakılamaz.",
+        "set_disabled",
+    );
+    const { error } = await admin().auth.admin.updateUserById(userId, {
+        ban_duration: body.disabled ? BAN_FOREVER : "none",
+    });
+    if (error) {
+        console.error("set_disabled: güncellenemedi:", error.message);
+        throw new HttpError(500, GENERIC_ERROR);
+    }
+    return json(200, { ok: true, disabled: body.disabled });
+}
+
+async function deleteUser(caller: Caller, body: Record<string, unknown>): Promise<Response> {
+    const userId = requireUuid(body.user_id);
+    const user = await loadManageableTarget(
+        caller,
+        userId,
+        "Kendi hesabını silemezsin.",
+        "Yönetici hesabı silinemez.",
+        "delete_user",
+    );
+    // Onay: yazılan kullanıcı adı, hesabın gerçek kullanıcı adıyla (e-postanın yerel kısmı) eşleşmeli.
+    const actual = String(user.email ?? "").split("@")[0].toLowerCase();
+    let typed = "";
+    try {
+        typed = requireUsername(body.confirm_username);
+    } catch {
+        typed = "";
+    }
+    if (!actual || typed !== actual) {
+        throw new HttpError(400, "Yazdığın kullanıcı adı eşleşmiyor.");
+    }
+    // Kalıcı silme (soft delete değil). Bağlı satırlar yabancı anahtar CASCADE kurallarıyla silinir.
+    const { error } = await admin().auth.admin.deleteUser(userId, false);
+    if (error) {
+        console.error("delete_user: silinemedi:", error.message);
+        throw new HttpError(500, GENERIC_ERROR);
+    }
+    return json(200, { ok: true });
+}
+
 const actions: Record<string, (caller: Caller, body: Record<string, unknown>) => Promise<Response>> = {
     reset_password: resetPassword,
     create_user: createUser,
     update_full_name: updateFullName,
+    list_users: listUsers,
+    set_disabled: setDisabled,
+    delete_user: deleteUser,
 };
 
 Deno.serve(async (req: Request): Promise<Response> => {

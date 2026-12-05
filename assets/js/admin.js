@@ -35,6 +35,10 @@
     var dlg = null; // admin onay / bilgi penceresi (<dialog>), ilk kullanımda kurulur
     var userDlg = null; // kullanıcı ekleme penceresi (<dialog>), ilk kullanımda kurulur
     var addUserBtn = null;
+    var states = null; // user_id -> devre dışı mı (true/false); null: henüz alınamadı
+    var statesLoading = false;
+    var reloadQueued = false;
+    var deleteDlg = null; // kullanıcı silme penceresi (<dialog>), ilk kullanımda kurulur
     var FUNCTION_NAME = "admin-users";
     var GENERIC_ERROR = "İşlem tamamlanamadı. Lütfen tekrar dene.";
 
@@ -616,6 +620,213 @@
         return b;
     }
 
+    /* ---------- Devre dışı bırakma ve silme ---------- */
+    // Edge Function'dan kullanıcıların devre dışı durumunu alır (profile_status'ta yok). Başarısızsa
+    // states null kalır, "Devre dışı bırak" düğmesi pasif olur ve sonraki yenilemede yeniden denenir.
+    function fetchStates() {
+        if (statesLoading) {
+            return;
+        }
+        statesLoading = true;
+        callFunction({ action: "list_users" }).then(function (res) {
+            statesLoading = false;
+            if (!active || !res.ok || !res.data || !Array.isArray(res.data.users)) {
+                return;
+            }
+            var map = {};
+            res.data.users.forEach(function (u) {
+                if (u && u.user_id) {
+                    map[u.user_id] = u.disabled === true;
+                }
+            });
+            states = map;
+            draw();
+        });
+    }
+
+    function isDisabledUser(r) {
+        return !!states && states[r.user_id] === true;
+    }
+
+    function whoText(r) {
+        var name = displayName(r);
+        return r.username && String(r.username) !== name ? name + " (" + r.username + ")" : name;
+    }
+
+    function toggleDisabled(r) {
+        if (busy || !r.user_id || states === null) {
+            return;
+        }
+        var disable = !isDisabledUser(r);
+        var who = whoText(r);
+        openDialog({
+            title: disable ? "Hesabı devre dışı bırak" : "Hesabı etkinleştir",
+            message: disable
+                ? who +
+                  " devre dışı bırakılacak: yeniden giriş yapamaz, verileri silinmez. İstediğin zaman yeniden etkinleştirebilirsin. " +
+                  "Açık oturumu, güvenlik süresi (yaklaşık 1 saat) dolana kadar çalışabilir."
+                : who + " yeniden etkinleştirilecek ve tekrar giriş yapabilecek.",
+            confirmLabel: disable ? "Devre dışı bırak" : "Etkinleştir",
+            cancelLabel: "Vazgeç",
+        }).then(function (ok) {
+            if (!ok) {
+                return;
+            }
+            setBusy(true);
+            callFunction({ action: "set_disabled", user_id: r.user_id, disabled: disable }).then(function (res) {
+                setBusy(false);
+                if (!res.ok) {
+                    toast(res.message, "error");
+                    return;
+                }
+                toast(disable ? "Hesap devre dışı bırakıldı." : "Hesap etkinleştirildi.", "success");
+                load(true);
+            });
+        });
+    }
+
+    function buildToggleButton(r) {
+        var disabledNow = isDisabledUser(r);
+        var b = el("button", "button button--secondary button--small admin-action");
+        b.type = "button";
+        var icon = el("i", "button-icon ti " + (disabledNow ? "ti-player-play" : "ti-ban"));
+        icon.setAttribute("aria-hidden", "true");
+        b.appendChild(icon);
+        b.appendChild(el("span", "button-label", disabledNow ? "Etkinleştir" : "Devre dışı bırak"));
+        b.disabled = busy || !r.user_id || states === null;
+        if (states === null) {
+            b.title = "Hesap durumu alınamadı; sayfayı yenile.";
+        }
+        b.addEventListener("click", function () {
+            toggleDisabled(r);
+        });
+        return b;
+    }
+
+    function buildDeleteDialog() {
+        deleteDlg = el("dialog", "admin-dialog admin-delete-dialog");
+        var form = el("form", "admin-dialog-form");
+        form.method = "dialog";
+        form.setAttribute("novalidate", "");
+        form.appendChild(el("h2", "admin-dialog-title", "Kullanıcıyı sil"));
+        form.appendChild(el("p", "admin-dialog-message admin-delete-message"));
+
+        var f = el("label", "field");
+        f.appendChild(el("span", "field-label admin-delete-label"));
+        var input = el("input", "field-input admin-delete-input");
+        input.type = "text";
+        input.setAttribute("autocomplete", "off");
+        input.setAttribute("autocapitalize", "off");
+        input.setAttribute("spellcheck", "false");
+        f.appendChild(input);
+        form.appendChild(f);
+
+        form.appendChild(el("p", "admin-dialog-error"));
+
+        var actions = el("div", "admin-dialog-actions");
+        var cancel = el("button", "button button--secondary admin-dialog-cancel");
+        cancel.type = "submit";
+        cancel.value = "cancel";
+        cancel.appendChild(el("span", "button-label", "Vazgeç"));
+        var ok = el("button", "button button--danger admin-dialog-ok");
+        ok.type = "submit";
+        ok.value = "confirm";
+        ok.appendChild(el("span", "button-label", "Kalıcı olarak sil"));
+        actions.appendChild(cancel);
+        actions.appendChild(ok);
+        form.appendChild(actions);
+
+        input.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                ok.click();
+            }
+        });
+
+        // Yazılan kullanıcı adı hesabınkiyle eşleşmezse pencere kapanmaz.
+        form.addEventListener("submit", function (e) {
+            var submitter = e.submitter;
+            if (!submitter || submitter.value !== "confirm") {
+                return;
+            }
+            var expected = deleteDlg.getAttribute("data-expected") || "";
+            if (!expected || normalizeUsername(input.value) !== expected) {
+                e.preventDefault();
+                var err = deleteDlg.querySelector(".admin-dialog-error");
+                err.textContent = "Yazdığın kullanıcı adı eşleşmiyor.";
+                err.hidden = false;
+            }
+        });
+
+        deleteDlg.appendChild(form);
+        document.body.appendChild(deleteDlg);
+    }
+
+    // Vazgeçilirse null; onaylanırsa yazılan (normalize edilmiş) kullanıcı adı döner.
+    function openDeleteDialog(who, username) {
+        return new Promise(function (resolve) {
+            if (!deleteDlg) {
+                buildDeleteDialog();
+            }
+            var input = deleteDlg.querySelector(".admin-delete-input");
+            var errBox = deleteDlg.querySelector(".admin-dialog-error");
+            deleteDlg.setAttribute("data-expected", normalizeUsername(username) || "");
+            deleteDlg.querySelector(".admin-delete-message").textContent =
+                who +
+                " ve tüm verileri (kilo, öğün kayıtları, ayarlar) kalıcı olarak silinecek. Bu işlem geri alınamaz. " +
+                "Geçici olarak engellemek istiyorsan bunun yerine \"Devre dışı bırak\"ı kullan.";
+            deleteDlg.querySelector(".admin-delete-label").textContent = "Onay için kullanıcı adını yaz: " + username;
+            input.value = "";
+            errBox.textContent = "";
+            errBox.hidden = true;
+            deleteDlg.returnValue = "";
+            var onClose = function () {
+                deleteDlg.removeEventListener("close", onClose);
+                var result = deleteDlg.returnValue === "confirm" ? normalizeUsername(input.value) : null;
+                input.value = "";
+                resolve(result);
+            };
+            deleteDlg.addEventListener("close", onClose);
+            deleteDlg.showModal();
+            input.focus();
+        });
+    }
+
+    function deleteUser(r) {
+        if (busy || !r.user_id || !r.username) {
+            return;
+        }
+        openDeleteDialog(whoText(r), String(r.username)).then(function (typed) {
+            if (!typed) {
+                return;
+            }
+            setBusy(true);
+            callFunction({ action: "delete_user", user_id: r.user_id, confirm_username: typed }).then(function (res) {
+                setBusy(false);
+                if (!res.ok) {
+                    toast(res.message, "error");
+                    return;
+                }
+                toast("Kullanıcı silindi.", "success");
+                load(true);
+            });
+        });
+    }
+
+    function buildDeleteButton(r) {
+        var b = el("button", "button button--secondary button--small admin-action");
+        b.type = "button";
+        var icon = el("i", "button-icon ti ti-trash");
+        icon.setAttribute("aria-hidden", "true");
+        b.appendChild(icon);
+        b.appendChild(el("span", "button-label", "Sil"));
+        b.disabled = busy || !r.user_id || !r.username;
+        b.addEventListener("click", function () {
+            deleteUser(r);
+        });
+        return b;
+    }
+
     /* ---------- Kullanıcı ekleme ---------- */
     // auth.js'teki toEmail ile aynı normalizasyon (Türkçe harfler sadeleştirilir); yalnızca
     // yerel kısmı doğrular, e-posta sunucuda (aynı kuralla) birleştirilir.
@@ -978,7 +1189,7 @@
             }
             tr.appendChild(tdName);
 
-            var tdState = cell("Durum");
+            var tdState = cell("Durum", "admin-cell-state");
             tdState.appendChild(
                 el(
                     "span",
@@ -986,6 +1197,9 @@
                     r.is_online ? "Çevrimiçi" : "Çevrimdışı"
                 )
             );
+            if (isDisabledUser(r)) {
+                tdState.appendChild(el("span", "status-badge status-badge--warning", "Devre dışı"));
+            }
             tr.appendChild(tdState);
 
             var tdSeen = cell("Son görülme");
@@ -997,8 +1211,12 @@
             tr.appendChild(tdOpen);
 
             var tdActions = cell("İşlem", "admin-cell-actions");
-            tdActions.appendChild(buildRenameButton(r));
-            tdActions.appendChild(buildResetButton(r));
+            var group = el("div", "admin-actions-group");
+            group.appendChild(buildRenameButton(r));
+            group.appendChild(buildResetButton(r));
+            group.appendChild(buildToggleButton(r));
+            group.appendChild(buildDeleteButton(r));
+            tdActions.appendChild(group);
             tr.appendChild(tdActions);
 
             tbody.appendChild(tr);
@@ -1027,8 +1245,15 @@
         }
     }
 
-    function load() {
-        if (loading || !active) {
+    function load(refreshStates) {
+        if (!active) {
+            return;
+        }
+        if (loading) {
+            // Süren bir yükleme varken istenen tam yenileme (işlem sonrası) sıraya alınır.
+            if (refreshStates === true) {
+                reloadQueued = true;
+            }
             return;
         }
         loading = true;
@@ -1041,6 +1266,12 @@
             refreshBtn.disabled = busy;
             if (addUserBtn) {
                 addUserBtn.disabled = busy;
+            }
+            if (reloadQueued) {
+                reloadQueued = false;
+                setTimeout(function () {
+                    load(true);
+                }, 0);
             }
         };
         try {
@@ -1057,6 +1288,10 @@
                     errorShown = false;
                     rows = Array.isArray(res.data) ? res.data : [];
                     draw();
+                    // Devre dışı durumu pahalı bir sunucu çağrısıdır: ilkte, elle yenilemede ve işlemlerden sonra alınır.
+                    if (refreshStates === true || states === null) {
+                        fetchStates();
+                    }
                 },
                 function (e) {
                     done();
@@ -1094,7 +1329,7 @@
         }
         active = true;
         errorShown = false;
-        load();
+        load(true);
         startTimer();
     }
 

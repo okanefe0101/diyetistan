@@ -4976,13 +4976,14 @@ body.app-loading {
             content: none;
         }
 
+        & .admin-actions-group {
+            flex: 1 1 100%;
+            justify-content: stretch;
+        }
+
         & .button {
             flex: 1 1 140px;
             min-height: 44px;
-        }
-
-        & .button + .button {
-            margin-left: 0;
         }
     }
 
@@ -5020,7 +5021,15 @@ body.app-loading {
     }
 }
 
-/* Satır işlemleri: yan yana iki düğme (masaüstü) */
-.admin-cell-actions .button + .button {
-    margin-left: var(--space-8);
+/* Satır işlemleri: düğmeler sığmazsa alt satıra geçer (masaüstü) */
+.admin-actions-group {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-8);
+}
+
+/* Durum hücresinde rozetler yan yana */
+.admin-cell-state .status-badge + .status-badge {
+    margin-left: var(--space-6);
 }
