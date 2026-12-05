@@ -4749,6 +4749,19 @@ body.app-loading {
     }
 }
 
+/* Arama ve durum filtresi */
+.admin-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-12);
+}
+
+.admin-search {
+    flex: 1 1 220px;
+    max-width: 360px;
+}
+
 /* ==========================================================================
    MOBİL – ADMİN
    Tablo, kullanıcı başına bir karta çevrilir (hücrelerin data-label değeri etiket olur).
@@ -4848,5 +4861,23 @@ body.app-loading {
 
     .admin-page .admin-table tbody tr.admin-row--online td.admin-cell-name::before {
         background: var(--color-success);
+    }
+
+    .admin-page .admin-filters {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .admin-page .admin-search {
+        flex: none;
+        max-width: none;
+    }
+
+    .admin-page .admin-segmented {
+        display: flex;
+
+        & .segmented-button {
+            flex: 1 1 0;
+        }
     }
 }

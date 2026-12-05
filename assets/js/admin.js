@@ -27,6 +27,10 @@
     var loading = false;
     var timer = null;
     var errorShown = false;
+    var searchEl = null;
+    var segEl = null;
+    var filterText = "";
+    var filterStatus = "all"; // all | online | offline
 
     /* ---------- Yardımcılar ---------- */
     function el(tag, cls, text) {
@@ -116,6 +120,58 @@
         return r.is_online ? formatAgo(r.seen_ago_seconds) : formatDateTime(r.last_seen);
     }
 
+    // Arama için: küçük harfe çevirir, Türkçe harfleri sadeleştirir (ı/İ, ş, ğ… fark etmez).
+    var FOLD = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u" };
+    function fold(s) {
+        return String(s || "")
+            .toLocaleLowerCase("tr")
+            .replace(/i\u0307/g, "i")
+            .replace(/[çğıöşü]/g, function (c) {
+                return FOLD[c] || c;
+            });
+    }
+
+    function isFiltered() {
+        return filterStatus !== "all" || fold(filterText).trim() !== "";
+    }
+
+    // Boşlukla ayrılan her kelime ad-soyad ya da kullanıcı adında geçmeli.
+    function matches(r) {
+        if (filterStatus === "online" && !r.is_online) {
+            return false;
+        }
+        if (filterStatus === "offline" && r.is_online) {
+            return false;
+        }
+        var tokens = fold(filterText).split(/\s+/).filter(Boolean);
+        if (!tokens.length) {
+            return true;
+        }
+        var hay = fold((r.full_name || "") + " " + (r.username || ""));
+        return tokens.every(function (t) {
+            return hay.indexOf(t) !== -1;
+        });
+    }
+
+    function syncSegmented() {
+        Array.prototype.forEach.call(segEl.querySelectorAll(".segmented-button"), function (b) {
+            var on = b.getAttribute("data-value") === filterStatus;
+            b.classList.toggle("segmented-button--active", on);
+            b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+    }
+
+    function resetFilters() {
+        filterText = "";
+        filterStatus = "all";
+        if (searchEl) {
+            searchEl.value = "";
+        }
+        if (segEl) {
+            syncSegmented();
+        }
+    }
+
     // Çevrimiçiler üstte, sonra last_seen azalan; hiç görülmeyenler en altta.
     function sortRows(list) {
         return list.slice().sort(function (a, b) {
@@ -168,6 +224,52 @@
         card.appendChild(cardHeader);
 
         var body = el("div", "card-body");
+
+        // Filtre satırı liste alanının DIŞINDA durur; otomatik yenileme yazıyı ve imleci bozmaz.
+        var filters = el("div", "admin-filters");
+        var searchField = el("div", "field admin-search");
+        searchEl = el("input", "field-input");
+        searchEl.type = "search";
+        searchEl.placeholder = "Ad veya kullanıcı adı ara";
+        searchEl.setAttribute("aria-label", "Kullanıcı ara");
+        searchEl.setAttribute("autocomplete", "off");
+        searchEl.addEventListener("input", function () {
+            filterText = searchEl.value;
+            draw();
+        });
+        searchField.appendChild(searchEl);
+        filters.appendChild(searchField);
+
+        segEl = el("div", "segmented admin-segmented");
+        segEl.setAttribute("data-segmented", "admin-status");
+        segEl.setAttribute("role", "group");
+        segEl.setAttribute("aria-label", "Durum filtresi");
+        [
+            ["all", "Tümü"],
+            ["online", "Çevrimiçi"],
+            ["offline", "Çevrimdışı"],
+        ].forEach(function (o) {
+            var b = el("button", "segmented-button", o[1]);
+            b.type = "button";
+            b.setAttribute("data-value", o[0]);
+            segEl.appendChild(b);
+        });
+        // app.js belge düzeyinde .segmented-button tıklamalarını dinler (Genel Bakış/Raporlar aralığı);
+        // buradaki tıklamalar ona ulaşıp o ayarları değiştirmesin.
+        segEl.addEventListener("click", function (e) {
+            e.stopPropagation();
+            var b = e.target.closest(".segmented-button");
+            if (!b) {
+                return;
+            }
+            filterStatus = b.getAttribute("data-value");
+            syncSegmented();
+            draw();
+        });
+        syncSegmented();
+        filters.appendChild(segEl);
+        body.appendChild(filters);
+
         listEl = el("div", "admin-list");
         body.appendChild(listEl);
         card.appendChild(body);
@@ -192,7 +294,7 @@
         var a = el("a", "app-sidebar-nav-link");
         a.href = "#admin";
         a.setAttribute("data-nav", "admin");
-        var icon = el("i", "app-sidebar-nav-link-icon ti ti-shield");
+        var icon = el("i", "app-sidebar-nav-link-icon ti ti-settings-2");
         icon.setAttribute("aria-hidden", "true");
         a.appendChild(icon);
         a.appendChild(el("span", "app-sidebar-nav-link-label", "Yönetim"));
@@ -219,9 +321,25 @@
         var online = sorted.filter(function (r) {
             return r.is_online;
         }).length;
-        summaryEl.textContent = online + " çevrimiçi / " + sorted.length + " kullanıcı";
+        var filtered = sorted.filter(matches);
+        summaryEl.textContent =
+            online + " çevrimiçi / " + sorted.length + " kullanıcı" + (isFiltered() ? " · " + filtered.length + " sonuç" : "");
         if (!sorted.length) {
             listEl.appendChild(emptyState("Henüz kullanıcı yok", "Kayıtlı kullanıcı bulunamadı."));
+            return;
+        }
+        if (!filtered.length) {
+            var none = emptyState("Eşleşen kullanıcı yok", "Aramayı ya da durum filtresini değiştir.");
+            var clear = el("button", "button button--secondary");
+            clear.type = "button";
+            clear.appendChild(el("span", "button-label", "Filtreyi temizle"));
+            clear.addEventListener("click", function () {
+                resetFilters();
+                draw();
+                searchEl.focus();
+            });
+            none.appendChild(clear);
+            listEl.appendChild(none);
             return;
         }
 
@@ -236,7 +354,7 @@
         table.appendChild(thead);
 
         var tbody = el("tbody");
-        sorted.forEach(function (r) {
+        filtered.forEach(function (r) {
             var tr = el("tr", "admin-row" + (r.is_online ? " admin-row--online" : ""));
 
             var tdName = cell("Kullanıcı", "admin-cell-name");
@@ -361,6 +479,7 @@
     function deactivate() {
         active = false;
         stopTimer();
+        resetFilters();
     }
 
     document.addEventListener("visibilitychange", function () {
