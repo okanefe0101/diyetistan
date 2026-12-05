@@ -411,8 +411,16 @@
                         <div class="daily-page-meals">
                             <template data-meal-template>
                                 <article class="meal-card">
+                                    <button
+                                        class="meal-card-collapse-toggle"
+                                        type="button"
+                                        data-action="meal-collapse-toggle"
+                                        hidden></button>
                                     <header class="meal-card-header">
-                                        <h2 class="meal-card-title"></h2>
+                                        <div class="meal-card-header-text">
+                                            <h2 class="meal-card-title"></h2>
+                                            <p class="meal-card-header-total" data-meal-header-total hidden></p>
+                                        </div>
                                         <div class="meal-card-template">
                                             <button
                                                 class="button button--secondary button--small"
@@ -887,40 +895,6 @@
                             </div>
                         </section>
 
-                        <section class="card">
-                            <header class="card-header"><h2 class="card-header-title">Öğünler</h2></header>
-                            <div class="card-body">
-                                <div class="settings-grid">
-                                    <label class="field"
-                                        ><span class="field-label">Günlük öğün sayısı (1 – 6)</span
-                                        ><input
-                                            class="field-input"
-                                            type="number"
-                                            name="mealCount"
-                                            min="1"
-                                            max="6"
-                                            step="1"
-                                            inputmode="numeric"
-                                    /></label>
-                                    <label class="field"
-                                        ><span class="field-label">Günlük ara öğün sayısı (1 – 6)</span
-                                        ><input
-                                            class="field-input"
-                                            type="number"
-                                            name="snackCount"
-                                            min="1"
-                                            max="6"
-                                            step="1"
-                                            inputmode="numeric"
-                                    /></label>
-                                </div>
-                                <p class="card-note">
-                                    Öğün sayısını azaltmak kayıtlı verileri silmez; yemek girilmiş bir öğün, sayının dışında kalsa bile o
-                                    günde görünmeye devam eder. Ara öğün sayısı en az 1 olabilir; ara öğün her zaman görünür.
-                                </p>
-                            </div>
-                        </section>
-
                         <div class="settings-page-row">
                             <section class="card">
                                 <header class="card-header"><h2 class="card-header-title">Görünüm</h2></header>
@@ -1137,8 +1111,8 @@
         </div>
 
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-        <script src="assets/js/config.js"></script>
-        <script src="assets/js/auth.js"></script>
-        <script src="assets/js/sidebar.js"></script>
+        <script src="assets/js/config.js?v=2"></script>
+        <script src="assets/js/auth.js?v=2"></script>
+        <script src="assets/js/sidebar.js?v=2"></script>
     </body>
 </html>

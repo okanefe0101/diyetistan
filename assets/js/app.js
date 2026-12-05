@@ -46,6 +46,8 @@
         errorNotified: false,
         templateDraft: null,
         productFilter: { query: "", category: "" },
+        // Mobilde kullanıcının elle açtığı boş öğün kartları (cardKey -> true); gün değişince sıfırlanır.
+        expandedMealCards: {},
     };
 
     /* ----------------------------------------------------------------------
@@ -557,16 +559,14 @@
             return emptyState("Bu gün için kayıt yok", "Günlük Kayıtlar sayfasından öğünlerini, su ve kahve tüketimini ekleyebilirsin.");
         }
         var html = '<div class="overview-daily">';
-        function addMeals(list, label) {
+        function addMeals(list, nameOf) {
             list.forEach(function (m, i) {
                 if (!C.mealHasData(m)) {
                     return;
                 }
                 html +=
                     '<div class="overview-daily-meal"><div class="overview-daily-meal-head"><h3 class="overview-daily-meal-title">' +
-                    (i + 1) +
-                    ". " +
-                    label +
+                    esc(nameOf(i)) +
                     "</h3></div>" +
                     '<p class="overview-daily-meal-text">' +
                     (C.mealText(m) ? esc(C.mealText(m).split("\n").join(", ")) : "Açıklama girilmedi") +
@@ -576,8 +576,8 @@
                     " kcal</span></div></div>";
             });
         }
-        addMeals(day.meals, "Öğün");
-        addMeals(day.snacks, "Ara Öğün");
+        addMeals(day.meals, C.mealName);
+        addMeals(day.snacks, C.snackName);
         var waterGoal = C.dailyWaterGoal(data, ui.date).value;
         var goalMl = waterGoal * 1000;
         html +=
@@ -838,8 +838,41 @@
             '" /><span class="meal-card-foods-item-calories-unit">kcal</span></label>' +
             '<button class="button button--secondary button--icon" type="button" data-action="food-remove" aria-label="Yemeği sil"' +
             (fixed ? ' tabindex="-1" aria-hidden="true"' : "") +
-            '><i class="button-icon ti ti-x" aria-hidden="true"></i></button></li>'
+            '><i class="button-icon ti ti-x" aria-hidden="true"></i></button>' +
+            // Mobilde satırın tamamını kaplayan görünmez düğme: dokununca "Yemek ekle" paneli düzenleme modunda açılır.
+            '<button class="meal-card-foods-item-row-open" type="button" data-action="food-row-open" aria-label="' +
+            esc(foodLabelText(linked ? linked.name : food.name, qty, linked ? linked.unit : "", food.calories)) +
+            '"></button></li>'
         );
+    }
+    // Satır düğmesinin erişilebilir adı: "Beyaz peynir, 50 g, 134 kcal, düzenle".
+    function foodLabelText(name, qty, unit, kcal) {
+        var parts = [String(name || "").trim() || "Yemek"];
+        if (qty > 0 && unit) {
+            parts.push(U.formatNumber(qty, 2) + " " + unit);
+        }
+        if (kcal !== null && kcal !== undefined && kcal !== "" && isFinite(Number(kcal))) {
+            parts.push(U.formatNumber(Number(kcal), 0) + " kcal");
+        }
+        parts.push("düzenle");
+        return parts.join(", ");
+    }
+    // Miktar veya kcal değişince satır düğmelerinin etiketleri bayatlamasın.
+    function syncRowOverlayLabels(card) {
+        $$(".meal-card-foods-item", card).forEach(function (row) {
+            var btn = $(".meal-card-foods-item-row-open", row);
+            if (!btn) {
+                return;
+            }
+            var linked = findProductById(row.getAttribute("data-product"));
+            var qty = Number($('[data-field="foodAmount"]', row).value);
+            // Mobilde miktar metni birimine bitişik görünsün diye kutu genişliği karakter sayısına göre ayarlanır.
+            row.style.setProperty("--amount-ch", String(Math.max(1, $('[data-field="foodAmount"]', row).value.length)));
+            btn.setAttribute(
+                "aria-label",
+                foodLabelText($('[data-field="food"]', row).value, linked ? qty : 0, linked ? linked.unit : "", $('[data-field="foodCalories"]', row).value.trim()),
+            );
+        });
     }
     function writeFoods(card, foods) {
         var list = foods && foods.length ? foods : [{ name: "", calories: null }];
@@ -911,7 +944,8 @@
         });
         layoutMasonry();
     }
-    // Öğün kartları index.html'deki tek <template>'ten üretilir; sayı ayarlardan gelir.
+    // Öğün kartları index.html'deki tek <template>'ten üretilir; sayı sabittir (3 ana öğün + 1 ara öğün),
+    // eski kayıtlardaki fazla dolu öğünler ek kart olarak gösterilir.
     // snack=true ise ara öğün kartları üretilir; öğün kartları her zaman ara öğün kartlarından önce gelir.
     function buildMealCards(count, snack) {
         var box = $(".daily-page-meals", dailyForm());
@@ -926,7 +960,7 @@
         for (var i = cards.length; i < count; i++) {
             var card = document.importNode(tpl.content.firstElementChild, true);
             card.setAttribute(snack ? "data-snack" : "data-meal", String(i));
-            $(".meal-card-title", card).textContent = i + 1 + (snack ? ". Ara Öğün" : ". Öğün");
+            $(".meal-card-title", card).textContent = snack ? C.snackName(i) : C.mealName(i);
             box.insertBefore(card, snack ? null : snackCards()[0] || null);
         }
         watchMasonry();
@@ -1352,13 +1386,14 @@
     }
 
     function writeDailyForm(day) {
+        ui.expandedMealCards = {};
         clearErrors(dailyForm());
-        // Ayardaki öğün sayısı kadar kart; o günde daha fazla öğün kaydı varsa onlar da gösterilir.
+        // Sabit 3 ana öğün kartı (Kahvaltı, Öğle Yemeği, Akşam Yemeği); o günde daha fazla dolu öğün kaydı varsa onlar da gösterilir.
         buildMealCards(C.visibleMealCount(S.get(), day));
         mealCards().forEach(function (card, i) {
             writeFoods(card, day.meals[i] ? day.meals[i].foods : []);
         });
-        // Ara öğün kartları sabittir: ayardaki sayı kadar (en az 1) her zaman gösterilir.
+        // Ara öğün kartı sabittir: her zaman gösterilir (eski kayıtlarda fazla dolu ara öğün varsa onlar da).
         buildMealCards(C.visibleSnackCount(S.get(), day), true);
         snackCards().forEach(function (card, i) {
             writeFoods(card, day.snacks[i] ? day.snacks[i].foods : []);
@@ -1458,6 +1493,19 @@
                 var cal = list[i] ? list[i].calories : null;
                 el.hidden = cal === null;
                 el.textContent = cal === null ? "" : "Toplam: " + U.formatNumber(cal, 0) + " kcal";
+                // Mobil kompakt görünüm: başlık altındaki kcal, boş öğünün kapalı hali ve satır düğmesi etiketleri.
+                var expanded = mealHasFoods(card) || ui.expandedMealCards[cardKey(card)] === true;
+                card.setAttribute("data-collapsed", expanded ? "false" : "true");
+                var headerTotal = $("[data-meal-header-total]", card);
+                headerTotal.hidden = cal === null;
+                headerTotal.textContent = cal === null ? "" : U.formatNumber(cal, 0) + " kcal";
+                var toggle = $(".meal-card-collapse-toggle", card);
+                var cardTitle = $(".meal-card-title", card).textContent;
+                toggle.innerHTML =
+                    esc(cardTitle) +
+                    '<span class="meal-card-collapse-toggle-status">Boş<i class="button-icon ti ti-chevron-right" aria-hidden="true"></i></span>';
+                toggle.setAttribute("aria-label", cardTitle + ", boş, açmak için dokun");
+                syncRowOverlayLabels(card);
                 // Öğünün makroları: protein, karbonhidrat ve yağ ayrı kutularda; veritabanı dışı yemekler için not.
                 var box = $("[data-meal-macros]", card);
                 var mc = list[i] ? C.mealMacros(list[i]) : null;
@@ -1647,6 +1695,474 @@
 
     function isCompactLayout() {
         return window.matchMedia("(max-width: 880px)").matches;
+    }
+
+    /* ----------------------------------------------------------------------
+       "Yemek ekle" paneli (mobil, ≤880px): alttan açılan, iki adımlı panel.
+       Adım 1: veritabanında arama (ya da elle ekleme). Adım 2: miktar (ya da elle yemek için ad + kcal).
+       Mevcut bir satıra dokunmak aynı paneli düzenleme modunda açar. Kayıt biçimi değişmez: satırlar
+       yine mevcut yemek satırı alanlarına yazılır, kaydı onDailyEdit ve commitDaily yapar.
+    ---------------------------------------------------------------------- */
+    var foodSheet = {
+        el: null,
+        card: null,
+        row: null,
+        opener: null,
+        manual: false,
+        product: null,
+        manualName: "",
+        manualCalories: null,
+        amount: 1,
+    };
+
+    // Miktar kutusuna yazılacak metin: binlik ayracı yok, ondalık ayracı virgül ("1,5").
+    function amountText(n) {
+        return String(Math.round(n * 100) / 100).replace(".", ",");
+    }
+
+    function ensureFoodSheet() {
+        if (foodSheet.el) {
+            return foodSheet.el;
+        }
+        var el = document.createElement("div");
+        el.className = "row-menu food-sheet";
+        el.hidden = true;
+        el.innerHTML =
+            '<div class="row-menu-panel food-sheet-panel" role="dialog" aria-modal="true" aria-label="Yemek ekle" tabindex="-1">' +
+            '<div class="food-sheet-step" data-food-sheet-step="search">' +
+            '<div class="food-sheet-header"><p class="row-menu-title">Yemek ekle</p>' +
+            '<button class="button button--secondary button--icon button--small" type="button" data-action="food-sheet-close" aria-label="Kapat"><i class="button-icon ti ti-x" aria-hidden="true"></i></button></div>' +
+            '<label class="food-sheet-search"><i class="food-sheet-search-icon ti ti-search" aria-hidden="true"></i>' +
+            '<input class="field-input" type="text" maxlength="200" autocomplete="off" placeholder="Yemek ara" data-food-sheet-search aria-label="Yemek ara" /></label>' +
+            '<p class="food-sheet-count" data-food-sheet-count aria-live="polite"></p>' +
+            '<ul class="food-sheet-results" data-food-sheet-results></ul>' +
+            '<button class="button button--secondary food-sheet-manual-add" type="button" data-action="food-sheet-manual" hidden></button>' +
+            "</div>" +
+            '<div class="food-sheet-step" data-food-sheet-step="amount" hidden>' +
+            '<div class="food-sheet-header">' +
+            '<button class="button button--secondary button--icon button--small" type="button" data-action="food-sheet-back" aria-label="Geri"><i class="button-icon ti ti-chevron-left" aria-hidden="true"></i></button>' +
+            '<div class="food-sheet-header-text"><p class="food-sheet-item-name" data-food-sheet-item-name></p><p class="food-sheet-item-sub" data-food-sheet-item-sub></p></div>' +
+            '<button class="button button--secondary button--icon button--small" type="button" data-action="food-sheet-close" aria-label="Kapat"><i class="button-icon ti ti-x" aria-hidden="true"></i></button>' +
+            "</div>" +
+            '<div class="food-sheet-amount" data-food-sheet-amount-box hidden>' +
+            '<div class="food-sheet-stepper">' +
+            '<button class="food-sheet-stepper-btn" type="button" data-action="food-sheet-amount-minus" aria-label="Azalt"><i class="button-icon ti ti-minus" aria-hidden="true"></i></button>' +
+            '<div class="food-sheet-stepper-value"><input class="food-sheet-stepper-input" type="text" inputmode="decimal" autocomplete="off" data-food-sheet-amount aria-label="Miktar" /><span class="food-sheet-stepper-unit" data-food-sheet-unit></span></div>' +
+            '<button class="food-sheet-stepper-btn" type="button" data-action="food-sheet-amount-plus" aria-label="Artır"><i class="button-icon ti ti-plus" aria-hidden="true"></i></button>' +
+            "</div>" +
+            '<div class="food-sheet-chips" data-food-sheet-chips></div>' +
+            '<div class="food-sheet-preview"><p class="food-sheet-preview-kcal"><span data-food-sheet-preview-kcal></span> <span class="food-sheet-preview-kcal-unit">kcal</span></p>' +
+            '<div class="food-sheet-preview-macros" data-food-sheet-preview-macros>' +
+            '<div><span class="food-sheet-preview-macro-label">Protein</span><span data-food-sheet-preview-protein></span></div>' +
+            '<div><span class="food-sheet-preview-macro-label">Karbonhidrat</span><span data-food-sheet-preview-carbs></span></div>' +
+            '<div><span class="food-sheet-preview-macro-label">Yağ</span><span data-food-sheet-preview-fat></span></div>' +
+            "</div></div></div>" +
+            '<div class="food-sheet-manual-fields" data-food-sheet-manual-box hidden>' +
+            '<label class="field"><span class="field-label">Yemek adı</span><input class="field-input" type="text" maxlength="200" autocomplete="off" data-food-sheet-manual-name /></label>' +
+            '<label class="field"><span class="field-label">Kalori (kcal)</span><input class="field-input" type="number" min="0" max="' +
+            SPEC.mealCalories[1] +
+            '" step="1" inputmode="numeric" data-food-sheet-manual-calories /></label>' +
+            '<p class="food-sheet-manual-note">Veritabanı dışı yemek; makro hesaplanamaz.</p>' +
+            "</div>" +
+            '<div class="food-sheet-actions">' +
+            '<button class="button button--primary" type="button" data-action="food-sheet-submit"><span class="button-label" data-food-sheet-submit-label>Ekle</span></button>' +
+            '<button class="button button--secondary" type="button" data-action="food-sheet-submit-again" data-food-sheet-add-again>Ekle ve yenisini ekle</button>' +
+            '<button class="button button--secondary" type="button" data-action="food-sheet-delete" data-food-sheet-delete hidden>Sil</button>' +
+            "</div></div></div>";
+        document.body.appendChild(el);
+
+        $("[data-food-sheet-search]", el).addEventListener("input", renderFoodSheetResults);
+        $("[data-food-sheet-amount]", el).addEventListener("input", function (e) {
+            var raw = e.target.value.trim().replace(",", ".");
+            var n = Number(raw);
+            foodSheet.amount = raw === "" || !isFinite(n) ? 0 : n;
+            renderFoodSheetChips();
+            updateFoodSheetPreview();
+        });
+        // Enter: miktar ya da elle ekleme alanlarında "Ekle/Güncelle" ile aynı işi yapar.
+        el.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" && e.target.matches("[data-food-sheet-amount], [data-food-sheet-manual-name], [data-food-sheet-manual-calories]")) {
+                e.preventDefault();
+                submitFoodSheet(false);
+            }
+        });
+        // Panelin dışına dokunmak kapatır.
+        el.addEventListener("click", function (e) {
+            if (e.target === el) {
+                closeFoodSheet();
+            }
+        });
+        document.addEventListener("keydown", function (e) {
+            if (el.hidden) {
+                return;
+            }
+            var confirmDialog = $(".confirm-dialog");
+            if (confirmDialog && confirmDialog.open) {
+                return; // Silme onayı açıkken Esc yalnızca onay penceresini kapatır.
+            }
+            if (e.key === "Escape") {
+                closeFoodSheet();
+            } else if (e.key === "Tab") {
+                // Odak panelin içinde kalır.
+                var items = $$("button, input, [tabindex]:not([tabindex='-1'])", el).filter(function (n) {
+                    return !n.disabled && !n.closest("[hidden]") && n.getAttribute("tabindex") !== "-1";
+                });
+                if (!items.length) {
+                    return;
+                }
+                var first = items[0];
+                var last = items[items.length - 1];
+                if (e.shiftKey && (document.activeElement === first || !el.contains(document.activeElement))) {
+                    e.preventDefault();
+                    last.focus();
+                } else if (!e.shiftKey && (document.activeElement === last || !el.contains(document.activeElement))) {
+                    e.preventDefault();
+                    first.focus();
+                }
+            }
+        });
+        window.addEventListener("resize", function () {
+            if (window.innerWidth > 880) {
+                closeFoodSheet();
+            }
+        });
+        foodSheet.el = el;
+        return el;
+    }
+
+    // Panel araması: masaüstü findProducts (6 sonuç) değiştirilmedi; burada 30 sonuca kadar listelenir.
+    function sheetFindProducts(query) {
+        var q = U.nameKey(query);
+        if (!q) {
+            return [];
+        }
+        var list = Fd.filter(function (p) {
+            return U.nameKey(p.name).indexOf(q) >= 0;
+        });
+        list.sort(function (a, b) {
+            var as = U.nameKey(a.name).indexOf(q) === 0 ? 0 : 1;
+            var bs = U.nameKey(b.name).indexOf(q) === 0 ? 0 : 1;
+            return as - bs;
+        });
+        return list.slice(0, 30);
+    }
+
+    function renderFoodSheetResults() {
+        var el = ensureFoodSheet();
+        var query = $("[data-food-sheet-search]", el).value.trim();
+        var list = sheetFindProducts(query);
+        var countEl = $("[data-food-sheet-count]", el);
+        var manualBtn = $('[data-action="food-sheet-manual"]', el);
+        if (!query) {
+            countEl.textContent = "";
+            $("[data-food-sheet-results]", el).innerHTML = "";
+            manualBtn.hidden = true;
+            return;
+        }
+        countEl.textContent = list.length ? list.length + " SONUÇ" : "SONUÇ YOK";
+        $("[data-food-sheet-results]", el).innerHTML = list
+            .map(function (p) {
+                return (
+                    '<li><button class="food-sheet-result" type="button" data-action="food-sheet-select" data-product="' +
+                    esc(p.id) +
+                    '"><span class="food-sheet-result-main"><span class="food-sheet-result-name">' +
+                    esc(p.name) +
+                    '</span><span class="food-sheet-result-sub">' +
+                    U.formatNumber(p.calories, 0) +
+                    " kcal / " +
+                    (p.amount === 1 ? "" : U.formatNumber(p.amount, 0) + " ") +
+                    esc(p.unit) +
+                    "</span>" +
+                    (typeof p.protein === "number"
+                        ? '<span class="food-sheet-result-macros">P ' +
+                          U.formatNumber(p.protein, 1) +
+                          " · K " +
+                          U.formatNumber(p.carbs, 1) +
+                          " · Y " +
+                          U.formatNumber(p.fat, 1) +
+                          " g</span>"
+                        : "") +
+                    '</span><i class="food-sheet-result-chevron ti ti-chevron-right" aria-hidden="true"></i></button></li>'
+                );
+            })
+            .join("");
+        manualBtn.hidden = false;
+        manualBtn.innerHTML =
+            '<i class="button-icon ti ti-plus" aria-hidden="true"></i><span class="button-label">“' + esc(query) + "” yemeğini elle ekle</span>";
+    }
+
+    function showFoodSheetStep(name) {
+        var el = ensureFoodSheet();
+        $$("[data-food-sheet-step]", el).forEach(function (stepEl) {
+            stepEl.hidden = stepEl.getAttribute("data-food-sheet-step") !== name;
+        });
+    }
+
+    function openFoodSheetPanel() {
+        var el = ensureFoodSheet();
+        if (el.hidden) {
+            foodSheet.opener = document.activeElement;
+        }
+        clearErrors(el);
+        el.hidden = false;
+        return el;
+    }
+
+    function openFoodSheetForAdd(card) {
+        foodSheet.card = card;
+        foodSheet.row = null;
+        foodSheet.manual = false;
+        foodSheet.product = null;
+        var el = openFoodSheetPanel();
+        showFoodSheetStep("search");
+        var input = $("[data-food-sheet-search]", el);
+        input.value = "";
+        renderFoodSheetResults();
+        input.focus();
+    }
+
+    function openFoodSheetForRow(row) {
+        var card = row.closest(".meal-card");
+        var product = findProductById(row.getAttribute("data-product"));
+        foodSheet.card = card;
+        foodSheet.row = row;
+        if (product) {
+            foodSheet.manual = false;
+            foodSheet.product = product;
+            var amt = Number($('[data-field="foodAmount"]', row).value);
+            foodSheet.amount = amt > 0 ? amt : product.amount;
+        } else {
+            foodSheet.manual = true;
+            foodSheet.product = null;
+            foodSheet.manualName = $('[data-field="food"]', row).value.trim();
+            var kcalVal = $('[data-field="foodCalories"]', row).value.trim();
+            foodSheet.manualCalories = kcalVal === "" || !isFinite(Number(kcalVal)) ? null : Number(kcalVal);
+        }
+        var el = openFoodSheetPanel();
+        showFoodSheetStep("amount");
+        renderFoodSheetAmountStep();
+        $(".food-sheet-panel", el).focus();
+    }
+
+    function backToFoodSheetSearch() {
+        foodSheet.row = null;
+        foodSheet.manual = false;
+        foodSheet.product = null;
+        showFoodSheetStep("search");
+        renderFoodSheetResults();
+        $("[data-food-sheet-search]", ensureFoodSheet()).focus();
+    }
+
+    // "Ekle ve yenisini ekle": panel açık kalır, arama adımına boş olarak döner.
+    function resetFoodSheetToSearch() {
+        foodSheet.row = null;
+        foodSheet.manual = false;
+        foodSheet.product = null;
+        showFoodSheetStep("search");
+        var input = $("[data-food-sheet-search]", ensureFoodSheet());
+        input.value = "";
+        renderFoodSheetResults();
+        input.focus();
+    }
+
+    function closeFoodSheet() {
+        if (!foodSheet.el || foodSheet.el.hidden) {
+            return;
+        }
+        foodSheet.el.hidden = true;
+        var opener = foodSheet.opener;
+        var card = foodSheet.card;
+        foodSheet.card = null;
+        foodSheet.row = null;
+        foodSheet.opener = null;
+        // Odak panelden önce bulunduğu yere döner; o öğe kaldırıldıysa öğünün "Yemek ekle" düğmesine.
+        if (opener && document.body.contains(opener) && opener.offsetParent !== null) {
+            opener.focus();
+        } else if (card && document.body.contains(card)) {
+            var addBtn = $('[data-action="food-add"]', card);
+            if (addBtn && addBtn.offsetParent !== null) {
+                addBtn.focus();
+            }
+        }
+    }
+
+    function renderFoodSheetChips() {
+        var el = ensureFoodSheet();
+        var p = foodSheet.product;
+        if (!p) {
+            return;
+        }
+        var values = p.unit === "adet" ? [1, 2, 3] : [50, 100, 150];
+        $("[data-food-sheet-chips]", el).innerHTML = values
+            .map(function (v) {
+                var active = Number(foodSheet.amount) === v;
+                return (
+                    '<button class="food-sheet-chip' +
+                    (active ? " food-sheet-chip--active" : "") +
+                    '" type="button" data-action="food-sheet-chip" data-value="' +
+                    v +
+                    '" aria-pressed="' +
+                    (active ? "true" : "false") +
+                    '">' +
+                    U.formatNumber(v, 0) +
+                    " " +
+                    esc(p.unit) +
+                    "</button>"
+                );
+            })
+            .join("");
+    }
+
+    function updateFoodSheetPreview() {
+        var el = ensureFoodSheet();
+        var p = foodSheet.product;
+        if (!p) {
+            return;
+        }
+        var amt = Number(foodSheet.amount) || 0;
+        var kcal = amt > 0 ? (p.calories * amt) / p.amount : 0;
+        $("[data-food-sheet-preview-kcal]", el).textContent = U.formatNumber(Math.round(kcal), 0);
+        var hasMacros = typeof p.protein === "number";
+        $("[data-food-sheet-preview-macros]", el).hidden = !hasMacros;
+        if (hasMacros) {
+            var factor = amt / p.amount;
+            $("[data-food-sheet-preview-protein]", el).textContent = gramText(p.protein * factor);
+            $("[data-food-sheet-preview-carbs]", el).textContent = gramText(p.carbs * factor);
+            $("[data-food-sheet-preview-fat]", el).textContent = gramText(p.fat * factor);
+        }
+    }
+
+    function renderFoodSheetAmountStep() {
+        var el = ensureFoodSheet();
+        var mealTitle = $(".meal-card-title", foodSheet.card).textContent;
+        $("[data-food-sheet-item-sub]", el).textContent = (foodSheet.row ? "Düzenleniyor: " : "Ekleniyor: ") + mealTitle;
+        $('[data-action="food-sheet-back"]', el).hidden = !!foodSheet.row;
+        $("[data-food-sheet-delete]", el).hidden = !foodSheet.row;
+        $("[data-food-sheet-add-again]", el).hidden = !!foodSheet.row;
+        $("[data-food-sheet-submit-label]", el).textContent = foodSheet.row ? "Güncelle" : "Ekle";
+
+        var amountBox = $("[data-food-sheet-amount-box]", el);
+        var manualBox = $("[data-food-sheet-manual-box]", el);
+        if (foodSheet.manual) {
+            amountBox.hidden = true;
+            manualBox.hidden = false;
+            $("[data-food-sheet-item-name]", el).textContent = "Elle eklenen yemek";
+            $("[data-food-sheet-manual-name]", el).value = foodSheet.manualName || "";
+            $("[data-food-sheet-manual-calories]", el).value = numberToInput(foodSheet.manualCalories);
+            if (!foodSheet.row) {
+                // Ad aramadan geldiği için bir sonraki boş alan kcal'dir.
+                $("[data-food-sheet-manual-calories]", el).focus();
+            }
+        } else {
+            amountBox.hidden = false;
+            manualBox.hidden = true;
+            var p = foodSheet.product;
+            $("[data-food-sheet-item-name]", el).textContent = p.name;
+            $("[data-food-sheet-unit]", el).textContent = p.unit;
+            $("[data-food-sheet-amount]", el).value = amountText(foodSheet.amount);
+            renderFoodSheetChips();
+            updateFoodSheetPreview();
+        }
+    }
+
+    function setFoodSheetAmount(n) {
+        foodSheet.amount = n;
+        $("[data-food-sheet-amount]", ensureFoodSheet()).value = amountText(n);
+        renderFoodSheetChips();
+        updateFoodSheetPreview();
+    }
+
+    // Sayaç adımı: "adet" için 1, gram/ml için 10; en az 1.
+    function stepFoodSheetAmount(dir) {
+        var p = foodSheet.product;
+        if (!p) {
+            return;
+        }
+        var step = p.unit === "adet" ? 1 : 10;
+        setFoodSheetAmount(clamp((Number(foodSheet.amount) || 0) + dir * step, 1, SPEC.foodAmount[1]));
+    }
+
+    function deleteFoodSheetRow() {
+        var row = foodSheet.row;
+        var card = foodSheet.card;
+        if (!row) {
+            return;
+        }
+        confirmAction({
+            title: "Yemek silinsin mi?",
+            message: "Bu yemek öğünden kaldırılacak.",
+            confirmLabel: "Sil",
+        }).then(function (yes) {
+            if (!yes) {
+                return;
+            }
+            row.remove();
+            // Liste hiç satırsız kalmasın (masaüstündeki sabit ilk satır yapısı korunur).
+            if (!$(".meal-card-foods-item", card)) {
+                writeFoods(card, []);
+            }
+            onDailyEdit();
+            closeFoodSheet();
+        });
+    }
+
+    function submitFoodSheet(again) {
+        var el = ensureFoodSheet();
+        var card = foodSheet.card;
+        var row = foodSheet.row;
+        if (!card) {
+            return;
+        }
+        if (foodSheet.manual) {
+            var nameInput = $("[data-food-sheet-manual-name]", el);
+            var name = nameInput.value.trim();
+            if (!name) {
+                setFieldError(nameInput, "Yemek adını yazın.");
+                nameInput.focus();
+                return;
+            }
+            setFieldError(nameInput, "");
+            var calInput = $("[data-food-sheet-manual-calories]", el);
+            var kcal = readNumber(calInput, SPEC.mealCalories, true, true);
+            if (kcal.error) {
+                calInput.focus();
+                return;
+            }
+            if (row) {
+                unlinkProduct(row);
+                mealField(row, "food").value = name;
+                mealField(row, "foodCalories").value = String(kcal.value);
+            } else {
+                addFoodRow(card, { name: name, calories: kcal.value });
+            }
+        } else {
+            var p = foodSheet.product;
+            var amount = Number(foodSheet.amount);
+            if (!(amount > 0) || amount > SPEC.foodAmount[1]) {
+                toast("Miktar 0'dan büyük ve en fazla " + U.formatNumber(SPEC.foodAmount[1], 0) + " olmalı.", "error");
+                $("[data-food-sheet-amount]", el).focus();
+                return;
+            }
+            if (row) {
+                linkProduct(row, p);
+                mealField(row, "foodAmount").value = String(amount);
+                recalcFoodCalories(row);
+            } else {
+                addFoodRow(card, {
+                    name: p.name,
+                    calories: Math.round((p.calories * amount) / p.amount),
+                    product: p.id,
+                    amount: amount,
+                    unit: p.unit,
+                });
+            }
+        }
+        onDailyEdit();
+        if (again && !row) {
+            resetFoodSheetToSearch();
+        } else {
+            closeFoodSheet();
+        }
     }
 
     function ensureEditSheet() {
@@ -2322,8 +2838,6 @@
         el.waterSource.value = d.goals.waterSource;
         el.waterLiters.value = numberToInput(d.goals.waterLiters);
         updateGoalUi();
-        el.mealCount.value = d.settings.mealCount;
-        el.snackCount.value = d.settings.snackCount;
         el.theme.value = d.settings.theme;
         el.startPage.value = d.settings.startPage;
         renderProducts();
@@ -2374,8 +2888,6 @@
             setFieldError(el.goalMode, "Bu alan zorunlu.");
             ok = false;
         }
-        var mealCount = n("mealCount", SPEC.mealCount);
-        var snackCount = n("snackCount", SPEC.snackCount);
         if (!el.gender.value) {
             setFieldError(el.gender, "Bu alan zorunlu.");
             ok = false;
@@ -2396,14 +2908,6 @@
             setFieldError(el.calorieSource, "18 yaş altında otomatik hesaplanmaz; Manuel'i seçin.");
             ok = false;
         }
-        if (ok && Math.floor(mealCount) !== mealCount) {
-            setFieldError(el.mealCount, "Tam sayı girin.");
-            ok = false;
-        }
-        if (ok && Math.floor(snackCount) !== snackCount) {
-            setFieldError(el.snackCount, "Tam sayı girin.");
-            ok = false;
-        }
         if (!ok) {
             toast("Lütfen işaretli alanları düzeltin.", "error");
             return;
@@ -2413,8 +2917,6 @@
             S.saveSettings({
                 profile: profile,
                 goals: goals,
-                mealCount: mealCount,
-                snackCount: snackCount,
                 theme: el.theme.value,
                 startPage: el.startPage.value,
             }),
@@ -2640,8 +3142,60 @@
                 $(".food-dialog").showModal();
             },
             "food-add": function () {
-                addFood(btn.closest(".meal-card"));
+                if (isCompactLayout()) {
+                    openFoodSheetForAdd(btn.closest(".meal-card"));
+                } else {
+                    addFood(btn.closest(".meal-card"));
+                }
             },
+            "meal-collapse-toggle": function () {
+                var card = btn.closest(".meal-card");
+                ui.expandedMealCards[cardKey(card)] = true;
+                updateDailySummary(readDailyForm(false).day);
+                var addBtn = $('[data-action="food-add"]', card);
+                if (addBtn) {
+                    addBtn.focus();
+                }
+            },
+            "food-row-open": function () {
+                openFoodSheetForRow(btn.closest(".meal-card-foods-item"));
+            },
+            "food-sheet-close": closeFoodSheet,
+            "food-sheet-back": backToFoodSheetSearch,
+            "food-sheet-select": function () {
+                var product = findProductById(btn.getAttribute("data-product"));
+                if (!product) {
+                    return;
+                }
+                foodSheet.manual = false;
+                foodSheet.product = product;
+                foodSheet.amount = product.amount;
+                showFoodSheetStep("amount");
+                renderFoodSheetAmountStep();
+            },
+            "food-sheet-manual": function () {
+                foodSheet.manual = true;
+                foodSheet.manualName = $("[data-food-sheet-search]", ensureFoodSheet()).value.trim();
+                foodSheet.manualCalories = null;
+                showFoodSheetStep("amount");
+                renderFoodSheetAmountStep();
+            },
+            "food-sheet-amount-minus": function () {
+                stepFoodSheetAmount(-1);
+            },
+            "food-sheet-amount-plus": function () {
+                stepFoodSheetAmount(1);
+            },
+            "food-sheet-chip": function () {
+                setFoodSheetAmount(Number(btn.getAttribute("data-value")));
+            },
+            "food-sheet-submit": function () {
+                submitFoodSheet(false);
+            },
+            "food-sheet-submit-again": function () {
+                submitFoodSheet(true);
+            },
+            "food-sheet-delete": deleteFoodSheetRow,
             "food-remove": function () {
                 btn.closest(".meal-card-foods-item").remove();
                 onDailyEdit();
@@ -3314,7 +3868,7 @@
                     icon: "ti-tools-kitchen-2",
                     target: '[data-page-section="daily"] .meal-card',
                     title: "Öğün kartları",
-                    text: "Her öğün ve ara öğün için ayrı bir kart var. Kart sayısını Ayarlar'dan değiştirebilirsin.",
+                    text: "Kahvaltı, Öğle Yemeği, Akşam Yemeği ve Ara Öğün için ayrı birer kart var. Yemediğin öğünü boş bırakabilirsin.",
                 },
                 {
                     icon: "ti-plus",
@@ -3439,13 +3993,6 @@
                     closest: ".card",
                     title: "Kişisel Hedefler",
                     text: "Hedef türünü (kilo koruma, zayıflama, kilo alma) ve hedef süreni seç. Kalori ve su hedefini 'Otomatik' bırakırsan sistem önerir, 'Manuel' seçersen kendi değerini yazarsın. Hedef süre, Genel Bakış'taki kilo tahmininin kaç ay ileriye bakacağını da belirler.",
-                },
-                {
-                    icon: "ti-tools-kitchen-2",
-                    target: '[name="mealCount"]',
-                    closest: ".card",
-                    title: "Öğünler",
-                    text: "Günde kaç öğün ve ara öğün yediğini seç. Günlük Kayıtlar sayfasında bu sayıda öğün kartı çıkar. Sayıyı sonradan azaltmak kayıtlı verilerini silmez.",
                 },
                 {
                     icon: "ti-palette",

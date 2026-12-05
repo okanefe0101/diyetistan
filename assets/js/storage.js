@@ -11,6 +11,8 @@
     var STORAGE_KEY = "diyetistan.data" + USER_SUFFIX;
     var BACKUP_KEY = "diyetistan.backup" + USER_SUFFIX;
     var CORRUPT_KEY = "diyetistan.corrupt" + USER_SUFFIX;
+    // Veri sürümü 1'den 2'ye geçerken, dönüştürülmeden önceki ham kayıt burada saklanır.
+    var PREMIGRATION_KEY = "diyetistan.premigration" + USER_SUFFIX;
     // Proje adı Kilo Takip iken kullanılan anahtarlar ve yedek kimliği; mevcut veri ve eski yedekler bunlarla gelir.
     var LEGACY_KEYS = USER_SUFFIX
         ? []
@@ -20,9 +22,14 @@
               ["kiloTakip.corrupt", CORRUPT_KEY],
           ];
     var LEGACY_APP_ID = "kilo-takip";
-    var DATA_VERSION = 1;
+    // Sürüm 2: ana öğünler sabit (Kahvaltı, Öğle Yemeği, Akşam Yemeği) ve tek Ara Öğün; öğün sayısı ayarları kalktı.
+    var DATA_VERSION = 2;
     var APP_ID = "diyetistan";
-    var MEAL_COUNT_DEFAULT = 2;
+    // Sabit öğün düzeni: gün kaydında meals[0..2] sırasıyla Kahvaltı, Öğle Yemeği, Akşam Yemeği; snacks[0] Ara Öğün.
+    // MAX değerleri yalnızca eski kayıtlardaki fazla (dolu) öğünleri korumak içindir; yeni öğün eklenemez.
+    var MEAL_NAMES = ["Kahvaltı", "Öğle Yemeği", "Akşam Yemeği"];
+    var SNACK_NAME = "Ara Öğün";
+    var MEAL_COUNT_DEFAULT = MEAL_NAMES.length;
     var MEAL_COUNT_MAX = 6;
     var SNACK_COUNT_DEFAULT = 1;
     var SNACK_COUNT_MAX = 6;
@@ -39,9 +46,6 @@
         weight: [30, 400],
         mealCalories: [0, 10000],
         foodAmount: [0, 100000],
-        mealCount: [1, MEAL_COUNT_MAX],
-        // Ara öğün sayısı en az 1 olabilir (azaltılamaz), ayarlardan artırılabilir.
-        snackCount: [1, SNACK_COUNT_MAX],
         waterMl: [0, 10000],
         coffeeSpoons: [0, 50],
         milkMl: [0, 5000],
@@ -214,7 +218,7 @@
             },
             // calories yalnızca manuel kaynakta saklanır; otomatik hedef her seferinde hesaplanır.
             goals: { mode: null, calorieSource: "auto", months: null, calories: null, waterSource: "auto", waterLiters: null },
-            settings: { mealCount: MEAL_COUNT_DEFAULT, snackCount: SNACK_COUNT_DEFAULT, theme: "light", startPage: "overview" },
+            settings: { theme: "light", startPage: "overview" },
             weights: [],
             templates: [],
             days: {},
@@ -364,10 +368,9 @@
         return out;
     }
 
-    // mealCount: ayarlardaki öğün sayısı. Bu sayının ötesinde yemek girilmiş öğünler korunur;
-    // yalnızca sondaki boş fazla öğünler atılır (öğün sayısını düşürmek veri silmez).
-    // snackCount: ara öğün sayısı; ara öğünler için de aynı kural geçerlidir.
-    function cleanDay(raw, errors, label, mealCount, snackCount) {
+    // Sabit öğün sayısı (3 ana öğün, 1 ara öğün) ötesinde yemek girilmiş eski kayıtlar korunur;
+    // yalnızca sondaki boş fazla öğünler atılır.
+    function cleanDay(raw, errors, label) {
         if (!isObj(raw)) {
             errors.push(label + ": geçersiz gün kaydı.");
             return null;
@@ -383,8 +386,8 @@
             hunger: null,
             savedAt: str(raw.savedAt, 40),
         };
-        day.meals = cleanMealList(raw.meals, mealCount, MEAL_COUNT_MAX, errors, label, "öğün");
-        day.snacks = cleanMealList(raw.snacks, snackCount, SNACK_COUNT_MAX, errors, label, "ara öğün");
+        day.meals = cleanMealList(raw.meals, MEAL_COUNT_DEFAULT, MEAL_COUNT_MAX, errors, label, "öğün");
+        day.snacks = cleanMealList(raw.snacks, SNACK_COUNT_DEFAULT, SNACK_COUNT_MAX, errors, label, "ara öğün");
         var water = numOrNull(raw.waterMl, SPEC.waterMl);
         if (water === undefined) {
             errors.push(label + ": su miktarı geçersiz.");
@@ -532,6 +535,25 @@
         return out;
     }
 
+    // Sürüm 1 gün kaydında ana öğünler eklenme sırasıyla tutuluyordu: 1. öğün = kahvaltı, 2. öğün = akşam yemeği,
+    // 3. öğün (varsa) = öğle yemeği. Sürüm 2'nin sabit sırası Kahvaltı, Öğle Yemeği, Akşam Yemeği olduğundan
+    // [0, 1, 2] -> [0, 2, 1] yapılır; 4. ve sonraki öğünler yerinde kalır. Ara öğünlere dokunulmaz.
+    function migrateDayV1(rawDay) {
+        if (!isObj(rawDay) || !Array.isArray(rawDay.meals)) {
+            return rawDay;
+        }
+        var old = rawDay.meals;
+        var copy = {};
+        Object.keys(rawDay).forEach(function (k) {
+            copy[k] = rawDay[k];
+        });
+        copy.meals = [old[0], old[2], old[1]].concat(old.slice(3));
+        return copy;
+    }
+    function needsMigration(raw) {
+        return !(isObj(raw) && typeof raw.version === "number" && raw.version >= DATA_VERSION);
+    }
+
     function sanitize(raw) {
         var errors = [];
         var d = defaults();
@@ -545,6 +567,7 @@
             d.createdAt = raw.createdAt.slice(0, 40);
         }
 
+        var migrate = needsMigration(raw);
         if (raw.profile !== undefined) {
             if (!isObj(raw.profile)) {
                 errors.push("Profil bölümü geçersiz.");
@@ -640,27 +663,9 @@
                 errors.push("Kilo alma hedefinde hedef kilo başlangıç kilosundan yüksek olmalı.");
             }
         }
-        // Eski yedeklerde "settings" yoktur; varsayılan öğün sayısı kalır.
-        if (raw.settings !== undefined) {
-            if (!isObj(raw.settings)) {
-                errors.push("Ayarlar bölümü geçersiz.");
-            } else if (raw.settings.mealCount !== undefined) {
-                var mc = raw.settings.mealCount;
-                if (typeof mc !== "number" || Math.floor(mc) !== mc || mc < SPEC.mealCount[0] || mc > SPEC.mealCount[1]) {
-                    errors.push('Ayarlar: "mealCount" geçersiz.');
-                } else {
-                    d.settings.mealCount = mc;
-                }
-            }
-        }
-
-        if (isObj(raw.settings) && raw.settings.snackCount !== undefined) {
-            var sc = raw.settings.snackCount;
-            if (typeof sc !== "number" || Math.floor(sc) !== sc || sc < SPEC.snackCount[0] || sc > SPEC.snackCount[1]) {
-                errors.push('Ayarlar: "snackCount" geçersiz.');
-            } else {
-                d.settings.snackCount = sc;
-            }
+        // Eski yedeklerde "settings" yoktur; varsayılanlar kalır. Eski "mealCount" ve "snackCount" alanları yok sayılır.
+        if (raw.settings !== undefined && !isObj(raw.settings)) {
+            errors.push("Ayarlar bölümü geçersiz.");
         }
 
         // Eski yedeklerde "theme" yoktur; açık tema kalır.
@@ -693,7 +698,7 @@
                         errors.push("Günlük kayıt tarihi geçersiz: " + k);
                         return;
                     }
-                    var day = cleanDay(raw.days[k], errors, k, d.settings.mealCount, d.settings.snackCount);
+                    var day = cleanDay(migrate ? migrateDayV1(raw.days[k]) : raw.days[k], errors, k);
                     if (day) {
                         d.days[k] = day;
                     }
@@ -725,22 +730,27 @@
         }
         return day.meals.some(Calc.mealHasData) || day.snacks.some(Calc.mealHasData);
     };
-    Calc.emptyDay = function (data) {
+    // Sabit öğün adları: Kahvaltı, Öğle Yemeği, Akşam Yemeği ve Ara Öğün. Eski kayıtlardan gelen fazla öğünler "Ek" adıyla görünür.
+    Calc.mealName = function (index) {
+        return index < MEAL_NAMES.length ? MEAL_NAMES[index] : "Ek Öğün " + (index - MEAL_NAMES.length + 1);
+    };
+    Calc.snackName = function (index) {
+        return index === 0 ? SNACK_NAME : "Ek Ara Öğün " + index;
+    };
+    Calc.emptyDay = function () {
         var meals = [];
-        var count = data && data.settings ? data.settings.mealCount : MEAL_COUNT_DEFAULT;
-        for (var i = 0; i < count; i++) {
+        for (var i = 0; i < MEAL_COUNT_DEFAULT; i++) {
             meals.push({ calories: null, foods: [] });
         }
         var snacks = [];
-        var snackCount = data && data.settings ? data.settings.snackCount : SNACK_COUNT_DEFAULT;
-        for (var j = 0; j < snackCount; j++) {
+        for (var j = 0; j < SNACK_COUNT_DEFAULT; j++) {
             snacks.push({ calories: null, foods: [] });
         }
         return { meals: meals, snacks: snacks, waterMl: 0, coffeeSpoons: 0, milkMl: 0, sweet: null, hunger: null, savedAt: "" };
     };
-    // Günlük ekranda gösterilecek öğün sayısı: ayardaki sayı; daha fazla öğünde yemek girilmişse son dolu öğüne kadar.
+    // Günlük ekranda gösterilecek öğün sayısı: 3 sabit ana öğün; eski kayıtta daha fazla öğünde yemek girilmişse son dolu öğüne kadar.
     Calc.visibleMealCount = function (data, day) {
-        var count = data.settings.mealCount;
+        var count = MEAL_COUNT_DEFAULT;
         for (var i = day.meals.length - 1; i >= count; i--) {
             if (Calc.mealHasData(day.meals[i])) {
                 return i + 1;
@@ -748,9 +758,9 @@
         }
         return count;
     };
-    // Günlük ekranda gösterilecek ara öğün sayısı: ayardaki sayı; daha fazla ara öğünde yemek girilmişse son dolu ara öğüne kadar.
+    // Günlük ekranda gösterilecek ara öğün sayısı: 1 sabit ara öğün; eski kayıtta daha fazla ara öğünde yemek girilmişse son dolu ara öğüne kadar.
     Calc.visibleSnackCount = function (data, day) {
-        var count = data.settings.snackCount;
+        var count = SNACK_COUNT_DEFAULT;
         for (var i = day.snacks.length - 1; i >= count; i--) {
             if (Calc.mealHasData(day.snacks[i])) {
                 return i + 1;
@@ -1265,8 +1275,14 @@
             };
             return;
         }
+        var migrated = needsMigration(parsed);
         var res = sanitize(parsed);
         state = res.data;
+        if (migrated && !res.errors.length) {
+            // Sürüm 1 -> 2 dönüşümü: eski ham kayıt güvence olarak ayrı anahtarda kalır, dönüştürülmüş veri kaydedilir.
+            safeSet(PREMIGRATION_KEY, raw);
+            persist();
+        }
         if (res.errors.length) {
             safeSet(CORRUPT_KEY, raw);
             loadIssue = {
@@ -1450,7 +1466,7 @@
             return fail("Geçersiz tarih.");
         }
         var errors = [];
-        var clean = cleanDay(rawDay, errors, date, state.settings.mealCount, state.settings.snackCount);
+        var clean = cleanDay(rawDay, errors, date);
         if (errors.length) {
             return fail(errors[0]);
         }
@@ -1522,14 +1538,6 @@
         }
         p.name = p.name.trim();
         p.surname = p.surname.trim();
-        var mc = settings.mealCount;
-        if (mc !== undefined && (typeof mc !== "number" || Math.floor(mc) !== mc || mc < SPEC.mealCount[0] || mc > SPEC.mealCount[1])) {
-            return fail("Öğün sayısı " + SPEC.mealCount[0] + " – " + SPEC.mealCount[1] + " arasında bir tam sayı olmalı.");
-        }
-        var sc = settings.snackCount;
-        if (sc !== undefined && (typeof sc !== "number" || Math.floor(sc) !== sc || sc < SPEC.snackCount[0] || sc > SPEC.snackCount[1])) {
-            return fail("Ara öğün sayısı " + SPEC.snackCount[0] + " – " + SPEC.snackCount[1] + " arasında bir tam sayı olmalı.");
-        }
         var theme = settings.theme;
         if (theme !== undefined && THEMES.indexOf(theme) < 0) {
             return fail("Tema seçimi geçersiz.");
@@ -1552,12 +1560,6 @@
             }
             if (startPage !== undefined) {
                 s.settings.startPage = startPage;
-            }
-            if (mc !== undefined) {
-                s.settings.mealCount = mc;
-            }
-            if (sc !== undefined) {
-                s.settings.snackCount = sc;
             }
             return { ok: true };
         });
@@ -1705,8 +1707,6 @@
                     ["Günlük kalori (kcal)", Calc.dailyCalorieGoal(s).value],
                     ["Su hedefi kaynağı", s.goals.waterSource],
                     ["Günlük su (L)", Calc.dailyWaterGoal(s).value],
-                    ["Öğün sayısı", s.settings.mealCount],
-                    ["Ara öğün sayısı", s.settings.snackCount],
                 ]),
         );
         parts.push(
@@ -1733,21 +1733,21 @@
                     ),
                 ),
         );
-        // Öğün sütunları: ayarlardaki sayı ile en çok öğünü olan günün öğün sayısından büyük olanı kadar.
-        var mealCols = s.settings.mealCount;
+        // Öğün sütunları: 3 sabit ana öğün ve ara öğün; eski kayıtlarda daha fazla öğün varsa onlar da eklenir.
+        var mealCols = MEAL_COUNT_DEFAULT;
         Object.keys(s.days).forEach(function (k) {
             mealCols = Math.max(mealCols, s.days[k].meals.length);
         });
-        var snackCols = s.settings.snackCount;
+        var snackCols = SNACK_COUNT_DEFAULT;
         Object.keys(s.days).forEach(function (k) {
             snackCols = Math.max(snackCols, s.days[k].snacks.length);
         });
         var head = ["Tarih"];
         for (var i = 0; i < mealCols; i++) {
-            head.push(i + 1 + ". Öğün yemek", i + 1 + ". Öğün kalori");
+            head.push(Calc.mealName(i) + " yemek", Calc.mealName(i) + " kalori");
         }
         for (var si = 0; si < snackCols; si++) {
-            head.push(si + 1 + ". Ara öğün yemek", si + 1 + ". Ara öğün kalori");
+            head.push(Calc.snackName(si) + " yemek", Calc.snackName(si) + " kalori");
         }
         head.push(
             "Toplam kalori",

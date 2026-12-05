@@ -2195,15 +2195,41 @@ body.app-loading {
                             grid-column: 2;
                         }
 
+                        /* Mobilde boş öğünler için tek satırlık açma düğmesi; masaüstünde her zaman gizli. */
+                        & .meal-card-collapse-toggle {
+                            display: none;
+                        }
+
                         & .meal-card-header {
                             display: flex;
                             justify-content: space-between;
                             align-items: center;
                             padding: var(--space-20) var(--space-20) 0;
 
+                            /* Başlık ve yanındaki yeşil öğün kcal toplamı yan yana, taban çizgisinde hizalı. */
+                            & .meal-card-header-text {
+                                display: flex;
+                                align-items: baseline;
+                                gap: var(--space-12);
+                                min-width: 0;
+                            }
+
                             & .meal-card-title {
                                 font-size: var(--font-size-16);
                                 font-weight: var(--font-weight-semibold);
+                            }
+
+                            /* Öğün kcal toplamı: masaüstünde başlığın sağında, mobilde altında (yeşil). */
+                            & .meal-card-header-total {
+                                display: block;
+                                flex: none;
+                                color: var(--color-primary);
+                                font-size: var(--font-size-14);
+                                font-weight: var(--font-weight-semibold);
+
+                                &[hidden] {
+                                    display: none;
+                                }
                             }
 
                             & .meal-card-template {
@@ -2295,10 +2321,9 @@ body.app-loading {
                                     display: none;
                                 }
 
+                                /* "Toplam: x kcal" satırı kaldırıldı; toplam başlığın yanında gösteriliyor. */
                                 & .meal-card-total {
-                                    flex: none;
-                                    font-size: var(--font-size-13);
-                                    color: var(--color-text-secondary);
+                                    display: none;
                                 }
 
                                 & .meal-card-macros {
@@ -2367,6 +2392,11 @@ body.app-loading {
                                         display: flex;
                                         align-items: center;
                                         gap: var(--space-8);
+
+                                        /* Mobilde satırın tamamını açan kaplama düğmesi; masaüstünde kullanılmaz. */
+                                        & .meal-card-foods-item-row-open {
+                                            display: none;
+                                        }
 
                                         & .meal-card-foods-item-name {
                                             position: relative;
@@ -3292,6 +3322,24 @@ body.app-loading {
                                 gap: var(--space-8);
                                 padding: var(--space-16) var(--space-16) 0;
 
+                                & .meal-card-header-text {
+                                    display: flex;
+                                    flex-direction: column;
+                                    gap: var(--space-4);
+                                    min-width: 0;
+                                }
+
+                                & .meal-card-header-total {
+                                    display: block;
+                                    color: var(--color-primary);
+                                    font-size: var(--font-size-14);
+                                    font-weight: var(--font-weight-semibold);
+
+                                    &[hidden] {
+                                        display: none;
+                                    }
+                                }
+
                                 & .meal-card-template {
                                     & .button {
                                         height: 44px;
@@ -3309,6 +3357,55 @@ body.app-loading {
                                 }
                             }
 
+                            /* Boş öğün: başlık ve gövde gizlenir, tek satırlık açma düğmesi gösterilir. */
+                            &[data-collapsed="true"] {
+                                & .meal-card-header,
+                                & .meal-card-body {
+                                    display: none;
+                                }
+
+                                & .meal-card-collapse-toggle {
+                                    display: flex;
+                                }
+                            }
+
+                            & .meal-card-collapse-toggle {
+                                display: none;
+                                align-items: center;
+                                justify-content: space-between;
+                                gap: var(--space-8);
+                                width: 100%;
+                                height: 56px;
+                                padding: 0 var(--space-16);
+                                border: 0;
+                                background: transparent;
+                                color: var(--color-text-primary);
+                                font-family: inherit;
+                                font-size: var(--font-size-16);
+                                font-weight: var(--font-weight-semibold);
+                                text-align: left;
+                                cursor: pointer;
+
+                                &:focus-visible {
+                                    outline: none;
+                                    box-shadow: var(--focus-ring);
+                                }
+
+                                & .meal-card-collapse-toggle-status {
+                                    display: flex;
+                                    flex: none;
+                                    align-items: center;
+                                    gap: var(--space-4);
+                                    color: var(--color-text-muted);
+                                    font-size: var(--font-size-14);
+                                    font-weight: var(--font-weight-regular);
+
+                                    & .button-icon {
+                                        font-size: 18px;
+                                    }
+                                }
+                            }
+
                             & .meal-card-body {
                                 grid-template-columns: minmax(0, 1fr);
                                 gap: var(--space-12);
@@ -3318,6 +3415,11 @@ body.app-loading {
                                     flex-direction: column;
                                     align-items: flex-start;
                                     gap: var(--space-4);
+
+                                    /* Öğün toplamı mobilde başlığın altında yeşil olarak gösterilir; burada tekrarlanmaz. */
+                                    & .meal-card-total {
+                                        display: none;
+                                    }
 
                                     & .meal-card-macros {
                                         flex: none;
@@ -3340,74 +3442,140 @@ body.app-loading {
                                 }
 
                                 & .meal-card-foods {
+                                    & .field-label {
+                                        display: none;
+                                    }
+
                                     & .meal-card-foods-list {
-                                        gap: var(--space-12);
+                                        gap: 0;
 
-                                        & .meal-card-foods-item {
-                                            flex-wrap: wrap;
-                                            gap: var(--space-8);
-
-                                            & .meal-card-foods-item-name {
-                                                order: 1;
-                                                flex: 1 1 calc(100% - 53px);
-                                                min-width: 0;
-
-                                                & .field-input {
-                                                    height: 44px;
-                                                    font-size: 16px;
-                                                }
-
-                                                & .meal-card-foods-item-suggestions {
-                                                    right: -52px;
-                                                    max-height: min(240px, 40vh);
-
-                                                    & .meal-card-foods-item-suggestion {
-                                                        min-height: 44px;
-                                                    }
-                                                }
-                                            }
-
-                                            & .button {
-                                                order: 2;
-                                                flex: none;
-                                                align-self: center;
-                                                width: 44px;
-                                                height: 44px;
-                                            }
-
-                                            & .meal-card-foods-item-amount,
-                                            & .meal-card-foods-item-calories {
-                                                order: 3;
-                                                flex: 1 1 0;
-                                                min-width: 0;
-                                                height: 44px;
-                                                padding: 0 var(--space-12);
-
-                                                & .field-input {
-                                                    flex: 1 1 0;
-                                                    width: auto;
-                                                    height: 44px;
-                                                    margin-block: -1px;
-                                                    font-size: 16px;
-                                                }
-                                            }
-
-                                            & .meal-card-foods-item-calories {
-                                                order: 4;
-
-                                                & .field-input {
-                                                    width: auto;
-                                                }
-                                            }
+                                        /* Tamamen boş satır (ad/kcal/ürün bağı yok) mobilde hiç gösterilmez;
+                                           boş öğünlerde yalnızca "+ Yemek ekle" düğmesi görünür. */
+                                        & .meal-card-foods-item:not([data-product]):has(> .meal-card-foods-item-name .field-input:placeholder-shown) {
+                                            display: none;
                                         }
 
-                                        & .meal-card-foods-item .meal-card-foods-item-amount .field-input,
-                                        & .meal-card-foods-item .meal-card-foods-item-calories .field-input {
-                                            width: auto;
+                                        & .meal-card-foods-item {
+                                            position: relative;
+                                            display: grid;
+                                            grid-template-columns: minmax(0, 1fr) auto;
+                                            grid-template-rows: auto auto;
+                                            column-gap: var(--space-12);
+                                            row-gap: 2px;
+                                            padding: var(--space-12) 0;
+                                            border-bottom: 1px solid var(--color-border);
+
+                                            &:last-child {
+                                                border-bottom: 0;
+                                            }
+
+                                            /* Satır tamamı tıklanabilir: dokununca aynı panel düzenleme modunda açılır. */
+                                            & .meal-card-foods-item-row-open {
+                                                display: block;
+                                                position: absolute;
+                                                inset: 0;
+                                                z-index: 1;
+                                                min-height: 44px;
+                                                border: 0;
+                                                padding: 0;
+                                                background: transparent;
+                                            }
+
+                                            & .meal-card-foods-item-name {
+                                                grid-column: 1;
+                                                grid-row: 1;
+                                                min-width: 0;
+
+                                                & .field-input {
+                                                    width: 100%;
+                                                    height: auto;
+                                                    padding: 0;
+                                                    border: 0;
+                                                    border-radius: 0;
+                                                    background: transparent;
+                                                    box-shadow: none;
+                                                    outline: none;
+                                                    pointer-events: none;
+                                                    font-size: var(--font-size-16);
+                                                    font-weight: var(--font-weight-semibold);
+                                                    text-overflow: ellipsis;
+                                                }
+
+                                                /* Öneri açılır listesi mobilde kullanılmaz: ekleme/düzenleme alttan açılan panelde yapılır. */
+                                                & .meal-card-foods-item-suggestions {
+                                                    display: none;
+                                                }
+                                            }
+
+                                            & .meal-card-foods-item-amount {
+                                                grid-column: 1;
+                                                grid-row: 2;
+                                                height: auto;
+                                                padding: 0;
+                                                border: 0;
+                                                background: transparent;
+
+                                                & .field-input {
+                                                    flex: none;
+                                                    width: calc(var(--amount-ch, 2) * 1ch + 2px);
+                                                    max-width: 9ch;
+                                                    height: auto;
+                                                    padding: 0;
+                                                    border: 0;
+                                                    border-radius: 0;
+                                                    background: transparent;
+                                                    box-shadow: none;
+                                                    outline: none;
+                                                    pointer-events: none;
+                                                    color: var(--color-text-secondary);
+                                                    font-size: var(--font-size-13);
+                                                }
+
+                                                & .meal-card-foods-item-amount-unit {
+                                                    color: var(--color-text-secondary);
+                                                    font-size: var(--font-size-13);
+                                                }
+                                            }
+
+                                            & .meal-card-foods-item-calories {
+                                                grid-column: 2;
+                                                grid-row: 1 / span 2;
+                                                align-self: center;
+                                                height: auto;
+                                                padding: 0;
+                                                border: 0;
+                                                background: transparent;
+
+                                                & .field-input {
+                                                    width: auto;
+                                                    max-width: 5ch;
+                                                    height: auto;
+                                                    padding: 0;
+                                                    border: 0;
+                                                    border-radius: 0;
+                                                    background: transparent;
+                                                    box-shadow: none;
+                                                    outline: none;
+                                                    pointer-events: none;
+                                                    font-size: var(--font-size-16);
+                                                    font-weight: var(--font-weight-semibold);
+                                                    text-align: right;
+                                                }
+
+                                                & .meal-card-foods-item-calories-unit {
+                                                    color: var(--color-text-secondary);
+                                                    font-size: var(--font-size-13);
+                                                }
+                                            }
+
+                                            /* Silme eski kutu düğmesi mobilde kullanılmaz; silme alttan açılan panelden yapılır. */
+                                            & > .button[data-action="food-remove"] {
+                                                display: none;
+                                            }
                                         }
                                     }
 
-                                    & .button {
+                                    & > .button {
                                         align-self: stretch;
                                         height: 44px;
                                     }
@@ -4132,6 +4300,346 @@ body.app-loading {
                     top: auto;
                     bottom: calc(100% + var(--space-4));
                     max-width: calc(100vw - 2 * var(--space-16));
+                }
+            }
+        }
+    }
+}
+
+/* ==========================================================================
+   MOBİL – YEMEK EKLE PANELİ (food-sheet)
+   Günlük Kayıtlar sayfasında bir öğüne yemek eklemek/düzenlemek için alttan
+   açılan iki adımlı panel (arama -> miktar). .row-menu ile aynı taşıyıcı
+   ve panel kurallarını kullanır (konumlama, karartma, kapanış davranışı);
+   burada yalnızca panel içeriğine özgü kurallar tanımlanır.
+========================================================================== */
+@media (max-width: 880px) {
+    .food-sheet {
+        /* display tanımlı bileşenlerde [hidden] özniteliği yine de gizlesin. */
+        & [hidden] {
+            display: none !important;
+        }
+
+        & .food-sheet-panel {
+            max-height: min(88vh, 720px);
+            padding-top: var(--space-12);
+        }
+
+        & .food-sheet-step[hidden] {
+            display: none;
+        }
+
+        & .food-sheet-header {
+            display: flex;
+            align-items: center;
+            gap: var(--space-8);
+
+            & .button {
+                flex: none;
+                width: 40px;
+                height: 40px;
+            }
+
+            & .row-menu-title {
+                flex: 1;
+                padding-bottom: 0;
+                text-align: left;
+            }
+
+            & .food-sheet-header-text {
+                flex: 1;
+                min-width: 0;
+
+                & .food-sheet-item-name {
+                    overflow: hidden;
+                    color: var(--color-text-primary);
+                    font-size: var(--font-size-16);
+                    font-weight: var(--font-weight-semibold);
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                }
+
+                & .food-sheet-item-sub {
+                    color: var(--color-text-secondary);
+                    font-size: var(--font-size-13);
+                }
+            }
+        }
+
+        /* ---- Adım 1: arama ---- */
+        & .food-sheet-search {
+            display: flex;
+            align-items: center;
+            gap: var(--space-8);
+            height: 48px;
+            margin-top: var(--space-4);
+            padding: 0 var(--space-12);
+            border: 1px solid var(--color-border-strong);
+            border-radius: var(--radius-medium);
+            background: var(--color-surface);
+
+            &:focus-within {
+                border-color: var(--color-primary);
+                box-shadow: var(--focus-ring);
+            }
+
+            & .food-sheet-search-icon {
+                flex: none;
+                color: var(--color-text-muted);
+                font-size: 18px;
+            }
+
+            & .field-input {
+                flex: 1;
+                height: 100%;
+                padding: 0;
+                border: 0;
+                background: transparent;
+                font-size: 16px;
+            }
+        }
+
+        & .food-sheet-count {
+            margin-top: var(--space-12);
+            color: var(--color-text-muted);
+            font-size: var(--font-size-12);
+            font-weight: var(--font-weight-semibold);
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+        }
+
+        & .food-sheet-results {
+            display: flex;
+            flex-direction: column;
+
+            & .food-sheet-result {
+                display: flex;
+                align-items: center;
+                gap: var(--space-8);
+                width: 100%;
+                min-height: 44px;
+                padding: var(--space-12) 0;
+                border: 0;
+                border-bottom: 1px solid var(--color-border);
+                background: transparent;
+                text-align: left;
+                cursor: pointer;
+
+                &:focus-visible {
+                    outline: none;
+                    box-shadow: var(--focus-ring);
+                }
+
+                & .food-sheet-result-main {
+                    flex: 1;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 2px;
+                    min-width: 0;
+                }
+
+                & .food-sheet-result-name {
+                    color: var(--color-text-primary);
+                    font-size: var(--font-size-16);
+                    font-weight: var(--font-weight-semibold);
+                }
+
+                & .food-sheet-result-sub {
+                    color: var(--color-text-secondary);
+                    font-size: var(--font-size-13);
+                }
+
+                & .food-sheet-result-macros {
+                    color: var(--color-text-muted);
+                    font-size: var(--font-size-12);
+                }
+
+                & .food-sheet-result-chevron {
+                    flex: none;
+                    color: var(--color-text-muted);
+                }
+            }
+        }
+
+        & .food-sheet-manual-add {
+            width: 100%;
+            height: 48px;
+            margin-top: var(--space-12);
+        }
+
+        /* ---- Adım 2: miktar ---- */
+        & .food-sheet-amount {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-16);
+            margin-top: var(--space-20);
+        }
+
+        & .food-sheet-stepper {
+            display: grid;
+            grid-template-columns: 56px 1fr 56px;
+            align-items: center;
+            gap: var(--space-12);
+
+            & .food-sheet-stepper-btn {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 56px;
+                height: 56px;
+                border: 1px solid var(--color-border-strong);
+                border-radius: var(--radius-medium);
+                background: var(--color-surface-secondary);
+                color: var(--color-text-primary);
+                cursor: pointer;
+
+                &:focus-visible {
+                    outline: none;
+                    box-shadow: var(--focus-ring);
+                }
+
+                & .button-icon {
+                    font-size: 20px;
+                }
+            }
+
+            & .food-sheet-stepper-value {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 2px;
+
+                & .food-sheet-stepper-input {
+                    width: 100%;
+                    border: 0;
+                    background: transparent;
+                    color: var(--color-text-primary);
+                    font-family: inherit;
+                    font-size: 32px;
+                    font-weight: var(--font-weight-bold);
+                    text-align: center;
+
+                    &:focus-visible {
+                        outline: none;
+                    }
+                }
+
+                & .food-sheet-stepper-unit {
+                    color: var(--color-text-secondary);
+                    font-size: var(--font-size-13);
+                }
+            }
+        }
+
+        & .food-sheet-chips {
+            display: flex;
+            justify-content: center;
+            gap: var(--space-8);
+
+            & .food-sheet-chip {
+                height: 40px;
+                padding: 0 var(--space-16);
+                border: 1px solid var(--color-border-strong);
+                border-radius: var(--radius-full);
+                background: var(--color-surface);
+                color: var(--color-text-primary);
+                font-size: var(--font-size-14);
+                font-weight: var(--font-weight-medium);
+                cursor: pointer;
+
+                &:focus-visible {
+                    outline: none;
+                    box-shadow: var(--focus-ring);
+                }
+
+                &.food-sheet-chip--active {
+                    border-color: var(--color-primary);
+                    background: var(--color-primary);
+                    color: var(--color-white);
+                }
+            }
+        }
+
+        & .food-sheet-preview {
+            padding: var(--space-16);
+            border-radius: var(--radius-medium);
+            background: var(--color-surface-secondary);
+            text-align: center;
+
+            & .food-sheet-preview-kcal {
+                color: var(--color-text-primary);
+                font-size: var(--font-size-32);
+                font-weight: var(--font-weight-bold);
+
+                & .food-sheet-preview-kcal-unit {
+                    color: var(--color-text-secondary);
+                    font-size: var(--font-size-16);
+                    font-weight: var(--font-weight-regular);
+                }
+            }
+
+            & .food-sheet-preview-macros {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: var(--space-8);
+                margin-top: var(--space-12);
+                padding-top: var(--space-12);
+                border-top: 1px solid var(--color-border);
+
+                &[hidden] {
+                    display: none;
+                }
+
+                & > div {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 2px;
+                }
+
+                & .food-sheet-preview-macro-label {
+                    color: var(--color-text-secondary);
+                    font-size: var(--font-size-12);
+                }
+
+                & [data-food-sheet-preview-protein],
+                & [data-food-sheet-preview-carbs],
+                & [data-food-sheet-preview-fat] {
+                    color: var(--color-text-primary);
+                    font-size: var(--font-size-14);
+                    font-weight: var(--font-weight-semibold);
+                }
+            }
+        }
+
+        & .food-sheet-manual-fields {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-12);
+            margin-top: var(--space-20);
+
+            & .field-input {
+                height: 48px;
+                font-size: 16px;
+            }
+
+            & .food-sheet-manual-note {
+                color: var(--color-text-muted);
+                font-size: var(--font-size-13);
+            }
+        }
+
+        & .food-sheet-actions {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-8);
+            margin-top: var(--space-20);
+
+            & .button {
+                width: 100%;
+                height: 52px;
+
+                &[hidden] {
+                    display: none;
                 }
             }
         }

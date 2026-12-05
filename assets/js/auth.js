@@ -10,10 +10,10 @@
     var TABLE = "user_data";
     var PUSH_DELAY = 1500;
     var SCRIPTS = [
-        "assets/js/storage.js",
-        "assets/js/database.js",
-        "assets/js/charts.js",
-        "assets/js/app.js",
+        "assets/js/storage.js?v=2",
+        "assets/js/database.js?v=2",
+        "assets/js/charts.js?v=2",
+        "assets/js/app.js?v=2",
     ];
 
     var $ = function (id) {
@@ -216,6 +216,7 @@
                 global.localStorage.removeItem("diyetistan.data." + id);
                 global.localStorage.removeItem("diyetistan.backup." + id);
                 global.localStorage.removeItem("diyetistan.corrupt." + id);
+                global.localStorage.removeItem("diyetistan.premigration." + id);
                 global.localStorage.removeItem("diyetistan.dirty." + id);
             }
         } catch (e) {
