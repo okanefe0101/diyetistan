@@ -1,11 +1,19 @@
 // Supabase Edge Function: admin-users
 // Yönetim sayfasının kullanıcı işlemleri. Yalnızca admin rolündeki kullanıcı çağırabilir.
 // service_role anahtarı yalnızca ortam değişkeninden okunur (Supabase bunu otomatik tanımlar).
-// İstek: POST { action: "reset_password", user_id: "<uuid>", password?: "<yeni şifre>" }
-// password verilmezse rastgele şifre üretilir ve yanıtta bir kez döner.
+//
+// Action'lar:
+// - { action: "reset_password", user_id: "<uuid>", password?: "<yeni şifre>" }
+//   password verilmezse rastgele şifre üretilir ve yanıtta bir kez döner.
+// - { action: "create_user", username: "<kullanıcı adı>", first_name?: "<ad>",
+//     last_name?: "<soyad>", password?: "<şifre>" }
+//   E-posta onaylı (email_confirm: true) hesap açar, hiçbir mail gitmez.
+//   password verilmezse rastgele şifre üretilir ve yanıtta bir kez döner.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "*";
+// config.js'teki emailDomain ile birebir aynı olmalı (config.js herkese açıktır, gizli değildir).
+const EMAIL_DOMAIN = "diyetistan.com";
 
 const corsHeaders: Record<string, string> = {
     "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
@@ -76,6 +84,36 @@ function requireUuid(value: unknown): string {
     return value.toLowerCase();
 }
 
+// auth.js'teki toEmail ile aynı normalizasyon (Türkçe harfler sadeleştirilir),
+// yalnızca yerel kısmı doğrular ve döner; e-posta burada birleştirilir.
+const USERNAME_RE = /^[a-z0-9._-]+$/;
+function requireUsername(value: unknown): string {
+    const map: Record<string, string> = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u" };
+    const n = String(value ?? "")
+        .trim()
+        .toLocaleLowerCase("tr")
+        .replace(/[çğıöşü]/g, (c) => map[c] ?? c);
+    if (!USERNAME_RE.test(n) || n.length < 2 || n.length > 64) {
+        throw new HttpError(400, "Kullanıcı adı yalnızca harf, rakam, nokta, tire ve alt çizgi içerebilir.");
+    }
+    return n;
+}
+
+// Ad/soyad: opsiyonel, yalnızca uzunluk sınırlanır (metin textContent ile gösterilir, XSS riski yok).
+function optionalName(value: unknown, label: string): string {
+    if (value === undefined || value === null || value === "") {
+        return "";
+    }
+    if (typeof value !== "string") {
+        throw new HttpError(400, "Geçersiz istek.");
+    }
+    const n = value.trim();
+    if (n.length > 80) {
+        throw new HttpError(400, label + " en fazla 80 karakter olabilir.");
+    }
+    return n;
+}
+
 // Şifre: en az 6 karakter; bcrypt sınırı nedeniyle en fazla 72 bayt.
 function requirePassword(value: unknown): string {
     if (typeof value !== "string" || value.length < 6 || new TextEncoder().encode(value).length > 72) {
@@ -143,8 +181,56 @@ async function resetPassword(caller: Caller, body: Record<string, unknown>): Pro
     return json(200, generated ? { ok: true, password } : { ok: true });
 }
 
+async function createUser(_caller: Caller, body: Record<string, unknown>): Promise<Response> {
+    const username = requireUsername(body.username);
+    const firstName = optionalName(body.first_name, "Ad");
+    const lastName = optionalName(body.last_name, "Soyad");
+    const email = username + "@" + EMAIL_DOMAIN;
+
+    let password: string;
+    let generated = false;
+    if (body.password === undefined || body.password === null || body.password === "") {
+        password = generatePassword();
+        generated = true;
+    } else {
+        password = requirePassword(body.password);
+    }
+
+    const { data, error } = await admin().auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true, // e-posta doğrulaması istenmiyor; hesap doğrudan onaylı açılır.
+    });
+    if (error) {
+        if (error.status === 422 || /already.*(registered|exists)/i.test(error.message)) {
+            throw new HttpError(409, "Bu kullanıcı adı zaten kullanılıyor.");
+        }
+        console.error("create_user: hesap oluşturulamadı:", error.message);
+        throw new HttpError(500, GENERIC_ERROR);
+    }
+    const newUserId = data?.user?.id;
+    const result: Record<string, unknown> = { ok: true, user_id: newUserId, username };
+    if (generated) {
+        result.password = password;
+    }
+
+    // Ad-soyad girildiyse profiles.full_name'e service_role ile yazılır (RLS burada uygulanmaz).
+    // Satırın kendisi, auth.users'a ekleme ile aynı işlemde tetikleyici tarafından zaten açılmıştır.
+    const fullName = [firstName, lastName].filter(Boolean).join(" ").trim();
+    if (newUserId && fullName) {
+        const { error: profileError } = await admin().from("profiles").update({ full_name: fullName }).eq("user_id", newUserId);
+        if (profileError) {
+            // Hesap oluştu; yalnızca ad-soyad yazılamadı. Akışı durdurmadan admin'e bildir.
+            console.error("create_user: full_name yazılamadı:", profileError.message);
+            result.warning = "Hesap oluşturuldu ama ad-soyad kaydedilemedi.";
+        }
+    }
+    return json(200, result);
+}
+
 const actions: Record<string, (caller: Caller, body: Record<string, unknown>) => Promise<Response>> = {
     reset_password: resetPassword,
+    create_user: createUser,
 };
 
 Deno.serve(async (req: Request): Promise<Response> => {

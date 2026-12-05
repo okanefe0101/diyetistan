@@ -33,6 +33,8 @@
     var filterStatus = "all"; // all | online | offline
     var busy = false; // bir sunucu işlemi sürerken düğmeler devre dışı
     var dlg = null; // admin onay / bilgi penceresi (<dialog>), ilk kullanımda kurulur
+    var userDlg = null; // kullanıcı ekleme penceresi (<dialog>), ilk kullanımda kurulur
+    var addUserBtn = null;
     var FUNCTION_NAME = "admin-users";
     var GENERIC_ERROR = "İşlem tamamlanamadı. Lütfen tekrar dene.";
 
@@ -198,6 +200,9 @@
         busy = on;
         if (refreshBtn) {
             refreshBtn.disabled = on || loading;
+        }
+        if (addUserBtn) {
+            addUserBtn.disabled = on || loading;
         }
         if (listEl) {
             Array.prototype.forEach.call(listEl.querySelectorAll(".admin-action"), function (b) {
@@ -452,6 +457,221 @@
         return b;
     }
 
+    /* ---------- Kullanıcı ekleme ---------- */
+    // auth.js'teki toEmail ile aynı normalizasyon (Türkçe harfler sadeleştirilir); yalnızca
+    // yerel kısmı doğrular, e-posta sunucuda (aynı kuralla) birleştirilir.
+    var USERNAME_MAP = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u" };
+    function normalizeUsername(raw) {
+        var n = String(raw || "")
+            .trim()
+            .toLocaleLowerCase("tr")
+            .replace(/[çğıöşü]/g, function (c) {
+                return USERNAME_MAP[c] || c;
+            });
+        if (!/^[a-z0-9._-]+$/.test(n) || n.length < 2 || n.length > 64) {
+            return null;
+        }
+        return n;
+    }
+
+    function buildUserDialog() {
+        userDlg = el("dialog", "admin-dialog admin-user-dialog");
+        var form = el("form", "admin-dialog-form");
+        form.method = "dialog";
+        form.setAttribute("novalidate", "");
+        form.appendChild(el("h2", "admin-dialog-title", "Kullanıcı ekle"));
+        form.appendChild(el("p", "admin-dialog-message", "Hesap e-posta onaylı açılır; kullanıcıya hiçbir mail gitmez."));
+
+        var userField = el("label", "field");
+        userField.appendChild(el("span", "field-label", "Kullanıcı adı"));
+        var userInput = el("input", "field-input admin-user-username");
+        userInput.type = "text";
+        userInput.setAttribute("autocomplete", "off");
+        userInput.setAttribute("autocapitalize", "off");
+        userInput.setAttribute("spellcheck", "false");
+        userField.appendChild(userInput);
+        form.appendChild(userField);
+
+        var nameRow = el("div", "admin-user-row");
+        var firstField = el("label", "field");
+        firstField.appendChild(el("span", "field-label", "Ad"));
+        var firstInput = el("input", "field-input admin-user-firstname");
+        firstInput.type = "text";
+        firstInput.setAttribute("autocomplete", "off");
+        firstField.appendChild(firstInput);
+        var lastField = el("label", "field");
+        lastField.appendChild(el("span", "field-label", "Soyad"));
+        var lastInput = el("input", "field-input admin-user-lastname");
+        lastInput.type = "text";
+        lastInput.setAttribute("autocomplete", "off");
+        lastField.appendChild(lastInput);
+        nameRow.appendChild(firstField);
+        nameRow.appendChild(lastField);
+        form.appendChild(nameRow);
+
+        var passField = el("div", "field");
+        passField.appendChild(el("span", "field-label", "Şifre"));
+        var secret = el("div", "admin-dialog-secret");
+        var passInput = el("input", "field-input admin-secret-input");
+        passInput.type = "text";
+        passInput.setAttribute("autocomplete", "off");
+        passInput.setAttribute("autocapitalize", "off");
+        passInput.setAttribute("spellcheck", "false");
+        passInput.setAttribute("aria-label", "Şifre");
+        var gen = el("button", "button button--secondary admin-secret-gen");
+        gen.type = "button";
+        var genIcon = el("i", "button-icon ti ti-dice");
+        genIcon.setAttribute("aria-hidden", "true");
+        gen.appendChild(genIcon);
+        gen.appendChild(el("span", "button-label", "Üret"));
+        gen.addEventListener("click", function () {
+            passInput.value = randomPassword();
+            passInput.focus();
+            passInput.select();
+        });
+        var copy = el("button", "button button--secondary admin-secret-copy");
+        copy.type = "button";
+        var copyIcon = el("i", "button-icon ti ti-copy");
+        copyIcon.setAttribute("aria-hidden", "true");
+        copy.appendChild(copyIcon);
+        copy.appendChild(el("span", "button-label", "Kopyala"));
+        copy.addEventListener("click", function () {
+            if (!passInput.value) {
+                return;
+            }
+            copyText(passInput.value, passInput).then(function (ok) {
+                toast(ok ? "Şifre kopyalandı." : "Kopyalanamadı. Şifreyi elle seçip kopyala.", ok ? "success" : "error");
+            });
+        });
+        secret.appendChild(passInput);
+        secret.appendChild(gen);
+        secret.appendChild(copy);
+        passField.appendChild(secret);
+        form.appendChild(passField);
+
+        form.appendChild(el("p", "admin-dialog-error"));
+
+        var actions = el("div", "admin-dialog-actions");
+        var cancel = el("button", "button button--secondary admin-dialog-cancel");
+        cancel.type = "submit";
+        cancel.value = "cancel";
+        cancel.appendChild(el("span", "button-label", "Vazgeç"));
+        var ok = el("button", "button button--primary admin-dialog-ok");
+        ok.type = "submit";
+        ok.value = "confirm";
+        ok.appendChild(el("span", "button-label", "Kullanıcı ekle"));
+        actions.appendChild(cancel);
+        actions.appendChild(ok);
+        form.appendChild(actions);
+
+        // Enter, "Vazgeç"i değil onay düğmesini tetikler.
+        [userInput, firstInput, lastInput, passInput].forEach(function (inp) {
+            inp.addEventListener("keydown", function (e) {
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    ok.click();
+                }
+            });
+        });
+
+        // Kullanıcı adı ve şifre doldurulmadan ya da geçersizse pencere kapanmaz.
+        form.addEventListener("submit", function (e) {
+            var submitter = e.submitter;
+            if (!submitter || submitter.value !== "confirm") {
+                return;
+            }
+            var err = userDlg.querySelector(".admin-dialog-error");
+            var uname = normalizeUsername(userInput.value);
+            var pass = passInput.value;
+            var message = null;
+            if (!uname) {
+                message = "Kullanıcı adında yalnızca harf, rakam, nokta, tire ve alt çizgi olabilir.";
+            } else if (pass.length < 6 || pass.length > 72) {
+                message = "Şifre en az 6 karakter olmalı.";
+            }
+            if (message) {
+                e.preventDefault();
+                err.textContent = message;
+                err.hidden = false;
+            }
+        });
+
+        userDlg.appendChild(form);
+        document.body.appendChild(userDlg);
+    }
+
+    // Vazgeçilirse null; onaylanırsa { username, firstName, lastName, password } döner.
+    function openUserDialog() {
+        return new Promise(function (resolve) {
+            if (!userDlg) {
+                buildUserDialog();
+            }
+            var userInput = userDlg.querySelector(".admin-user-username");
+            var firstInput = userDlg.querySelector(".admin-user-firstname");
+            var lastInput = userDlg.querySelector(".admin-user-lastname");
+            var passInput = userDlg.querySelector(".admin-secret-input");
+            var errBox = userDlg.querySelector(".admin-dialog-error");
+            userInput.value = "";
+            firstInput.value = "";
+            lastInput.value = "";
+            passInput.value = "";
+            errBox.textContent = "";
+            errBox.hidden = true;
+            userDlg.returnValue = "";
+            var onClose = function () {
+                userDlg.removeEventListener("close", onClose);
+                var result =
+                    userDlg.returnValue === "confirm"
+                        ? {
+                              username: normalizeUsername(userInput.value),
+                              firstName: firstInput.value.trim(),
+                              lastName: lastInput.value.trim(),
+                              password: passInput.value,
+                          }
+                        : null;
+                userInput.value = "";
+                firstInput.value = "";
+                lastInput.value = "";
+                passInput.value = ""; // şifre DOM'dan silinir
+                resolve(result);
+            };
+            userDlg.addEventListener("close", onClose);
+            userDlg.showModal();
+            userInput.focus();
+        });
+    }
+
+    function addUser() {
+        if (busy) {
+            return;
+        }
+        openUserDialog().then(function (r) {
+            if (!r) {
+                return;
+            }
+            setBusy(true);
+            callFunction({
+                action: "create_user",
+                username: r.username,
+                first_name: r.firstName,
+                last_name: r.lastName,
+                password: r.password,
+            }).then(function (res) {
+                setBusy(false);
+                if (!res.ok) {
+                    toast(res.message, "error");
+                    return;
+                }
+                if (res.data && res.data.warning) {
+                    toast(res.data.warning, "warning");
+                } else {
+                    toast("Kullanıcı eklendi.", "success");
+                }
+                load();
+            });
+        });
+    }
+
     /* ---------- Çizim ---------- */
     function buildSection() {
         section = el("section", "admin-page");
@@ -481,7 +701,17 @@
         refreshBtn.addEventListener("click", function () {
             load(true);
         });
+        addUserBtn = el("button", "button button--primary");
+        addUserBtn.type = "button";
+        var addIcon = el("i", "button-icon ti ti-user-plus");
+        addIcon.setAttribute("aria-hidden", "true");
+        addUserBtn.appendChild(addIcon);
+        addUserBtn.appendChild(el("span", "button-label", "Kullanıcı ekle"));
+        addUserBtn.addEventListener("click", function () {
+            addUser();
+        });
         tools.appendChild(summaryEl);
+        tools.appendChild(addUserBtn);
         tools.appendChild(refreshBtn);
         cardHeader.appendChild(tools);
         card.appendChild(cardHeader);
@@ -687,6 +917,9 @@
         var done = function () {
             loading = false;
             refreshBtn.disabled = busy;
+            if (addUserBtn) {
+                addUserBtn.disabled = busy;
+            }
         };
         try {
             Promise.resolve(sb.client.from("profile_status").select("*")).then(
