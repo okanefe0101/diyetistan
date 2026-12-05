@@ -3,6 +3,8 @@
    Yönetim sayfası: tüm kullanıcıların çevrimiçi durumu. YALNIZCA admin kullanıcıda yüklenir.
    Bölümü (data-page-section="admin") kendisi kurup <main> içine ekler; index.html'de yoktur.
    Veri: yalnızca profile_status görünümünden select (asıl güvenlik RLS'tedir).
+   Kullanıcı işlemleri (ad-soyad, şifre, devre dışı bırak, sil) satıra tıklayınca açılan
+   pencerede (masaüstü: ortada modal, mobil: alttan kayan panel) yer alır; tabloda işlem sütunu yoktur.
    Kullanıcıdan gelen metinler textContent ile yazılır, innerHTML kullanılmaz.
 ========================================================================== */
 (function (global) {
@@ -39,6 +41,9 @@
     var statesLoading = false;
     var reloadQueued = false;
     var deleteDlg = null; // kullanıcı silme penceresi (<dialog>), ilk kullanımda kurulur
+    var sheetDlg = null; // kullanıcı işlemleri penceresi / alt paneli (<dialog>), ilk kullanımda kurulur
+    var sheetRefs = null; // sheetDlg içindeki öğeler
+    var sheetRow = null; // pencerede şu an gösterilen kullanıcı satırı
     var FUNCTION_NAME = "admin-users";
     var GENERIC_ERROR = "İşlem tamamlanamadı. Lütfen tekrar dene.";
 
@@ -208,11 +213,7 @@
         if (addUserBtn) {
             addUserBtn.disabled = on || loading;
         }
-        if (listEl) {
-            Array.prototype.forEach.call(listEl.querySelectorAll(".admin-action"), function (b) {
-                b.disabled = on;
-            });
-        }
+        applySheetState();
     }
 
     // Edge Function'ı çağırır; her zaman { ok, data, message } ile çözülür, hata fırlatmaz.
@@ -442,23 +443,10 @@
                     return;
                 }
                 toast("Şifre değiştirildi.", "success");
+                closeSheet();
                 load();
             });
         });
-    }
-
-    function buildResetButton(r) {
-        var b = el("button", "button button--secondary button--small admin-action");
-        b.type = "button";
-        var icon = el("i", "button-icon ti ti-key");
-        icon.setAttribute("aria-hidden", "true");
-        b.appendChild(icon);
-        b.appendChild(el("span", "button-label", "Şifre değiştir"));
-        b.disabled = busy || !r.user_id;
-        b.addEventListener("click", function () {
-            resetPassword(r);
-        });
-        return b;
     }
 
     /* ---------- Ad-soyad değiştirme ---------- */
@@ -600,24 +588,11 @@
                         return;
                     }
                     toast("Ad-soyad güncellendi.", "success");
+                    closeSheet();
                     load();
                 }
             );
         });
-    }
-
-    function buildRenameButton(r) {
-        var b = el("button", "button button--secondary button--small admin-action");
-        b.type = "button";
-        var icon = el("i", "button-icon ti ti-pencil");
-        icon.setAttribute("aria-hidden", "true");
-        b.appendChild(icon);
-        b.appendChild(el("span", "button-label", "Ad-soyad değiştir"));
-        b.disabled = busy || !r.user_id;
-        b.addEventListener("click", function () {
-            renameUser(r);
-        });
-        return b;
     }
 
     /* ---------- Devre dışı bırakma ve silme ---------- */
@@ -680,27 +655,10 @@
                     return;
                 }
                 toast(disable ? "Hesap devre dışı bırakıldı." : "Hesap etkinleştirildi.", "success");
+                closeSheet();
                 load(true);
             });
         });
-    }
-
-    function buildToggleButton(r) {
-        var disabledNow = isDisabledUser(r);
-        var b = el("button", "button button--secondary button--small admin-action");
-        b.type = "button";
-        var icon = el("i", "button-icon ti " + (disabledNow ? "ti-player-play" : "ti-ban"));
-        icon.setAttribute("aria-hidden", "true");
-        b.appendChild(icon);
-        b.appendChild(el("span", "button-label", disabledNow ? "Etkinleştir" : "Devre dışı bırak"));
-        b.disabled = busy || !r.user_id || states === null;
-        if (states === null) {
-            b.title = "Hesap durumu alınamadı; sayfayı yenile.";
-        }
-        b.addEventListener("click", function () {
-            toggleDisabled(r);
-        });
-        return b;
     }
 
     function buildDeleteDialog() {
@@ -808,23 +766,188 @@
                     return;
                 }
                 toast("Kullanıcı silindi.", "success");
+                closeSheet();
                 load(true);
             });
         });
     }
 
-    function buildDeleteButton(r) {
-        var b = el("button", "button button--secondary button--small admin-action");
+    /* ---------- Kullanıcı işlemleri penceresi (satıra tıklayınca) ---------- */
+    // Masaüstünde ortada modal, mobilde (≤880px) alttan kayan panel: aynı <dialog>, farklı CSS.
+    // İşlemler eski pencereleri (şifre, ad-soyad, onay, silme) bu pencerenin ÜSTÜNDE açar;
+    // başarılı olunca bu pencere kapanır, vazgeçilirse geri dönülür.
+    function buildSheetItem(iconClass, label, extraClass, onClick) {
+        var b = el("button", "admin-sheet-item admin-action" + (extraClass ? " " + extraClass : ""));
         b.type = "button";
-        var icon = el("i", "button-icon ti ti-trash");
+        var icon = el("i", "admin-sheet-item-icon ti " + iconClass);
         icon.setAttribute("aria-hidden", "true");
         b.appendChild(icon);
-        b.appendChild(el("span", "button-label", "Sil"));
-        b.disabled = busy || !r.user_id || !r.username;
+        var text = el("span", "admin-sheet-item-label", label);
+        b.appendChild(text);
         b.addEventListener("click", function () {
-            deleteUser(r);
+            if (sheetRow) {
+                onClick(sheetRow);
+            }
         });
-        return b;
+        return { button: b, icon: icon, label: text };
+    }
+
+    function buildSheet() {
+        sheetDlg = el("dialog", "admin-dialog admin-sheet");
+        sheetDlg.setAttribute("aria-labelledby", "admin-sheet-title");
+        // Açılışta odak pencerenin kendisinde olur; kapat düğmesinde gereksiz odak halkası görünmez.
+        sheetDlg.setAttribute("autofocus", "");
+        sheetDlg.tabIndex = -1;
+        var box = el("div", "admin-sheet-box");
+
+        box.appendChild(el("div", "admin-sheet-grip"));
+
+        var head = el("div", "admin-sheet-head");
+        var headText = el("div", "admin-sheet-head-text");
+        var title = el("h2", "admin-sheet-title");
+        title.id = "admin-sheet-title";
+        var sub = el("p", "admin-sheet-sub");
+        headText.appendChild(title);
+        headText.appendChild(sub);
+        head.appendChild(headText);
+        var close = el("button", "button button--secondary button--small button--icon admin-sheet-close");
+        close.type = "button";
+        close.setAttribute("aria-label", "Kapat");
+        var closeIcon = el("i", "button-icon ti ti-x");
+        closeIcon.setAttribute("aria-hidden", "true");
+        close.appendChild(closeIcon);
+        close.addEventListener("click", closeSheet);
+        head.appendChild(close);
+        box.appendChild(head);
+
+        var badges = el("div", "admin-sheet-badges");
+        box.appendChild(badges);
+
+        var info = el("dl", "admin-sheet-info");
+        function infoRow(label) {
+            var row = el("div", "admin-sheet-info-row");
+            row.appendChild(el("dt", "", label));
+            var dd = el("dd");
+            row.appendChild(dd);
+            info.appendChild(row);
+            return dd;
+        }
+        var seen = infoRow("Son görülme");
+        var opened = infoRow("Son açılış");
+        box.appendChild(info);
+
+        var list = el("div", "admin-sheet-actions");
+        var rename = buildSheetItem("ti-pencil", "Ad-soyad değiştir", "", renameUser);
+        var reset = buildSheetItem("ti-key", "Şifre değiştir", "", resetPassword);
+        var toggle = buildSheetItem("ti-ban", "Devre dışı bırak", "", toggleDisabled);
+        var del = buildSheetItem("ti-trash", "Sil", "admin-sheet-item--danger", deleteUser);
+        [rename, reset, toggle, del].forEach(function (it) {
+            list.appendChild(it.button);
+        });
+        box.appendChild(list);
+
+        sheetDlg.appendChild(box);
+        document.body.appendChild(sheetDlg);
+
+        // Arka plana (karartmaya) dokunmak / tıklamak kapatır.
+        sheetDlg.addEventListener("click", function (e) {
+            if (e.target === sheetDlg) {
+                closeSheet();
+            }
+        });
+        sheetDlg.addEventListener("close", function () {
+            sheetRow = null;
+        });
+
+        sheetRefs = {
+            title: title,
+            sub: sub,
+            badges: badges,
+            seen: seen,
+            opened: opened,
+            rename: rename,
+            reset: reset,
+            toggle: toggle,
+            del: del,
+        };
+    }
+
+    // Düğmelerin pasif/aktif durumu: işlem sürerken, hedef bilinmiyorsa ya da hesap durumu alınamadıysa pasif.
+    function applySheetState() {
+        if (!sheetRefs || !sheetRow) {
+            return;
+        }
+        var r = sheetRow;
+        sheetRefs.rename.button.disabled = busy || !r.user_id;
+        sheetRefs.reset.button.disabled = busy || !r.user_id;
+        sheetRefs.toggle.button.disabled = busy || !r.user_id || states === null;
+        sheetRefs.toggle.button.title = states === null ? "Hesap durumu alınamadı; sayfayı yenile." : "";
+        sheetRefs.del.button.disabled = busy || !r.user_id || !r.username;
+    }
+
+    // Pencere içeriğini satırdan (textContent ile) doldurur; liste yenilenince de çağrılır.
+    function fillSheet(r) {
+        sheetRow = r;
+        var name = displayName(r);
+        sheetRefs.title.textContent = name;
+        var uname = r.username ? String(r.username) : "";
+        sheetRefs.sub.textContent = uname && uname !== name ? uname : "";
+        sheetRefs.sub.hidden = !sheetRefs.sub.textContent;
+
+        sheetRefs.badges.textContent = "";
+        sheetRefs.badges.appendChild(
+            el(
+                "span",
+                "status-badge " + (r.is_online ? "status-badge--success" : "status-badge--neutral"),
+                r.is_online ? "Çevrimiçi" : "Çevrimdışı"
+            )
+        );
+        var disabledNow = isDisabledUser(r);
+        if (disabledNow) {
+            sheetRefs.badges.appendChild(el("span", "status-badge status-badge--warning", "Devre dışı"));
+        }
+
+        sheetRefs.seen.textContent = lastSeenText(r);
+        sheetRefs.opened.textContent = formatDateTime(r.last_opened_at);
+
+        sheetRefs.toggle.label.textContent = disabledNow ? "Etkinleştir" : "Devre dışı bırak";
+        sheetRefs.toggle.icon.className = "admin-sheet-item-icon ti " + (disabledNow ? "ti-player-play" : "ti-ban");
+        applySheetState();
+    }
+
+    function openSheet(r) {
+        if (!sheetDlg) {
+            buildSheet();
+        }
+        fillSheet(r);
+        if (!sheetDlg.open) {
+            sheetDlg.showModal();
+        }
+    }
+
+    function closeSheet() {
+        if (sheetDlg && sheetDlg.open) {
+            sheetDlg.close();
+        }
+    }
+
+    // Liste yenilendiğinde açık pencere güncel veriyi gösterir; kullanıcı artık yoksa pencere kapanır.
+    function syncSheet() {
+        if (!sheetDlg || !sheetDlg.open || !sheetRow || rows === null) {
+            return;
+        }
+        var id = sheetRow.user_id;
+        var fresh = null;
+        rows.forEach(function (x) {
+            if (id && x.user_id === id) {
+                fresh = x;
+            }
+        });
+        if (!fresh) {
+            closeSheet();
+            return;
+        }
+        fillSheet(fresh);
     }
 
     /* ---------- Kullanıcı ekleme ---------- */
@@ -1136,6 +1259,7 @@
     }
 
     function draw() {
+        syncSheet();
         listEl.textContent = "";
         if (rows === null) {
             summaryEl.textContent = "";
@@ -1172,8 +1296,8 @@
         var table = el("table", "data-table admin-table");
         var thead = el("thead");
         var hr = el("tr");
-        ["Kullanıcı", "Durum", "Son görülme", "Son açılış", "İşlem"].forEach(function (t) {
-            hr.appendChild(el("th", t === "İşlem" ? "admin-th-actions" : "", t));
+        ["Kullanıcı", "Durum", "Son görülme", "Son açılış"].forEach(function (t) {
+            hr.appendChild(el("th", "", t));
         });
         thead.appendChild(hr);
         table.appendChild(thead);
@@ -1181,9 +1305,21 @@
         var tbody = el("tbody");
         filtered.forEach(function (r) {
             var tr = el("tr", "admin-row" + (r.is_online ? " admin-row--online" : ""));
+            // Satırın her yerine tıklamak işlemler penceresini açar; klavye için ad hücresinde gerçek bir düğme var.
+            tr.addEventListener("click", function () {
+                openSheet(r);
+            });
 
             var tdName = cell("Kullanıcı", "admin-cell-name");
-            tdName.textContent = displayName(r);
+            var openBtn = el("button", "admin-row-open");
+            openBtn.type = "button";
+            openBtn.setAttribute("aria-haspopup", "dialog");
+            openBtn.setAttribute("aria-label", displayName(r) + " için işlemleri aç");
+            openBtn.appendChild(el("span", "admin-row-open-name", displayName(r)));
+            var chevron = el("i", "admin-row-open-chevron ti ti-chevron-right");
+            chevron.setAttribute("aria-hidden", "true");
+            openBtn.appendChild(chevron);
+            tdName.appendChild(openBtn);
             if (r.username) {
                 tdName.title = String(r.username);
             }
@@ -1209,15 +1345,6 @@
             var tdOpen = cell("Son açılış");
             tdOpen.textContent = formatDateTime(r.last_opened_at);
             tr.appendChild(tdOpen);
-
-            var tdActions = cell("İşlem", "admin-cell-actions");
-            var group = el("div", "admin-actions-group");
-            group.appendChild(buildRenameButton(r));
-            group.appendChild(buildResetButton(r));
-            group.appendChild(buildToggleButton(r));
-            group.appendChild(buildDeleteButton(r));
-            tdActions.appendChild(group);
-            tr.appendChild(tdActions);
 
             tbody.appendChild(tr);
         });
@@ -1336,6 +1463,7 @@
     function deactivate() {
         active = false;
         stopTimer();
+        closeSheet();
         resetFilters();
     }
 

@@ -4762,14 +4762,45 @@ body.app-loading {
     max-width: 360px;
 }
 
-/* Satır işlemleri (masaüstünde satır sonunda) */
-.admin-th-actions {
-    text-align: right;
+/* Satır tıklanabilir: tıklayınca işlemler penceresi açılır (klavye için ad hücresindeki düğme) */
+.admin-row {
+    cursor: pointer;
 }
 
-.admin-cell-actions {
-    text-align: right;
+.admin-row-open {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-8);
+    max-width: calc(100% - 16px);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-small);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    vertical-align: middle;
+    cursor: pointer;
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+    }
+}
+
+.admin-row-open-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* Ok yalnızca mobil kartta görünür (masaüstünde satır vurgusu yeter) */
+.admin-row-open-chevron {
+    display: none;
+    flex: none;
+    color: var(--color-text-muted);
+    font-size: 18px;
 }
 
 /* Admin onay / bilgi penceresi (confirm-dialog ile aynı görünüm) */
@@ -4840,6 +4871,158 @@ body.app-loading {
         & .button[hidden] {
             display: none;
         }
+    }
+}
+
+/* Kullanıcı işlemleri penceresi: masaüstünde ortada modal, mobilde alttan kayan panel (aşağıdaki mobil blok) */
+.admin-sheet {
+    width: 420px;
+    overflow-y: auto;
+    outline: none;
+
+    & .admin-sheet-box {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-16);
+        padding: var(--space-24);
+    }
+
+    /* Tutamaç yalnızca mobil panelde görünür */
+    & .admin-sheet-grip {
+        display: none;
+    }
+
+    & .admin-sheet-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: var(--space-12);
+    }
+
+    & .admin-sheet-head-text {
+        min-width: 0;
+    }
+
+    & .admin-sheet-title {
+        font-size: var(--font-size-18);
+        font-weight: var(--font-weight-semibold);
+        overflow-wrap: anywhere;
+    }
+
+    & .admin-sheet-sub {
+        margin-top: var(--space-4);
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-13);
+        overflow-wrap: anywhere;
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    & .admin-sheet-close {
+        flex: none;
+    }
+
+    & .admin-sheet-badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-6);
+    }
+
+    & .admin-sheet-info {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-medium);
+    }
+
+    & .admin-sheet-info-row {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-12);
+        padding: 10px var(--space-12);
+        font-size: var(--font-size-13);
+
+        & + .admin-sheet-info-row {
+            border-top: 1px solid var(--color-border);
+        }
+
+        & dt {
+            color: var(--color-text-secondary);
+        }
+
+        & dd {
+            margin: 0;
+            color: var(--color-text-primary);
+            font-weight: var(--font-weight-medium);
+            text-align: right;
+        }
+    }
+
+    & .admin-sheet-actions {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-8);
+    }
+
+    & .admin-sheet-item {
+        display: flex;
+        align-items: center;
+        gap: var(--space-12);
+        width: 100%;
+        height: 48px;
+        padding: 0 var(--space-16);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-medium);
+        background: var(--color-surface);
+        color: var(--color-text-primary);
+        font-size: var(--font-size-14);
+        font-weight: var(--font-weight-semibold);
+        text-align: left;
+        cursor: pointer;
+
+        &:hover:not(:disabled) {
+            background: var(--color-surface-secondary);
+        }
+
+        &:focus-visible {
+            outline: none;
+            box-shadow: var(--focus-ring);
+        }
+
+        &:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        &.admin-sheet-item--danger {
+            color: var(--color-danger-text);
+
+            & .admin-sheet-item-icon {
+                color: var(--color-danger);
+            }
+
+            &:hover:not(:disabled) {
+                background: var(--color-danger-background);
+            }
+        }
+    }
+
+    & .admin-sheet-item-icon {
+        flex: none;
+        font-size: 20px;
+    }
+}
+
+@keyframes admin-sheet-in {
+    from {
+        transform: translateY(100%);
+    }
+
+    to {
+        transform: translateY(0);
     }
 }
 
@@ -4962,29 +5145,25 @@ body.app-loading {
         }
     }
 
-    /* İşlem düğmeleri kartın altında, tam genişlikte */
-    .admin-page .admin-table tbody td.admin-cell-actions {
-        justify-content: stretch;
-        margin-top: var(--space-6);
-        padding-top: var(--space-12);
-        border-top: 1px solid var(--color-border);
+    /* Kart tamamen dokunulabilir: ad satırında sağda ok, dokunuşta vurgu */
+    .admin-page .admin-table tbody tr.admin-row:active {
+        background: var(--color-primary-subtle);
+    }
 
-        flex-wrap: wrap;
-        gap: var(--space-8);
+    .admin-page .admin-table tbody td.admin-cell-name .admin-row-open {
+        flex: 1 1 auto;
+        justify-content: space-between;
+        min-width: 0;
+        max-width: none;
+    }
 
-        &::before {
-            content: none;
-        }
+    .admin-page .admin-row-open-name {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
 
-        & .admin-actions-group {
-            flex: 1 1 100%;
-            justify-content: stretch;
-        }
-
-        & .button {
-            flex: 1 1 140px;
-            min-height: 44px;
-        }
+    .admin-page .admin-row-open-chevron {
+        display: block;
     }
 
     /* Admin penceresi ekrana sığar, uzun içerik kendi içinde kayar */
@@ -5019,14 +5198,49 @@ body.app-loading {
             min-height: 44px;
         }
     }
+
+    /* İşlemler paneli: ekranın altından kayarak açılır, tam genişlik, üst köşeler yuvarlak */
+    .admin-dialog.admin-sheet {
+        inset: auto 0 0 0;
+        width: 100%;
+        max-width: 100%;
+        max-height: min(88dvh, 640px);
+        margin: 0;
+        border-width: 1px 0 0;
+        border-radius: var(--radius-large) var(--radius-large) 0 0;
+        animation: admin-sheet-in 0.22s ease-out;
+
+        & .admin-sheet-box {
+            gap: var(--space-12);
+            padding: var(--space-8) calc(var(--space-16) + env(safe-area-inset-right, 0px))
+                calc(var(--space-16) + env(safe-area-inset-bottom, 0px)) calc(var(--space-16) + env(safe-area-inset-left, 0px));
+        }
+
+        & .admin-sheet-grip {
+            display: block;
+            width: 40px;
+            height: 4px;
+            margin: var(--space-4) auto 0;
+            border-radius: var(--radius-full);
+            background: var(--color-border-strong);
+        }
+
+        & .admin-sheet-close {
+            width: 44px;
+            height: 44px;
+        }
+
+        & .admin-sheet-item {
+            height: 52px;
+            font-size: var(--font-size-16);
+        }
+    }
 }
 
-/* Satır işlemleri: düğmeler sığmazsa alt satıra geçer (masaüstü) */
-.admin-actions-group {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: var(--space-8);
+@media (max-width: 880px) and (prefers-reduced-motion: reduce) {
+    .admin-dialog.admin-sheet {
+        animation: none;
+    }
 }
 
 /* Durum hücresinde rozetler yan yana */
