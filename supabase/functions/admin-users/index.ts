@@ -21,6 +21,10 @@
 //   Hesabı kalıcı siler (geri alınamaz). Yazılan kullanıcı adı sunucuda hesabın e-postasıyla doğrulanır.
 //   user_data ve profiles satırları, auth.users'a bağlı yabancı anahtarın ON DELETE CASCADE kuralıyla silinir.
 //   set_disabled ve delete_user kendi hesabına ve admin rolündeki hesaplara uygulanmaz.
+// - { action: "send_notification", title: "<başlık>", message: "<mesaj>", user_id: "<uuid>" | all: true }
+//   Pop-up bildirim kaydeder (notifications tablosu). Hedef açıkça belirtilmelidir: ya tek kullanıcı (user_id)
+//   ya da herkes (all: true); ikisi birden ya da hiçbiri geçersizdir. Başlık en fazla 80, mesaj en fazla 500
+//   karakter. Kullanıcılar bildirimi list_pending_notifications / dismiss_notification RPC'leriyle alır.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "*";
@@ -158,6 +162,29 @@ function generatePassword(length = 12): string {
             return out;
         }
     }
+}
+
+// Bildirim metni: Postgres char_length ile aynı sayım için kod noktalarına göre ölçülür.
+// Başlıkta satır sonu yoktur; mesajda yalnızca satır sonu (\n) serbesttir, diğer kontrol karakterleri reddedilir.
+const NOTIFICATION_TITLE_MAX = 80;
+const NOTIFICATION_MESSAGE_MAX = 500;
+function requireNotificationText(value: unknown, label: string, max: number, allowNewline: boolean): string {
+    let n = typeof value === "string" ? value.replace(/\r\n?/g, "\n").trim() : "";
+    if (!allowNewline) {
+        n = n.replace(/\s+/g, " ");
+    }
+    if (!n) {
+        throw new HttpError(400, label + " boş olamaz.");
+    }
+    if ([...n].length > max) {
+        throw new HttpError(400, label + " en fazla " + max + " karakter olabilir.");
+    }
+    // deno-lint-ignore no-control-regex
+    const bad = allowNewline ? /[\u0000-\u0009\u000b-\u001f\u007f]/ : /[\u0000-\u001f\u007f]/;
+    if (bad.test(n)) {
+        throw new HttpError(400, label + " geçersiz karakter içeriyor.");
+    }
+    return n;
 }
 
 /* ---------- Action'lar ---------- */
@@ -394,6 +421,37 @@ async function deleteUser(caller: Caller, body: Record<string, unknown>): Promis
     return json(200, { ok: true });
 }
 
+async function sendNotification(caller: Caller, body: Record<string, unknown>): Promise<Response> {
+    const title = requireNotificationText(body.title, "Başlık", NOTIFICATION_TITLE_MAX, false);
+    const message = requireNotificationText(body.message, "Mesaj", NOTIFICATION_MESSAGE_MAX, true);
+
+    // Hedef açık olmalı: tek kullanıcı (user_id) XOR herkes (all: true). Hedefsiz istek yanlışlıkla herkese gitmez.
+    const hasUser = body.user_id !== undefined && body.user_id !== null;
+    const toAll = body.all === true;
+    if (hasUser === toAll || (body.all !== undefined && typeof body.all !== "boolean")) {
+        throw new HttpError(400, "Geçersiz istek.");
+    }
+    let targetId: string | null = null;
+    if (hasUser) {
+        targetId = requireUuid(body.user_id);
+        const { data, error } = await admin().auth.admin.getUserById(targetId);
+        if (error || !data?.user) {
+            if (error) {
+                console.error("send_notification: kullanıcı alınamadı:", error.message);
+            }
+            throw new HttpError(404, "Kullanıcı bulunamadı.");
+        }
+    }
+    const { error: insertError } = await admin()
+        .from("notifications")
+        .insert({ title, message, target_user_id: targetId, created_by: caller.id });
+    if (insertError) {
+        console.error("send_notification: kaydedilemedi:", insertError.message);
+        throw new HttpError(500, GENERIC_ERROR);
+    }
+    return json(200, { ok: true });
+}
+
 const actions: Record<string, (caller: Caller, body: Record<string, unknown>) => Promise<Response>> = {
     reset_password: resetPassword,
     create_user: createUser,
@@ -401,6 +459,7 @@ const actions: Record<string, (caller: Caller, body: Record<string, unknown>) =>
     list_users: listUsers,
     set_disabled: setDisabled,
     delete_user: deleteUser,
+    send_notification: sendNotification,
 };
 
 Deno.serve(async (req: Request): Promise<Response> => {

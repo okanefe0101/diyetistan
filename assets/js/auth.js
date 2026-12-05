@@ -11,12 +11,13 @@
     var PUSH_DELAY = 1500;
     // admin.js yalnızca admin kullanıcıda, app.js'ten ÖNCE yüklenir (bölüm app.js açılırken hazır olmalı).
     // presence.js her kullanıcıda, app.js'ten SONRA yüklenir (DiyetistanStore'a ihtiyaç duyar).
+    // notifications.js (yönetici bildirimleri) her kullanıcıda, presence.js'ten ÖNCE yüklenir (presence onu çağırır).
     function buildScripts(isAdmin) {
         var list = ["assets/js/storage.js?v=3", "assets/js/database.js?v=2", "assets/js/charts.js?v=2"];
         if (isAdmin) {
             list.push("assets/js/admin.js?v=13");
         }
-        list.push("assets/js/app.js?v=6", "assets/js/presence.js?v=2");
+        list.push("assets/js/app.js?v=6", "assets/js/notifications.js?v=1", "assets/js/presence.js?v=3");
         return list;
     }
 

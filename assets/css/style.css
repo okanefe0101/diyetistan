@@ -1388,6 +1388,18 @@ body {
     }
 }
 
+/* Yönetici bildirimi: confirm-dialog görünümü, mesajdaki satır sonları korunur */
+.notification-dialog .confirm-dialog-form {
+    & .confirm-dialog-title,
+    & .confirm-dialog-message {
+        overflow-wrap: anywhere;
+    }
+
+    & .confirm-dialog-message {
+        white-space: pre-line;
+    }
+}
+
 .food-dialog {
     width: 760px;
     padding: 0;

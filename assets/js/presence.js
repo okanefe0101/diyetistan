@@ -5,6 +5,7 @@
    İki yönlü ad-soyad: kullanıcı Ayarlar'dan değiştirirse set_full_name ile sunucuya gider;
    yönetici değiştirirse auth user_metadata.admin_name (sürüm işareti) üzerinden yerele işlenir.
    Hatalar sessizce yutulur, uygulamayı bozmaz.
+   Aynı döngü, yönetici bildirimlerinin kontrolünü de tetikler (notifications.js).
 ========================================================================== */
 (function (global) {
     "use strict";
@@ -39,6 +40,14 @@
         }
     }
 
+    // Yönetici bildirimlerini kontrol eder (notifications.js yüklüyse).
+    function notify() {
+        var n = global.DiyetistanNotifications;
+        if (n && typeof n.check === "function") {
+            n.check();
+        }
+    }
+
     function stop() {
         if (timer) {
             clearInterval(timer);
@@ -54,6 +63,7 @@
             if (document.visibilityState === "visible") {
                 beat(false);
                 reconcileName();
+                notify();
             }
         }, INTERVAL);
     }
@@ -224,6 +234,7 @@
     // Açılışta bir kez "açıldı" bilgisiyle; sonra yalnızca sekme görünürken periyodik.
     beat(true);
     reconcileName(); // ilk eşitleme (syncName) bu kontrolden sonra, afterReconcile içinde yapılır
+    notify();
     if (document.visibilityState === "visible") {
         start();
     }
@@ -231,6 +242,7 @@
         if (document.visibilityState === "visible") {
             beat(false);
             reconcileName();
+            notify();
             start();
         } else {
             stop();
