@@ -4691,3 +4691,167 @@ body.app-loading {
         }
     }
 }
+
+/* ADMİN – kenar çubuğu bağlantısı: hidden özniteliği display:flex'e yenilmesin */
+.app-sidebar-nav-link[hidden] {
+    display: none;
+}
+
+/* ==========================================================================
+   ADMİN – Yönetim sayfası (admin.js ekler; yalnızca admin kullanıcıda görünür)
+   Mevcut sınıflar yeniden kullanılır, renkler yalnızca CSS değişkenlerinden gelir
+   (koyu tema data-theme="dark" ile otomatik uyumludur).
+========================================================================== */
+.admin-card-header {
+    flex-wrap: wrap;
+}
+
+.admin-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-12);
+}
+
+.admin-summary {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-13);
+    font-weight: var(--font-weight-medium);
+    white-space: nowrap;
+}
+
+/* Tüm kullanıcılar görünür; .data-table-wrap'ın 340px sınırı burada uygulanmaz. */
+.admin-table-wrap {
+    max-height: none;
+}
+
+.admin-cell-name {
+    max-width: 280px;
+    overflow: hidden;
+    color: var(--color-text-primary);
+    font-weight: var(--font-weight-medium);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &::before {
+        content: "";
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin-right: var(--space-8);
+        border-radius: var(--radius-full);
+        background: var(--color-border-strong);
+        vertical-align: middle;
+    }
+}
+
+.admin-row--online .admin-cell-name {
+    font-weight: var(--font-weight-semibold);
+
+    &::before {
+        background: var(--color-success);
+    }
+}
+
+/* ==========================================================================
+   MOBİL – ADMİN
+   Tablo, kullanıcı başına bir karta çevrilir (hücrelerin data-label değeri etiket olur).
+========================================================================== */
+@media (max-width: 880px) {
+    .admin-page .admin-card-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .admin-page .admin-toolbar {
+        justify-content: space-between;
+        width: 100%;
+    }
+
+    .admin-page .admin-table-wrap:has(.admin-table) {
+        overflow: visible;
+        border: 0;
+        border-radius: 0;
+    }
+
+    .admin-page .admin-table,
+    .admin-page .admin-table tbody,
+    .admin-page .admin-table tr,
+    .admin-page .admin-table td {
+        display: block;
+        width: 100%;
+    }
+
+    /* Başlık satırı görsel olarak gizlenir, ekran okuyucuya açık kalır. */
+    .admin-page .admin-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    .admin-page .admin-table tbody tr.admin-row {
+        margin-bottom: var(--space-12);
+        padding: var(--space-12) var(--space-16);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-medium);
+        background: var(--color-surface);
+    }
+
+    .admin-page .admin-table tbody tr.admin-row:last-child {
+        margin-bottom: 0;
+    }
+
+    .admin-page .admin-table tbody tr.admin-row:hover {
+        background: var(--color-surface);
+    }
+
+    .admin-page .admin-table tbody td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-12);
+        padding: var(--space-6) 0;
+        border-bottom: 0;
+        text-align: right;
+
+        &::before {
+            content: attr(data-label);
+            flex: none;
+            color: var(--color-text-muted);
+            font-size: var(--font-size-12);
+            font-weight: var(--font-weight-medium);
+            text-align: left;
+        }
+    }
+
+    .admin-page .admin-table tbody tr.admin-row td.admin-cell-name {
+        justify-content: flex-start;
+        max-width: none;
+        margin-bottom: var(--space-4);
+        padding-bottom: var(--space-8);
+        border-bottom: 1px solid var(--color-border);
+        font-size: var(--font-size-16);
+        overflow-wrap: anywhere;
+        text-align: left;
+        white-space: normal;
+
+        /* Ad satırında etiket yerine durum noktası kalır. */
+        &::before {
+            content: "";
+            flex: none;
+            width: 8px;
+            height: 8px;
+            margin-right: var(--space-8);
+            border-radius: var(--radius-full);
+            background: var(--color-border-strong);
+        }
+    }
+
+    .admin-page .admin-table tbody tr.admin-row--online td.admin-cell-name::before {
+        background: var(--color-success);
+    }
+}

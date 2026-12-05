@@ -20,6 +20,11 @@
         reports: "Raporlar",
         settings: "Ayarlar",
     };
+    // Yönetim sayfası yalnızca admin kullanıcıda vardır; değilse #admin başlangıç sayfasına düşer.
+    var IS_ADMIN = !!(window.DiyetistanSupabase && window.DiyetistanSupabase.isAdmin === true);
+    if (IS_ADMIN) {
+        PAGES.admin = "Yönetim";
+    }
 
     var KINDS = {
         weight: {
@@ -380,14 +385,21 @@
         renderNav();
         renderBanner();
         renderDatePickers();
-        var fn = {
+        var fns = {
             overview: renderOverview,
             daily: renderDaily,
             weight: renderWeightPage,
             reports: renderReports,
             settings: renderSettings,
-        }[ui.page];
-        fn();
+        };
+        if (IS_ADMIN) {
+            fns.admin = function () {
+                if (window.DiyetistanAdmin && typeof window.DiyetistanAdmin.render === "function") {
+                    window.DiyetistanAdmin.render();
+                }
+            };
+        }
+        fns[ui.page]();
     }
 
     function changeDate(value) {
@@ -2951,6 +2963,10 @@
             }),
             "Ayarlar kaydedildi.",
         );
+        // Ad-soyad değiştiyse sunucudaki profile eşitlenir (boşsa gönderilmez; hata uygulamayı etkilemez).
+        if (saved && window.DiyetistanPresence) {
+            window.DiyetistanPresence.syncName();
+        }
         // İlk kurulum tamamlandıysa uygulama açılış sayfasıyla başlar.
         if (saved && firstSetup) {
             // Başlangıç kilosu mevcut kilodur; Kilo Takibi'nde henüz kayıt yoksa "Başlangıç" notuyla ilk kayıt olarak işlenir.

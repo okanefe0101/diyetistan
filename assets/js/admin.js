@@ -1,0 +1,370 @@
+/* ==========================================================================
+   admin.js
+   Yönetim sayfası: tüm kullanıcıların çevrimiçi durumu. YALNIZCA admin kullanıcıda yüklenir.
+   Bölümü (data-page-section="admin") kendisi kurup <main> içine ekler; index.html'de yoktur.
+   Veri: yalnızca profile_status görünümünden select (asıl güvenlik RLS'tedir).
+   Kullanıcıdan gelen metinler textContent ile yazılır, innerHTML kullanılmaz.
+========================================================================== */
+(function (global) {
+    "use strict";
+
+    var sb = global.DiyetistanSupabase;
+    if (!sb || !sb.client || sb.isAdmin !== true) {
+        return;
+    }
+    var main = document.querySelector(".app-main");
+    if (!main || main.querySelector('[data-page-section="admin"]')) {
+        return;
+    }
+
+    var REFRESH_MS = 30 * 1000;
+    var section = null;
+    var listEl = null;
+    var summaryEl = null;
+    var refreshBtn = null;
+    var rows = null; // null: henüz yüklenmedi
+    var active = false;
+    var loading = false;
+    var timer = null;
+    var errorShown = false;
+
+    /* ---------- Yardımcılar ---------- */
+    function el(tag, cls, text) {
+        var node = document.createElement(tag);
+        if (cls) {
+            node.className = cls;
+        }
+        if (text !== undefined && text !== null) {
+            node.textContent = text;
+        }
+        return node;
+    }
+
+    // Mevcut toast görünümüyle aynı işaretleme (app.js içindeki toast dışarıya açık değil).
+    function toast(message, type) {
+        var area = document.querySelector(".toast-area");
+        if (!area) {
+            return;
+        }
+        var kind = type || "success";
+        var icons = { success: "circle-check", error: "alert-circle", info: "info-circle", warning: "alert-triangle" };
+        var node = el("div", "toast toast--" + kind);
+        node.setAttribute("role", kind === "error" ? "alert" : "status");
+        var icon = el("i", "toast-icon ti ti-" + icons[kind]);
+        icon.setAttribute("aria-hidden", "true");
+        node.appendChild(icon);
+        node.appendChild(el("p", "toast-message", message));
+        area.appendChild(node);
+        setTimeout(
+            function () {
+                node.remove();
+            },
+            kind === "error" ? 7000 : 3500
+        );
+    }
+
+    function emptyState(title, text) {
+        var box = el("div", "empty-state");
+        box.appendChild(el("p", "empty-state-title", title));
+        if (text) {
+            box.appendChild(el("p", "empty-state-text", text));
+        }
+        return box;
+    }
+
+    function displayName(r) {
+        var full = String(r.full_name || "").trim();
+        return full || String(r.username || "").trim() || "—";
+    }
+
+    function formatDateTime(iso) {
+        if (!iso) {
+            return "Henüz yok";
+        }
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) {
+            return "—";
+        }
+        return d.toLocaleString("tr-TR", {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+        });
+    }
+
+    // Sunucunun hesapladığı saniyeyi kullanır; böylece cihaz saati yanlış olsa da doğru çıkar.
+    function formatAgo(sec) {
+        var s = Number(sec);
+        if (!isFinite(s) || s < 60) {
+            return "Az önce";
+        }
+        if (s < 3600) {
+            return Math.floor(s / 60) + " dk önce";
+        }
+        if (s < 86400) {
+            return Math.floor(s / 3600) + " sa önce";
+        }
+        return Math.floor(s / 86400) + " gün önce";
+    }
+
+    function lastSeenText(r) {
+        if (!r.last_seen) {
+            return "Henüz yok";
+        }
+        return r.is_online ? formatAgo(r.seen_ago_seconds) : formatDateTime(r.last_seen);
+    }
+
+    // Çevrimiçiler üstte, sonra last_seen azalan; hiç görülmeyenler en altta.
+    function sortRows(list) {
+        return list.slice().sort(function (a, b) {
+            var ao = a.is_online ? 1 : 0;
+            var bo = b.is_online ? 1 : 0;
+            if (ao !== bo) {
+                return bo - ao;
+            }
+            var at = a.last_seen ? new Date(a.last_seen).getTime() : -Infinity;
+            var bt = b.last_seen ? new Date(b.last_seen).getTime() : -Infinity;
+            if (at !== bt) {
+                return at < bt ? 1 : -1;
+            }
+            return displayName(a).localeCompare(displayName(b), "tr");
+        });
+    }
+
+    /* ---------- Çizim ---------- */
+    function buildSection() {
+        section = el("section", "admin-page");
+        section.setAttribute("data-page-section", "admin");
+        section.hidden = true;
+
+        var header = el("header", "page-header");
+        var text = el("div", "page-header-text");
+        text.appendChild(el("h1", "page-header-title", "Yönetim"));
+        text.appendChild(el("p", "page-header-description", "Kullanıcıların çevrimiçi durumunu izle."));
+        header.appendChild(text);
+        section.appendChild(header);
+
+        var card = el("section", "card");
+        var cardHeader = el("header", "card-header admin-card-header");
+        cardHeader.appendChild(el("h2", "card-header-title", "Kullanıcılar"));
+        var tools = el("div", "admin-toolbar");
+        summaryEl = el("span", "admin-summary", "");
+        summaryEl.setAttribute("role", "status");
+        summaryEl.setAttribute("aria-live", "polite");
+        refreshBtn = el("button", "button button--secondary");
+        refreshBtn.type = "button";
+        var icon = el("i", "button-icon ti ti-refresh");
+        icon.setAttribute("aria-hidden", "true");
+        refreshBtn.appendChild(icon);
+        refreshBtn.appendChild(el("span", "button-label", "Yenile"));
+        refreshBtn.addEventListener("click", function () {
+            load(true);
+        });
+        tools.appendChild(summaryEl);
+        tools.appendChild(refreshBtn);
+        cardHeader.appendChild(tools);
+        card.appendChild(cardHeader);
+
+        var body = el("div", "card-body");
+        listEl = el("div", "admin-list");
+        body.appendChild(listEl);
+        card.appendChild(body);
+        section.appendChild(card);
+
+        main.appendChild(section);
+
+        // Sayfadan çıkılınca (bölüm gizlenince) zamanlayıcıyı durdur.
+        new MutationObserver(function () {
+            if (section.hidden) {
+                deactivate();
+            }
+        }).observe(section, { attributes: true, attributeFilter: ["hidden"] });
+    }
+
+    function cell(label, cls) {
+        var td = el("td", cls || "");
+        td.setAttribute("data-label", label);
+        return td;
+    }
+
+    function draw() {
+        listEl.textContent = "";
+        if (rows === null) {
+            summaryEl.textContent = "";
+            listEl.appendChild(emptyState("Yükleniyor…", "Kullanıcı listesi alınıyor."));
+            return;
+        }
+        var sorted = sortRows(rows);
+        var online = sorted.filter(function (r) {
+            return r.is_online;
+        }).length;
+        summaryEl.textContent = online + " çevrimiçi / " + sorted.length + " kullanıcı";
+        if (!sorted.length) {
+            listEl.appendChild(emptyState("Henüz kullanıcı yok", "Kayıtlı kullanıcı bulunamadı."));
+            return;
+        }
+
+        var wrap = el("div", "data-table-wrap admin-table-wrap");
+        var table = el("table", "data-table admin-table");
+        var thead = el("thead");
+        var hr = el("tr");
+        ["Kullanıcı", "Durum", "Son görülme", "Son açılış"].forEach(function (t) {
+            hr.appendChild(el("th", "", t));
+        });
+        thead.appendChild(hr);
+        table.appendChild(thead);
+
+        var tbody = el("tbody");
+        sorted.forEach(function (r) {
+            var tr = el("tr", "admin-row" + (r.is_online ? " admin-row--online" : ""));
+
+            var tdName = cell("Kullanıcı", "admin-cell-name");
+            tdName.textContent = displayName(r);
+            if (r.username) {
+                tdName.title = String(r.username);
+            }
+            tr.appendChild(tdName);
+
+            var tdState = cell("Durum");
+            tdState.appendChild(
+                el(
+                    "span",
+                    "status-badge " + (r.is_online ? "status-badge--success" : "status-badge--neutral"),
+                    r.is_online ? "Çevrimiçi" : "Çevrimdışı"
+                )
+            );
+            tr.appendChild(tdState);
+
+            var tdSeen = cell("Son görülme");
+            tdSeen.textContent = lastSeenText(r);
+            tr.appendChild(tdSeen);
+
+            var tdOpen = cell("Son açılış");
+            tdOpen.textContent = formatDateTime(r.last_opened_at);
+            tr.appendChild(tdOpen);
+
+            tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        wrap.appendChild(table);
+        listEl.appendChild(wrap);
+    }
+
+    function drawError() {
+        listEl.textContent = "";
+        summaryEl.textContent = "";
+        listEl.appendChild(emptyState("Liste alınamadı", "Bağlantını kontrol edip Yenile düğmesine bas."));
+    }
+
+    /* ---------- Veri ---------- */
+    function fail(err) {
+        console.error("Kullanıcı listesi alınamadı:", err);
+        // Eski liste varsa ekranda kalır; hata bildirimi art arda tekrarlanmaz.
+        if (rows === null) {
+            drawError();
+        }
+        if (!errorShown) {
+            errorShown = true;
+            toast("Kullanıcı listesi alınamadı.", "error");
+        }
+    }
+
+    function load() {
+        if (loading || !active) {
+            return;
+        }
+        loading = true;
+        refreshBtn.disabled = true;
+        if (rows === null) {
+            draw();
+        }
+        var done = function () {
+            loading = false;
+            refreshBtn.disabled = false;
+        };
+        try {
+            Promise.resolve(sb.client.from("profile_status").select("*")).then(
+                function (res) {
+                    done();
+                    if (!active) {
+                        return;
+                    }
+                    if (!res || res.error) {
+                        fail(res && res.error ? res.error.message : "Boş yanıt");
+                        return;
+                    }
+                    errorShown = false;
+                    rows = Array.isArray(res.data) ? res.data : [];
+                    draw();
+                },
+                function (e) {
+                    done();
+                    if (active) {
+                        fail(e);
+                    }
+                }
+            );
+        } catch (e) {
+            done();
+            fail(e);
+        }
+    }
+
+    /* ---------- Etkinlik (sayfa açık mı) ---------- */
+    function stopTimer() {
+        if (timer) {
+            clearInterval(timer);
+            timer = null;
+        }
+    }
+
+    function startTimer() {
+        stopTimer();
+        timer = setInterval(function () {
+            if (active && document.visibilityState === "visible") {
+                load();
+            }
+        }, REFRESH_MS);
+    }
+
+    function activate() {
+        if (active) {
+            return;
+        }
+        active = true;
+        errorShown = false;
+        load();
+        startTimer();
+    }
+
+    function deactivate() {
+        active = false;
+        stopTimer();
+    }
+
+    document.addEventListener("visibilitychange", function () {
+        if (!active) {
+            return;
+        }
+        if (document.visibilityState === "visible") {
+            load();
+            startTimer();
+        } else {
+            stopTimer();
+        }
+    });
+
+    buildSection();
+
+    // app.js her yeniden çizimde çağırır; sayfa zaten etkinse bir şey yapmaz.
+    global.DiyetistanAdmin = {
+        render: function () {
+            if (!section || section.hidden) {
+                return;
+            }
+            activate();
+        },
+    };
+})(window);

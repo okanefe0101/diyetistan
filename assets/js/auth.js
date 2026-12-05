@@ -9,12 +9,16 @@
     var cfg = global.DIYETISTAN_CONFIG || {};
     var TABLE = "user_data";
     var PUSH_DELAY = 1500;
-    var SCRIPTS = [
-        "assets/js/storage.js?v=2",
-        "assets/js/database.js?v=2",
-        "assets/js/charts.js?v=2",
-        "assets/js/app.js?v=3",
-    ];
+    // admin.js yalnızca admin kullanıcıda, app.js'ten ÖNCE yüklenir (bölüm app.js açılırken hazır olmalı).
+    // presence.js her kullanıcıda, app.js'ten SONRA yüklenir (DiyetistanStore'a ihtiyaç duyar).
+    function buildScripts(isAdmin) {
+        var list = ["assets/js/storage.js?v=2", "assets/js/database.js?v=2", "assets/js/charts.js?v=2"];
+        if (isAdmin) {
+            list.push("assets/js/admin.js?v=2");
+        }
+        list.push("assets/js/app.js?v=5", "assets/js/presence.js?v=1");
+        return list;
+    }
 
     var $ = function (id) {
         return document.getElementById(id);
@@ -27,6 +31,7 @@
     var pushing = false;
     var started = false;
     var userEmail = null;
+    var isAdmin = false;
 
     // Türkçe karakterleri sadeleştirir; e-posta adresi yalnızca ASCII olabilir.
     function toEmail(name) {
@@ -326,7 +331,13 @@
 
     function revealShell() {
         var hash = String(global.location.hash || "").replace("#", "");
-        var page = PAGE_NAMES.indexOf(hash) !== -1 ? hash : "overview";
+        // "admin" yalnızca admin kullanıcı için geçerli bir sayfadır.
+        var names = isAdmin ? PAGE_NAMES.concat("admin") : PAGE_NAMES;
+        var page = names.indexOf(hash) !== -1 ? hash : "overview";
+        var adminLink = document.querySelector('[data-nav="admin"]');
+        if (adminLink) {
+            adminLink.hidden = !isAdmin;
+        }
         document.querySelectorAll("[data-page-section]").forEach(function (el) {
             el.hidden = el.getAttribute("data-page-section") !== page;
         });
@@ -350,6 +361,10 @@
         userId = session.user.id;
         userEmail = session.user.email;
         global.__DIYETISTAN_USER = userId;
+        // Diğer dosyalara açılan köprü. Rol yalnızca arayüzü göstermek içindir; asıl güvenlik RLS'tedir.
+        var meta = session.user.app_metadata || {};
+        isAdmin = meta.role === "admin";
+        global.DiyetistanSupabase = { client: client, userId: userId, isAdmin: isAdmin };
         dataKey = "diyetistan.data." + userId;
         dirtyKey = "diyetistan.dirty." + userId;
         var username = String(session.user.email || "").split("@")[0];
@@ -359,7 +374,7 @@
                 console.error("Bulut verisi alınamadı:", e);
             })
             .then(function () {
-                loadScripts(SCRIPTS, function () {
+                loadScripts(buildScripts(isAdmin), function () {
                     addLogout(username);
                     watchSession();
                     if (isDirty()) {
