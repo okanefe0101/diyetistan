@@ -4837,6 +4837,7 @@ body.app-loading {
 
     & .admin-dialog-secret {
         display: flex;
+        flex-direction: row;
         align-items: center;
         gap: var(--space-8);
 

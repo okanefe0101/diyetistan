@@ -279,7 +279,8 @@
         form.appendChild(el("h2", "admin-dialog-title"));
         form.appendChild(el("p", "admin-dialog-message"));
 
-        var secret = el("div", "admin-dialog-secret");
+        // "field" sınıfı gerekli: .field-input görünümü yalnızca .field içinde tanımlı.
+        var secret = el("div", "admin-dialog-secret field");
         secret.hidden = true;
         var input = el("input", "field-input admin-secret-input");
         input.type = "text";
