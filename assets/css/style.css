@@ -4892,6 +4892,13 @@ body.app-loading {
     }
 }
 
+/* Bildirim gönderme penceresi: karakter sayaçları */
+.admin-notify-dialog .admin-notify-count {
+    align-self: flex-end;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-12);
+}
+
 /* Kullanıcı işlemleri penceresi: masaüstünde ortada modal, mobilde alttan kayan panel (aşağıdaki mobil blok) */
 .admin-sheet {
     width: 420px;

@@ -5,6 +5,7 @@
    Veri: yalnızca profile_status görünümünden select (asıl güvenlik RLS'tedir).
    Kullanıcı işlemleri (ad-soyad, şifre, devre dışı bırak, sil) satıra tıklayınca açılan
    pencerede (masaüstü: ortada modal, mobil: alttan kayan panel) yer alır; tabloda işlem sütunu yoktur.
+   Pop-up bildirim: pencerede "Bildirim gönder" (tek kullanıcı), kart başlığında "Herkese bildirim".
    Kullanıcıdan gelen metinler textContent ile yazılır, innerHTML kullanılmaz.
 ========================================================================== */
 (function (global) {
@@ -37,6 +38,8 @@
     var dlg = null; // admin onay / bilgi penceresi (<dialog>), ilk kullanımda kurulur
     var userDlg = null; // kullanıcı ekleme penceresi (<dialog>), ilk kullanımda kurulur
     var addUserBtn = null;
+    var notifyAllBtn = null; // "Herkese bildirim" düğmesi
+    var notifyDlg = null; // bildirim gönderme penceresi (<dialog>), ilk kullanımda kurulur
     var states = null; // user_id -> devre dışı mı (true/false); null: henüz alınamadı
     var statesLoading = false;
     var reloadQueued = false;
@@ -212,6 +215,9 @@
         }
         if (addUserBtn) {
             addUserBtn.disabled = on || loading;
+        }
+        if (notifyAllBtn) {
+            notifyAllBtn.disabled = on || loading;
         }
         applySheetState();
     }
@@ -596,6 +602,206 @@
         });
     }
 
+    /* ---------- Pop-up bildirim gönderme ---------- */
+    // Sunucu (send_notification) aynı sınırları uygular; burada yalnızca erken uyarı verilir.
+    var NOTIFY_TITLE_MAX = 80;
+    var NOTIFY_MESSAGE_MAX = 500;
+
+    function cleanNotifyTitle(raw) {
+        return String(raw || "")
+            .replace(/\s+/g, " ")
+            .trim();
+    }
+
+    function cleanNotifyMessage(raw) {
+        return String(raw || "")
+            .replace(/\r\n?/g, "\n")
+            .trim();
+    }
+
+    function charCount(text) {
+        return Array.from(text).length;
+    }
+
+    function notifyFieldError(title, message) {
+        if (!title) {
+            return "Başlık boş olamaz.";
+        }
+        if (!message) {
+            return "Mesaj boş olamaz.";
+        }
+        if (charCount(title) > NOTIFY_TITLE_MAX) {
+            return "Başlık en fazla " + NOTIFY_TITLE_MAX + " karakter olabilir.";
+        }
+        if (charCount(message) > NOTIFY_MESSAGE_MAX) {
+            return "Mesaj en fazla " + NOTIFY_MESSAGE_MAX + " karakter olabilir.";
+        }
+        return null;
+    }
+
+    function buildNotifyDialog() {
+        notifyDlg = el("dialog", "admin-dialog admin-notify-dialog");
+        var form = el("form", "admin-dialog-form");
+        form.method = "dialog";
+        form.setAttribute("novalidate", "");
+        form.appendChild(el("h2", "admin-dialog-title admin-notify-title"));
+        form.appendChild(el("p", "admin-dialog-message admin-notify-message"));
+
+        var titleField = el("label", "field");
+        titleField.appendChild(el("span", "field-label", "Başlık"));
+        var titleInput = el("input", "field-input admin-notify-input-title");
+        titleInput.type = "text";
+        titleInput.maxLength = NOTIFY_TITLE_MAX;
+        titleInput.setAttribute("autocomplete", "off");
+        titleInput.setAttribute("spellcheck", "false");
+        titleField.appendChild(titleInput);
+        var titleCount = el("span", "admin-notify-count");
+        titleField.appendChild(titleCount);
+        form.appendChild(titleField);
+
+        var msgField = el("label", "field");
+        msgField.appendChild(el("span", "field-label", "Mesaj"));
+        var msgInput = el("textarea", "field-input admin-notify-input-message");
+        msgInput.rows = 5;
+        msgInput.maxLength = NOTIFY_MESSAGE_MAX;
+        msgInput.setAttribute("autocomplete", "off");
+        msgField.appendChild(msgInput);
+        var msgCount = el("span", "admin-notify-count");
+        msgField.appendChild(msgCount);
+        form.appendChild(msgField);
+
+        function updateCounts() {
+            titleCount.textContent = charCount(titleInput.value) + " / " + NOTIFY_TITLE_MAX;
+            msgCount.textContent = charCount(msgInput.value) + " / " + NOTIFY_MESSAGE_MAX;
+        }
+        titleInput.addEventListener("input", updateCounts);
+        msgInput.addEventListener("input", updateCounts);
+
+        form.appendChild(el("p", "admin-dialog-error"));
+
+        var actions = el("div", "admin-dialog-actions");
+        var cancel = el("button", "button button--secondary admin-dialog-cancel");
+        cancel.type = "submit";
+        cancel.value = "cancel";
+        cancel.appendChild(el("span", "button-label", "Vazgeç"));
+        var ok = el("button", "button button--primary admin-dialog-ok");
+        ok.type = "submit";
+        ok.value = "confirm";
+        ok.appendChild(el("span", "button-label", "Gönder"));
+        actions.appendChild(cancel);
+        actions.appendChild(ok);
+        form.appendChild(actions);
+
+        // Başlıkta Enter, "Vazgeç"i değil Gönder'i tetikler. Mesajda Enter satır sonu ekler.
+        titleInput.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                ok.click();
+            }
+        });
+
+        // Başlık ya da mesaj boşsa / çok uzunsa pencere kapanmaz.
+        form.addEventListener("submit", function (e) {
+            var submitter = e.submitter;
+            if (!submitter || submitter.value !== "confirm") {
+                return;
+            }
+            var message = notifyFieldError(cleanNotifyTitle(titleInput.value), cleanNotifyMessage(msgInput.value));
+            if (message) {
+                e.preventDefault();
+                var err = notifyDlg.querySelector(".admin-dialog-error");
+                err.textContent = message;
+                err.hidden = false;
+            }
+        });
+
+        notifyDlg.appendChild(form);
+        document.body.appendChild(notifyDlg);
+        notifyDlg._updateCounts = updateCounts;
+    }
+
+    // Vazgeçilirse null; onaylanırsa { title, message } döner. draft, önceki (gönderilemeyen) metindir.
+    function openNotifyDialog(heading, info, draft) {
+        return new Promise(function (resolve) {
+            if (!notifyDlg) {
+                buildNotifyDialog();
+            }
+            var titleInput = notifyDlg.querySelector(".admin-notify-input-title");
+            var msgInput = notifyDlg.querySelector(".admin-notify-input-message");
+            var errBox = notifyDlg.querySelector(".admin-dialog-error");
+            notifyDlg.querySelector(".admin-notify-title").textContent = heading;
+            notifyDlg.querySelector(".admin-notify-message").textContent = info;
+            titleInput.value = draft ? draft.title : "";
+            msgInput.value = draft ? draft.message : "";
+            notifyDlg._updateCounts();
+            errBox.textContent = "";
+            errBox.hidden = true;
+            notifyDlg.returnValue = "";
+            var onClose = function () {
+                notifyDlg.removeEventListener("close", onClose);
+                var result =
+                    notifyDlg.returnValue === "confirm"
+                        ? { title: cleanNotifyTitle(titleInput.value), message: cleanNotifyMessage(msgInput.value) }
+                        : null;
+                resolve(result);
+            };
+            notifyDlg.addEventListener("close", onClose);
+            notifyDlg.showModal();
+            titleInput.focus();
+        });
+    }
+
+    // target: { user_id } (tek kullanıcı) ya da { all: true } (herkes). Gönderilemezse metin kaybolmasın diye
+    // pencere aynı metinle yeniden açılır; Vazgeç ile çıkılır.
+    function sendNotification(heading, info, target, draft) {
+        if (busy) {
+            return;
+        }
+        openNotifyDialog(heading, info, draft).then(function (v) {
+            if (!v) {
+                return;
+            }
+            setBusy(true);
+            var body = { action: "send_notification", title: v.title, message: v.message };
+            if (target.all) {
+                body.all = true;
+            } else {
+                body.user_id = target.user_id;
+            }
+            callFunction(body).then(function (res) {
+                setBusy(false);
+                if (!res.ok) {
+                    toast(res.message, "error");
+                    sendNotification(heading, info, target, v);
+                    return;
+                }
+                toast("Gönderildi.", "success");
+                closeSheet();
+            });
+        });
+    }
+
+    function notifyUser(r) {
+        if (busy || !r.user_id) {
+            return;
+        }
+        sendNotification(
+            "Bildirim gönder",
+            whoText(r) + " için pop-up bildirim. Kullanıcı uygulamayı açtığında ya da en geç yaklaşık 1 dakika içinde görür.",
+            { user_id: r.user_id },
+            null
+        );
+    }
+
+    function notifyAll() {
+        sendNotification(
+            "Herkese bildirim",
+            "Tüm kullanıcılara pop-up olarak gösterilir; gönderilen bildirim geri alınamaz. Kullanıcılar en geç yaklaşık 1 dakika içinde görür. Kendi hesabında görünmez.",
+            { all: true },
+            null
+        );
+    }
+
     /* ---------- Devre dışı bırakma ve silme ---------- */
     // Edge Function'dan kullanıcıların devre dışı durumunu alır (profile_status'ta yok). Başarısızsa
     // states null kalır, "Devre dışı bırak" düğmesi pasif olur ve sonraki yenilemede yeniden denenir.
@@ -840,9 +1046,10 @@
         var list = el("div", "admin-sheet-actions");
         var rename = buildSheetItem("ti-pencil", "Ad-soyad değiştir", "", renameUser);
         var reset = buildSheetItem("ti-key", "Şifre değiştir", "", resetPassword);
+        var notify = buildSheetItem("ti-bell", "Bildirim gönder", "", notifyUser);
         var toggle = buildSheetItem("ti-ban", "Devre dışı bırak", "", toggleDisabled);
         var del = buildSheetItem("ti-trash", "Sil", "admin-sheet-item--danger", deleteUser);
-        [rename, reset, toggle, del].forEach(function (it) {
+        [rename, reset, notify, toggle, del].forEach(function (it) {
             list.appendChild(it.button);
         });
         box.appendChild(list);
@@ -868,6 +1075,7 @@
             opened: opened,
             rename: rename,
             reset: reset,
+            notify: notify,
             toggle: toggle,
             del: del,
         };
@@ -881,6 +1089,7 @@
         var r = sheetRow;
         sheetRefs.rename.button.disabled = busy || !r.user_id;
         sheetRefs.reset.button.disabled = busy || !r.user_id;
+        sheetRefs.notify.button.disabled = busy || !r.user_id;
         sheetRefs.toggle.button.disabled = busy || !r.user_id || states === null;
         sheetRefs.toggle.button.title = states === null ? "Hesap durumu alınamadı; sayfayı yenile." : "";
         sheetRefs.del.button.disabled = busy || !r.user_id || !r.username;
@@ -1137,7 +1346,7 @@
         var header = el("header", "page-header");
         var text = el("div", "page-header-text");
         text.appendChild(el("h1", "page-header-title", "Yönetim"));
-        text.appendChild(el("p", "page-header-description", "Kullanıcıların çevrimiçi durumunu izle."));
+        text.appendChild(el("p", "page-header-description", "Uygulama yönetimi araçları."));
         header.appendChild(text);
         section.appendChild(header);
 
@@ -1166,7 +1375,17 @@
         addUserBtn.addEventListener("click", function () {
             addUser();
         });
+        notifyAllBtn = el("button", "button button--secondary");
+        notifyAllBtn.type = "button";
+        var notifyIcon = el("i", "button-icon ti ti-speakerphone");
+        notifyIcon.setAttribute("aria-hidden", "true");
+        notifyAllBtn.appendChild(notifyIcon);
+        notifyAllBtn.appendChild(el("span", "button-label", "Herkese bildirim"));
+        notifyAllBtn.addEventListener("click", function () {
+            notifyAll();
+        });
         tools.appendChild(summaryEl);
+        tools.appendChild(notifyAllBtn);
         tools.appendChild(addUserBtn);
         tools.appendChild(refreshBtn);
         cardHeader.appendChild(tools);
@@ -1411,6 +1630,9 @@
             refreshBtn.disabled = busy;
             if (addUserBtn) {
                 addUserBtn.disabled = busy;
+            }
+            if (notifyAllBtn) {
+                notifyAllBtn.disabled = busy;
             }
             if (reloadQueued) {
                 reloadQueued = false;
