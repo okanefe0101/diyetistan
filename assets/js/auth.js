@@ -13,7 +13,7 @@
         "assets/js/storage.js?v=2",
         "assets/js/database.js?v=2",
         "assets/js/charts.js?v=2",
-        "assets/js/app.js?v=2",
+        "assets/js/app.js?v=3",
     ];
 
     var $ = function (id) {
@@ -145,6 +145,13 @@
         push: function () {
             setDirty(true);
             schedule();
+        },
+        // Bekleyen değişikliği zamanlayıcıyı beklemeden gönderir (uygulama arka plana giderken app.js çağırır).
+        // Gönderim sürüyorsa (pushing) ya da hata olursa dirty işareti korunur; sonraki açılışta yeniden denenir.
+        flush: function () {
+            if (isDirty()) {
+                flush();
+            }
         },
     };
 

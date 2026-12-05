@@ -2537,6 +2537,30 @@ body.app-loading {
                                             & .field-input {
                                                 width: 4ch;
                                             }
+
+                                            /* Veritabanına bağlı satırda kcal salt okunurdur (ürün ve miktardan hesaplanır).
+                                               Mobilde alan zaten dokunmaya kapalı ve kendi stiline sahip; yalnızca masaüstünde farklılaşır. */
+                                            @media (min-width: 881px) {
+                                                &.meal-card-foods-item-calories--locked {
+                                                    border-color: var(--color-border);
+                                                    background: var(--color-surface-secondary);
+                                                    cursor: default;
+
+                                                    &:hover {
+                                                        border-color: var(--color-border);
+                                                    }
+
+                                                    &:focus-within {
+                                                        border-color: var(--color-border);
+                                                        box-shadow: none;
+                                                    }
+
+                                                    & .field-input {
+                                                        color: var(--color-text-secondary);
+                                                        cursor: default;
+                                                    }
+                                                }
+                                            }
                                         }
 
                                         &.meal-card-foods-item--fixed {
@@ -2770,6 +2794,9 @@ body.app-loading {
                 }
             }
 
+            /* Kartlar iki bağımsız sütunda akar: her kart kendi içeriği kadar yer kaplar, altındaki kart boşluk
+               bırakmadan yukarı gelir. Sol: Kilo, Makro, Kahve. Sağ: Beslenme, Su, Tatlı İsteği ve Açlık.
+               (Mobilde sıra "order" ile ayrıca belirlenir.) */
             & .reports-page-grid {
                 display: flex;
                 align-items: flex-start;
@@ -3997,16 +4024,35 @@ body.app-loading {
                     }
                 }
 
-                /* ---- Kartlar tek sütun ---- */
+                /* ---- Kartlar tek sütun ----
+                   Sütun sarmalayıcıları mobilde "display: contents" ile kalkar; kartlar doğrudan grid'in
+                   çocuğu gibi dizilir ve sıra yalnızca burada "order" ile belirlenir (masaüstü etkilenmez). */
                 & .reports-page-grid {
                     flex-direction: column;
                     align-items: stretch;
                     gap: var(--space-12);
 
+                    & .card[data-report="weight"] {
+                        order: 1;
+                    }
+                    & .card[data-report="nutrition"] {
+                        order: 2;
+                    }
+                    & .card[data-report="macros"] {
+                        order: 3;
+                    }
+                    & .card[data-report="water"] {
+                        order: 4;
+                    }
+                    & .card[data-report="coffee"] {
+                        order: 5;
+                    }
+                    & .card[data-report="scores"] {
+                        order: 6;
+                    }
+
                     & .reports-page-col {
-                        flex: none;
-                        width: 100%;
-                        gap: var(--space-12);
+                        display: contents;
 
                         & .card .card-header {
                             padding: var(--space-16) var(--space-16) 0;

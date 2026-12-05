@@ -10,7 +10,7 @@
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.34.0/dist/tabler-icons.min.css" />
         <link rel="stylesheet" href="assets/css/reset.css" />
-        <link rel="stylesheet" href="assets/css/style.css" />
+        <link rel="stylesheet" href="assets/css/style.css?v=3" />
         <link rel="stylesheet" href="assets/css/auth.css" />
     </head>
     <body class="auth-locked">
@@ -706,47 +706,14 @@
 
                     <div class="reports-page-grid">
                         <div class="reports-page-col">
-                            <section class="card">
+                            <section class="card" data-report="weight">
                                 <header class="card-header"><h2 class="card-header-title">Kilo Raporu</h2></header>
                                 <div class="card-body">
                                     <dl class="stat-list" data-stats="rWeight"></dl>
                                     <div class="chart" data-chart="rWeight"></div>
                                 </div>
                             </section>
-                            <section class="card">
-                                <header class="card-header"><h2 class="card-header-title">Su Tüketimi</h2></header>
-                                <div class="card-body">
-                                    <dl class="stat-list" data-stats="rWater"></dl>
-                                    <div class="chart" data-chart="rWater"></div>
-                                </div>
-                            </section>
-                            <section class="card">
-                                <header class="card-header"><h2 class="card-header-title">Tatlı İsteği ve Açlık</h2></header>
-                                <div class="card-body">
-                                    <dl class="stat-list" data-stats="rScores"></dl>
-                                    <div class="chart" data-chart="rScores"></div>
-                                    <ul class="legend">
-                                        <li class="legend-item">
-                                            <span class="legend-item-swatch legend-item-swatch--sweet"></span
-                                            ><span class="legend-item-label">Tatlı isteği</span>
-                                        </li>
-                                        <li class="legend-item">
-                                            <span class="legend-item-swatch legend-item-swatch--weight"></span
-                                            ><span class="legend-item-label">Açlık hissi</span>
-                                        </li>
-                                    </ul>
-                                </div>
-                            </section>
-                        </div>
-                        <div class="reports-page-col">
-                            <section class="card">
-                                <header class="card-header"><h2 class="card-header-title">Beslenme Raporu</h2></header>
-                                <div class="card-body">
-                                    <dl class="stat-list" data-stats="rNutrition"></dl>
-                                    <div class="chart" data-chart="rCalories"></div>
-                                </div>
-                            </section>
-                            <section class="card">
+                            <section class="card" data-report="macros">
                                 <header class="card-header"><h2 class="card-header-title">Makro Raporu</h2></header>
                                 <div class="card-body">
                                     <dl class="stat-list" data-stats="rMacros"></dl>
@@ -771,12 +738,45 @@
                                     </ul>
                                 </div>
                             </section>
-                            <section class="card">
+                            <section class="card" data-report="coffee">
                                 <header class="card-header"><h2 class="card-header-title">Kahve Tüketimi</h2></header>
                                 <div class="card-body">
                                     <dl class="stat-list" data-stats="rCoffee"></dl>
                                     <div class="chart" data-chart="rCoffee"></div>
                                     <div class="chart" data-chart="rMilk"></div>
+                                </div>
+                            </section>
+                        </div>
+                        <div class="reports-page-col">
+                            <section class="card" data-report="nutrition">
+                                <header class="card-header"><h2 class="card-header-title">Beslenme Raporu</h2></header>
+                                <div class="card-body">
+                                    <dl class="stat-list" data-stats="rNutrition"></dl>
+                                    <div class="chart" data-chart="rCalories"></div>
+                                </div>
+                            </section>
+                            <section class="card" data-report="water">
+                                <header class="card-header"><h2 class="card-header-title">Su Tüketimi</h2></header>
+                                <div class="card-body">
+                                    <dl class="stat-list" data-stats="rWater"></dl>
+                                    <div class="chart" data-chart="rWater"></div>
+                                </div>
+                            </section>
+                            <section class="card" data-report="scores">
+                                <header class="card-header"><h2 class="card-header-title">Tatlı İsteği ve Açlık</h2></header>
+                                <div class="card-body">
+                                    <dl class="stat-list" data-stats="rScores"></dl>
+                                    <div class="chart" data-chart="rScores"></div>
+                                    <ul class="legend">
+                                        <li class="legend-item">
+                                            <span class="legend-item-swatch legend-item-swatch--sweet"></span
+                                            ><span class="legend-item-label">Tatlı isteği</span>
+                                        </li>
+                                        <li class="legend-item">
+                                            <span class="legend-item-swatch legend-item-swatch--weight"></span
+                                            ><span class="legend-item-label">Açlık hissi</span>
+                                        </li>
+                                    </ul>
                                 </div>
                             </section>
                         </div>
@@ -1112,7 +1112,7 @@
 
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
         <script src="assets/js/config.js?v=2"></script>
-        <script src="assets/js/auth.js?v=2"></script>
+        <script src="assets/js/auth.js?v=3"></script>
         <script src="assets/js/sidebar.js?v=2"></script>
     </body>
 </html>

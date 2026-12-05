@@ -881,6 +881,7 @@
                 return foodItemHtml(food, i === 0);
             })
             .join("");
+        syncKcalLocks($("[data-foods-list]", card));
     }
     // Yemek adı ve kcal değerlerini okur. strict=true ise adı girilmiş yemeğin kcal değeri zorunludur.
     function readFoods(card, mark, strict) {
@@ -909,6 +910,7 @@
     function addFood(card) {
         var list = $("[data-foods-list]", card);
         list.insertAdjacentHTML("beforeend", foodItemHtml({ name: "", calories: null }, false));
+        syncKcalLocks(list);
         $$('[data-field="food"]', list).pop().focus();
     }
 
@@ -989,6 +991,7 @@
         } else {
             list.insertAdjacentHTML("beforeend", foodItemHtml(food, false));
         }
+        syncKcalLocks(list);
     }
 
     function applySuggestion(input, btn) {
@@ -1202,6 +1205,29 @@
             return p.id === id;
         })[0];
     }
+    // Bağlı satırın kcal alanı salt okunurdur (ürün ve miktardan hesaplanır, makrolarla tutarlı kalır);
+    // bağsız (elle yazılan) satırda düzenlenebilir. Kilit durumu yalnızca bu fonksiyondan değişir.
+    function setKcalLocked(row, locked) {
+        var input = mealField(row, "foodCalories");
+        var wrap = input.closest(".meal-card-foods-item-calories");
+        input.readOnly = locked;
+        wrap.classList.toggle("meal-card-foods-item-calories--locked", locked);
+        if (locked) {
+            input.setAttribute("aria-readonly", "true");
+            input.setAttribute("tabindex", "-1");
+            wrap.setAttribute("title", "Veritabanından seçilen yemeğin kcal değeri miktara göre otomatik hesaplanır");
+        } else {
+            input.removeAttribute("aria-readonly");
+            input.removeAttribute("tabindex");
+            wrap.removeAttribute("title");
+        }
+    }
+    // Kilit durumunu satırın bağına göre kurar (foodItemHtml ile çizilen satırlar için).
+    function syncKcalLocks(root) {
+        $$(".meal-card-foods-item", root).forEach(function (row) {
+            setKcalLocked(row, row.hasAttribute("data-product"));
+        });
+    }
     function linkProduct(row, product) {
         row.setAttribute("data-product", product.id);
         $('[data-field="food"]', row).value = product.name;
@@ -1209,11 +1235,14 @@
         $('[data-field="foodAmount"]', row).value = String(product.amount);
         $("[data-food-unit]", row).textContent = product.unit;
         mealField(row, "foodCalories").value = String(Math.round(product.calories));
+        setKcalLocked(row, true);
     }
     function unlinkProduct(row) {
         row.removeAttribute("data-product");
         $(".meal-card-foods-item-amount", row).hidden = true;
         $('[data-field="foodAmount"]', row).value = "";
+        // Mevcut kcal değeri korunur; alan yeniden düzenlenebilir olur.
+        setKcalLocked(row, false);
     }
     function recalcFoodCalories(row) {
         var product = findProductById(row.getAttribute("data-product"));
@@ -3255,6 +3284,24 @@
         }
     }
 
+    // Sayfa gizlenirken / kapanırken bekleyen günlük kaydı yazar ve buluta göndermeyi dener.
+    // İdempotent: commitDaily başarılı olunca ui.dirty false olur, aynı anda gelen diğer olaylar bir şey yapmaz.
+    // Sınırlama: formda doğrulama hatası varsa kayıt yapılmaz (hatalı veri sessizce kaydedilmez); bu durumda
+    // taslak/geri yükleme mekanizması yoktur, düzeltilmemiş alanlar sayfa kapanırsa kaybolur.
+    function flushPendingDaily() {
+        if (!ui.dirty || !tabCanWrite()) {
+            return;
+        }
+        // Hatalı alan varsa commitDaily'yi çağırmayız: gizli sayfada hata bildirimi göstermez ve "bir kez bildir"
+        // bayrağını boşa harcamaz. Bekleyen 700 ms zamanlayıcı normal akışta hatayı işaretler.
+        if (readDailyForm(false).errors.length) {
+            return;
+        }
+        if (commitDaily(false) && window.DiyetistanSync && typeof window.DiyetistanSync.flush === "function") {
+            window.DiyetistanSync.flush();
+        }
+    }
+
     function bindEvents() {
         document.addEventListener("click", onClick);
         window.addEventListener("hashchange", function () {
@@ -3265,6 +3312,14 @@
                 commitDaily(false);
             }
         });
+        // Mobil tarayıcılarda (özellikle iOS Safari) uygulama değiştirme, ekran kilidi ya da sekmenin arka plana
+        // atılması "beforeunload" tetiklemeyebilir; bekleyen otomatik kaydı (700 ms) bu olaylarda hemen yazarız.
+        document.addEventListener("visibilitychange", function () {
+            if (document.visibilityState === "hidden") {
+                flushPendingDaily();
+            }
+        });
+        window.addEventListener("pagehide", flushPendingDaily);
 
         $$("[data-date-input]").forEach(function (input) {
             input.addEventListener("change", function () {
@@ -4253,7 +4308,12 @@
     var TAB_LOCK = "diyetistan.tab";
     var TAB_MSG_KEY = "diyetistan.tab.msg";
     var TAB_ACK_WAIT_MS = 1500;
-    var tab = { id: U.newId(), owner: false, release: null, controller: null, notice: false };
+    var tab = { id: U.newId(), owner: false, release: null, controller: null, notice: false, guard: false };
+
+    // Koruma etkinse (Web Locks var) yalnızca sahip sekme yazabilir; koruma yoksa her sekme yazabilir.
+    function tabCanWrite() {
+        return !tab.guard || tab.owner;
+    }
 
     function tabSend(type) {
         try {
@@ -4389,6 +4449,7 @@
             callback(true);
             return;
         }
+        tab.guard = true;
         var dialog = $(".tab-dialog");
         // Esc ile kapanmaz; tarayıcı yine de kapatırsa (ikinci Esc) engel sürdüğü sürece yeniden açılır.
         dialog.addEventListener("cancel", function (e) {
