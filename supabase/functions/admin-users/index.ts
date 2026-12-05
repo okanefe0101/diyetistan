@@ -5,9 +5,9 @@
 // Action'lar:
 // - { action: "reset_password", user_id: "<uuid>", password?: "<yeni şifre>" }
 //   password verilmezse rastgele şifre üretilir ve yanıtta bir kez döner.
-// - { action: "create_user", username: "<kullanıcı adı>", first_name?: "<ad>",
-//     last_name?: "<soyad>", password?: "<şifre>" }
+// - { action: "create_user", username: "<kullanıcı adı>", password?: "<şifre>" }
 //   E-posta onaylı (email_confirm: true) hesap açar, hiçbir mail gitmez.
+//   Ad-soyad buradan girilmez: kullanıcı Ayarlar'dan kendisi girer (zorunlu).
 //   password verilmezse rastgele şifre üretilir ve yanıtta bir kez döner.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
@@ -99,21 +99,6 @@ function requireUsername(value: unknown): string {
     return n;
 }
 
-// Ad/soyad: opsiyonel, yalnızca uzunluk sınırlanır (metin textContent ile gösterilir, XSS riski yok).
-function optionalName(value: unknown, label: string): string {
-    if (value === undefined || value === null || value === "") {
-        return "";
-    }
-    if (typeof value !== "string") {
-        throw new HttpError(400, "Geçersiz istek.");
-    }
-    const n = value.trim();
-    if (n.length > 80) {
-        throw new HttpError(400, label + " en fazla 80 karakter olabilir.");
-    }
-    return n;
-}
-
 // Şifre: en az 6 karakter; bcrypt sınırı nedeniyle en fazla 72 bayt.
 function requirePassword(value: unknown): string {
     if (typeof value !== "string" || value.length < 6 || new TextEncoder().encode(value).length > 72) {
@@ -183,8 +168,6 @@ async function resetPassword(caller: Caller, body: Record<string, unknown>): Pro
 
 async function createUser(_caller: Caller, body: Record<string, unknown>): Promise<Response> {
     const username = requireUsername(body.username);
-    const firstName = optionalName(body.first_name, "Ad");
-    const lastName = optionalName(body.last_name, "Soyad");
     const email = username + "@" + EMAIL_DOMAIN;
 
     let password: string;
@@ -212,18 +195,6 @@ async function createUser(_caller: Caller, body: Record<string, unknown>): Promi
     const result: Record<string, unknown> = { ok: true, user_id: newUserId, username };
     if (generated) {
         result.password = password;
-    }
-
-    // Ad-soyad girildiyse profiles.full_name'e service_role ile yazılır (RLS burada uygulanmaz).
-    // Satırın kendisi, auth.users'a ekleme ile aynı işlemde tetikleyici tarafından zaten açılmıştır.
-    const fullName = [firstName, lastName].filter(Boolean).join(" ").trim();
-    if (newUserId && fullName) {
-        const { error: profileError } = await admin().from("profiles").update({ full_name: fullName }).eq("user_id", newUserId);
-        if (profileError) {
-            // Hesap oluştu; yalnızca ad-soyad yazılamadı. Akışı durdurmadan admin'e bildir.
-            console.error("create_user: full_name yazılamadı:", profileError.message);
-            result.warning = "Hesap oluşturuldu ama ad-soyad kaydedilemedi.";
-        }
     }
     return json(200, result);
 }

@@ -492,23 +492,6 @@
         userField.appendChild(userInput);
         form.appendChild(userField);
 
-        var nameRow = el("div", "admin-user-row");
-        var firstField = el("label", "field");
-        firstField.appendChild(el("span", "field-label", "Ad"));
-        var firstInput = el("input", "field-input admin-user-firstname");
-        firstInput.type = "text";
-        firstInput.setAttribute("autocomplete", "off");
-        firstField.appendChild(firstInput);
-        var lastField = el("label", "field");
-        lastField.appendChild(el("span", "field-label", "Soyad"));
-        var lastInput = el("input", "field-input admin-user-lastname");
-        lastInput.type = "text";
-        lastInput.setAttribute("autocomplete", "off");
-        lastField.appendChild(lastInput);
-        nameRow.appendChild(firstField);
-        nameRow.appendChild(lastField);
-        form.appendChild(nameRow);
-
         var passField = el("div", "field");
         passField.appendChild(el("span", "field-label", "Şifre"));
         var secret = el("div", "admin-dialog-secret");
@@ -565,7 +548,7 @@
         form.appendChild(actions);
 
         // Enter, "Vazgeç"i değil onay düğmesini tetikler.
-        [userInput, firstInput, lastInput, passInput].forEach(function (inp) {
+        [userInput, passInput].forEach(function (inp) {
             inp.addEventListener("keydown", function (e) {
                 if (e.key === "Enter") {
                     e.preventDefault();
@@ -600,20 +583,16 @@
         document.body.appendChild(userDlg);
     }
 
-    // Vazgeçilirse null; onaylanırsa { username, firstName, lastName, password } döner.
+    // Vazgeçilirse null; onaylanırsa { username, password } döner.
     function openUserDialog() {
         return new Promise(function (resolve) {
             if (!userDlg) {
                 buildUserDialog();
             }
             var userInput = userDlg.querySelector(".admin-user-username");
-            var firstInput = userDlg.querySelector(".admin-user-firstname");
-            var lastInput = userDlg.querySelector(".admin-user-lastname");
             var passInput = userDlg.querySelector(".admin-secret-input");
             var errBox = userDlg.querySelector(".admin-dialog-error");
             userInput.value = "";
-            firstInput.value = "";
-            lastInput.value = "";
             passInput.value = "";
             errBox.textContent = "";
             errBox.hidden = true;
@@ -622,16 +601,9 @@
                 userDlg.removeEventListener("close", onClose);
                 var result =
                     userDlg.returnValue === "confirm"
-                        ? {
-                              username: normalizeUsername(userInput.value),
-                              firstName: firstInput.value.trim(),
-                              lastName: lastInput.value.trim(),
-                              password: passInput.value,
-                          }
+                        ? { username: normalizeUsername(userInput.value), password: passInput.value }
                         : null;
                 userInput.value = "";
-                firstInput.value = "";
-                lastInput.value = "";
                 passInput.value = ""; // şifre DOM'dan silinir
                 resolve(result);
             };
@@ -650,23 +622,13 @@
                 return;
             }
             setBusy(true);
-            callFunction({
-                action: "create_user",
-                username: r.username,
-                first_name: r.firstName,
-                last_name: r.lastName,
-                password: r.password,
-            }).then(function (res) {
+            callFunction({ action: "create_user", username: r.username, password: r.password }).then(function (res) {
                 setBusy(false);
                 if (!res.ok) {
                     toast(res.message, "error");
                     return;
                 }
-                if (res.data && res.data.warning) {
-                    toast(res.data.warning, "warning");
-                } else {
-                    toast("Kullanıcı eklendi.", "success");
-                }
+                toast("Kullanıcı eklendi.", "success");
                 load();
             });
         });

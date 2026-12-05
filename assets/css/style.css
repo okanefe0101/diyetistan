@@ -4843,13 +4843,6 @@ body.app-loading {
     }
 }
 
-/* Kullanıcı ekleme penceresi: .admin-dialog ile aynı görünüm, Ad/Soyad yan yana */
-.admin-user-dialog .admin-user-row {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-12);
-}
-
 /* ==========================================================================
    MOBİL – ADMİN
    Tablo, kullanıcı başına bir karta çevrilir (hücrelerin data-label değeri etiket olur).
@@ -5017,9 +5010,5 @@ body.app-loading {
         & .admin-secret-input {
             min-height: 44px;
         }
-    }
-
-    .admin-user-dialog .admin-user-row {
-        grid-template-columns: minmax(0, 1fr);
     }
 }
