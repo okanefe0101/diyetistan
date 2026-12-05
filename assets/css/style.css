@@ -4969,13 +4969,20 @@ body.app-loading {
         padding-top: var(--space-12);
         border-top: 1px solid var(--color-border);
 
+        flex-wrap: wrap;
+        gap: var(--space-8);
+
         &::before {
             content: none;
         }
 
         & .button {
-            flex: 1 1 0;
+            flex: 1 1 140px;
             min-height: 44px;
+        }
+
+        & .button + .button {
+            margin-left: 0;
         }
     }
 
@@ -5011,4 +5018,9 @@ body.app-loading {
             min-height: 44px;
         }
     }
+}
+
+/* Satır işlemleri: yan yana iki düğme (masaüstü) */
+.admin-cell-actions .button + .button {
+    margin-left: var(--space-8);
 }

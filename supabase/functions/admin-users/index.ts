@@ -9,6 +9,10 @@
 //   E-posta onaylı (email_confirm: true) hesap açar, hiçbir mail gitmez.
 //   Ad-soyad buradan girilmez: kullanıcı Ayarlar'dan kendisi girer (zorunlu).
 //   password verilmezse rastgele şifre üretilir ve yanıtta bir kez döner.
+// - { action: "update_full_name", user_id: "<uuid>", first_name: "<ad>", last_name: "<soyad>" }
+//   Ad ve soyadı sunucuda üç yere yazar: user_data.data.profile (name/surname), profiles.full_name
+//   ve auth kullanıcısının user_metadata.admin_name (sürüm işareti: { name, surname, at }).
+//   Kullanıcının açık/sonraki oturumu, işareti görünce ad-soyadı yerelinde günceller (presence.js).
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "*";
@@ -95,6 +99,23 @@ function requireUsername(value: unknown): string {
         .replace(/[çğıöşü]/g, (c) => map[c] ?? c);
     if (!USERNAME_RE.test(n) || n.length < 2 || n.length > 64) {
         throw new HttpError(400, "Kullanıcı adı yalnızca harf, rakam, nokta, tire ve alt çizgi içerebilir.");
+    }
+    return n;
+}
+
+// Ad / soyad: storage.js'teki NAME_MAX (40) ile aynı sınır; boşluklar tek boşluğa indirilir.
+const NAME_MAX = 40;
+function requireName(value: unknown, label: string): string {
+    const n = typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+    if (!n) {
+        throw new HttpError(400, label + " boş olamaz.");
+    }
+    if (n.length > NAME_MAX) {
+        throw new HttpError(400, label + " en fazla " + NAME_MAX + " karakter olabilir.");
+    }
+    // deno-lint-ignore no-control-regex
+    if (/[\u0000-\u001f\u007f]/.test(n)) {
+        throw new HttpError(400, label + " geçersiz karakter içeriyor.");
     }
     return n;
 }
@@ -199,9 +220,75 @@ async function createUser(_caller: Caller, body: Record<string, unknown>): Promi
     return json(200, result);
 }
 
+async function updateFullName(_caller: Caller, body: Record<string, unknown>): Promise<Response> {
+    const userId = requireUuid(body.user_id);
+    const first = requireName(body.first_name, "Ad");
+    const last = requireName(body.last_name, "Soyad");
+
+    const { data: found, error: findError } = await admin().auth.admin.getUserById(userId);
+    if (findError || !found?.user) {
+        if (findError) {
+            console.error("update_full_name: kullanıcı alınamadı:", findError.message);
+        }
+        throw new HttpError(404, "Kullanıcı bulunamadı.");
+    }
+
+    // 1) user_data.data.profile: yalnızca name/surname değişir, diğer her şey korunur.
+    // Oku-değiştir-yaz arasında kullanıcı kayıt yaparsa updated_at değişir; o durumda yeniden denenir.
+    let saved = false;
+    for (let attempt = 0; attempt < 3 && !saved; attempt++) {
+        const { data: row, error: readError } = await admin()
+            .from("user_data")
+            .select("data, updated_at")
+            .eq("user_id", userId)
+            .maybeSingle();
+        if (readError) {
+            console.error("update_full_name: user_data okunamadı:", readError.message);
+            throw new HttpError(500, GENERIC_ERROR);
+        }
+        const d = row?.data;
+        if (!d || typeof d !== "object" || Array.isArray(d) || !d.profile || typeof d.profile !== "object") {
+            throw new HttpError(409, "Bu kullanıcı henüz uygulamayı kurmamış. Önce kendisi Ayarlar'dan ad-soyadını girmeli.");
+        }
+        const next = { ...d, profile: { ...d.profile, name: first, surname: last } };
+        let query = admin().from("user_data").update({ data: next, updated_at: new Date().toISOString() }).eq("user_id", userId);
+        query = row.updated_at === null ? query.is("updated_at", null) : query.eq("updated_at", row.updated_at);
+        const { data: updated, error: writeError } = await query.select("user_id");
+        if (writeError) {
+            console.error("update_full_name: user_data yazılamadı:", writeError.message);
+            throw new HttpError(500, GENERIC_ERROR);
+        }
+        saved = Array.isArray(updated) && updated.length === 1;
+    }
+    if (!saved) {
+        throw new HttpError(409, "Kullanıcının verisi şu anda güncelleniyor. Birkaç saniye sonra tekrar dene.");
+    }
+
+    // 2) profiles.full_name (yönetim listesinde görünen ad)
+    const fullName = first + " " + last;
+    const { error: profileError } = await admin().from("profiles").update({ full_name: fullName }).eq("user_id", userId);
+    if (profileError) {
+        console.error("update_full_name: profil yazılamadı:", profileError.message);
+        throw new HttpError(500, GENERIC_ERROR);
+    }
+
+    // 3) Sürüm işareti: açık/sonraki oturumlar ad-soyadı bundan alıp yerelinde günceller.
+    const meta = {
+        ...(found.user.user_metadata ?? {}),
+        admin_name: { name: first, surname: last, at: new Date().toISOString() },
+    };
+    const { error: metaError } = await admin().auth.admin.updateUserById(userId, { user_metadata: meta });
+    if (metaError) {
+        console.error("update_full_name: işaret yazılamadı:", metaError.message);
+        throw new HttpError(500, GENERIC_ERROR);
+    }
+    return json(200, { ok: true, full_name: fullName });
+}
+
 const actions: Record<string, (caller: Caller, body: Record<string, unknown>) => Promise<Response>> = {
     reset_password: resetPassword,
     create_user: createUser,
+    update_full_name: updateFullName,
 };
 
 Deno.serve(async (req: Request): Promise<Response> => {

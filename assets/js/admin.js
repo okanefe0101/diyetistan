@@ -457,6 +457,165 @@
         return b;
     }
 
+    /* ---------- Ad-soyad değiştirme ---------- */
+    var NAME_MAX = 40; // storage.js'teki NAME_MAX ile aynı; sunucu da aynı sınırı uygular
+    var nameDlg = null; // ad-soyad değiştirme penceresi (<dialog>), ilk kullanımda kurulur
+
+    function cleanNamePart(raw) {
+        return String(raw || "")
+            .replace(/\s+/g, " ")
+            .trim();
+    }
+
+    function nameFieldError(first, last) {
+        if (!first) {
+            return "Ad boş olamaz.";
+        }
+        if (!last) {
+            return "Soyad boş olamaz.";
+        }
+        if (first.length > NAME_MAX || last.length > NAME_MAX) {
+            return "Ad ve soyad en fazla " + NAME_MAX + " karakter olabilir.";
+        }
+        return null;
+    }
+
+    function buildNameDialog() {
+        nameDlg = el("dialog", "admin-dialog admin-name-dialog");
+        var form = el("form", "admin-dialog-form");
+        form.method = "dialog";
+        form.setAttribute("novalidate", "");
+        form.appendChild(el("h2", "admin-dialog-title", "Ad-soyadı değiştir"));
+        form.appendChild(el("p", "admin-dialog-message admin-name-message"));
+
+        function addField(label, cls) {
+            var f = el("label", "field");
+            f.appendChild(el("span", "field-label", label));
+            var input = el("input", "field-input " + cls);
+            input.type = "text";
+            input.maxLength = NAME_MAX;
+            input.setAttribute("autocomplete", "off");
+            input.setAttribute("spellcheck", "false");
+            f.appendChild(input);
+            form.appendChild(f);
+            return input;
+        }
+        var firstInput = addField("Ad", "admin-name-first");
+        var lastInput = addField("Soyad", "admin-name-last");
+
+        form.appendChild(el("p", "admin-dialog-error"));
+
+        var actions = el("div", "admin-dialog-actions");
+        var cancel = el("button", "button button--secondary admin-dialog-cancel");
+        cancel.type = "submit";
+        cancel.value = "cancel";
+        cancel.appendChild(el("span", "button-label", "Vazgeç"));
+        var ok = el("button", "button button--primary admin-dialog-ok");
+        ok.type = "submit";
+        ok.value = "confirm";
+        ok.appendChild(el("span", "button-label", "Kaydet"));
+        actions.appendChild(cancel);
+        actions.appendChild(ok);
+        form.appendChild(actions);
+
+        // Enter, "Vazgeç"i değil onay düğmesini tetikler.
+        [firstInput, lastInput].forEach(function (inp) {
+            inp.addEventListener("keydown", function (e) {
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    ok.click();
+                }
+            });
+        });
+
+        // Ad ya da soyad boşsa / çok uzunsa pencere kapanmaz.
+        form.addEventListener("submit", function (e) {
+            var submitter = e.submitter;
+            if (!submitter || submitter.value !== "confirm") {
+                return;
+            }
+            var message = nameFieldError(cleanNamePart(firstInput.value), cleanNamePart(lastInput.value));
+            if (message) {
+                e.preventDefault();
+                var err = nameDlg.querySelector(".admin-dialog-error");
+                err.textContent = message;
+                err.hidden = false;
+            }
+        });
+
+        nameDlg.appendChild(form);
+        document.body.appendChild(nameDlg);
+    }
+
+    // Vazgeçilirse null; onaylanırsa { first, last } döner.
+    function openNameDialog(who) {
+        return new Promise(function (resolve) {
+            if (!nameDlg) {
+                buildNameDialog();
+            }
+            var firstInput = nameDlg.querySelector(".admin-name-first");
+            var lastInput = nameDlg.querySelector(".admin-name-last");
+            var errBox = nameDlg.querySelector(".admin-dialog-error");
+            nameDlg.querySelector(".admin-name-message").textContent =
+                who + " için yeni ad ve soyadı yaz. Değişiklik kullanıcının uygulamasına da yansır; kullanıcı kendi Ayarlar'ından yeniden değiştirirse son değişiklik geçerli olur.";
+            firstInput.value = "";
+            lastInput.value = "";
+            errBox.textContent = "";
+            errBox.hidden = true;
+            nameDlg.returnValue = "";
+            var onClose = function () {
+                nameDlg.removeEventListener("close", onClose);
+                var result =
+                    nameDlg.returnValue === "confirm"
+                        ? { first: cleanNamePart(firstInput.value), last: cleanNamePart(lastInput.value) }
+                        : null;
+                resolve(result);
+            };
+            nameDlg.addEventListener("close", onClose);
+            nameDlg.showModal();
+            firstInput.focus();
+        });
+    }
+
+    function renameUser(r) {
+        if (busy || !r.user_id) {
+            return;
+        }
+        var name = displayName(r);
+        var who = r.username && String(r.username) !== name ? name + " (" + r.username + ")" : name;
+        openNameDialog(who).then(function (v) {
+            if (!v) {
+                return;
+            }
+            setBusy(true);
+            callFunction({ action: "update_full_name", user_id: r.user_id, first_name: v.first, last_name: v.last }).then(
+                function (res) {
+                    setBusy(false);
+                    if (!res.ok) {
+                        toast(res.message, "error");
+                        return;
+                    }
+                    toast("Ad-soyad güncellendi.", "success");
+                    load();
+                }
+            );
+        });
+    }
+
+    function buildRenameButton(r) {
+        var b = el("button", "button button--secondary button--small admin-action");
+        b.type = "button";
+        var icon = el("i", "button-icon ti ti-pencil");
+        icon.setAttribute("aria-hidden", "true");
+        b.appendChild(icon);
+        b.appendChild(el("span", "button-label", "Ad-soyad değiştir"));
+        b.disabled = busy || !r.user_id;
+        b.addEventListener("click", function () {
+            renameUser(r);
+        });
+        return b;
+    }
+
     /* ---------- Kullanıcı ekleme ---------- */
     // auth.js'teki toEmail ile aynı normalizasyon (Türkçe harfler sadeleştirilir); yalnızca
     // yerel kısmı doğrular, e-posta sunucuda (aynı kuralla) birleştirilir.
@@ -838,6 +997,7 @@
             tr.appendChild(tdOpen);
 
             var tdActions = cell("İşlem", "admin-cell-actions");
+            tdActions.appendChild(buildRenameButton(r));
             tdActions.appendChild(buildResetButton(r));
             tr.appendChild(tdActions);
 

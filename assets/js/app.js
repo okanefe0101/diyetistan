@@ -4330,6 +4330,8 @@
     function tabCanWrite() {
         return !tab.guard || tab.owner;
     }
+    // presence.js yönetici ad değişikliğini yalnızca yazabilen (sahip) sekmede uygular.
+    window.DiyetistanApp = { canWrite: tabCanWrite };
 
     function tabSend(type) {
         try {

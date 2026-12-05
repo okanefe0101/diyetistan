@@ -1565,6 +1565,26 @@
         });
     };
 
+    // Yalnızca ad-soyadı günceller (yönetici değişikliğinin yerele işlenmesi); başka hiçbir ayara dokunmaz.
+    Store.setProfileName = function (name, surname) {
+        if (typeof name !== "string" || typeof surname !== "string") {
+            return fail("Ad ve soyad geçersiz.");
+        }
+        var n = name.trim();
+        var sn = surname.trim();
+        if (!n || !sn || n.length > NAME_MAX || sn.length > NAME_MAX) {
+            return fail("Ad ve soyad geçersiz.");
+        }
+        if (state.profile.name === n && state.profile.surname === sn) {
+            return { ok: true, unchanged: true };
+        }
+        return update(function (st) {
+            st.profile.name = n;
+            st.profile.surname = sn;
+            return { ok: true };
+        });
+    };
+
     // Öğün şablonu ekler veya günceller. id verilirse düzenleme olur; foods verilmezse yalnızca ad değişir.
     // Silme için genel Store.deleteRecord("templates", id) kullanılır.
     Store.saveTemplate = function (rec) {

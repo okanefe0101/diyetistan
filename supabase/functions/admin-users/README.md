@@ -1,4 +1,4 @@
-# admin-users Edge Function – yayınlama (Adım A)
+# admin-users Edge Function – yayınlama
 
 Gizli değişken eklemen GEREKMEZ: `SUPABASE_URL` ve `SUPABASE_SERVICE_ROLE_KEY`
 Supabase tarafından fonksiyona otomatik verilir. Anahtarı hiçbir yere yazma.
