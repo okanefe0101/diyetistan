@@ -4762,6 +4762,11 @@ body.app-loading {
     max-width: 360px;
 }
 
+/* Masaüstü: özet yazısı filtre satırında sağa dayalı (align-items: center ile dikeyde ortalı) */
+.admin-filters .admin-summary {
+    margin-left: auto;
+}
+
 /* Satır tıklanabilir: tıklayınca işlemler penceresi açılır (klavye için ad hücresindeki düğme) */
 .admin-row {
     cursor: pointer;
@@ -5037,9 +5042,14 @@ body.app-loading {
         align-items: stretch;
     }
 
+    /* Mobil: özet yazısı kendi satırında solda; Kullanıcı ekle (solda) + Yenile (sağda) yan yana, sağa dayalı */
     .admin-page .admin-toolbar {
-        justify-content: space-between;
+        justify-content: flex-end;
         width: 100%;
+    }
+
+    .admin-page .admin-toolbar .admin-summary {
+        flex: 1 1 100%;
     }
 
     .admin-page .admin-table-wrap:has(.admin-table) {

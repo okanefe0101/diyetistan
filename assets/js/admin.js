@@ -1219,6 +1219,23 @@
         filters.appendChild(segEl);
         body.appendChild(filters);
 
+        // Masaüstünde "x çevrimiçi / y kullanıcı" filtre satırının sağında (dikeyde ortalı) durur;
+        // mobilde eski yerinde (kart başlığındaki araç çubuğu) kalır.
+        var desktopMq = global.matchMedia("(min-width: 881px)");
+        function placeSummary() {
+            if (desktopMq.matches) {
+                filters.appendChild(summaryEl);
+            } else {
+                tools.insertBefore(summaryEl, tools.firstChild);
+            }
+        }
+        placeSummary();
+        if (desktopMq.addEventListener) {
+            desktopMq.addEventListener("change", placeSummary);
+        } else if (desktopMq.addListener) {
+            desktopMq.addListener(placeSummary);
+        }
+
         listEl = el("div", "admin-list");
         body.appendChild(listEl);
         card.appendChild(body);
