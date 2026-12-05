@@ -14,7 +14,7 @@
     function buildScripts(isAdmin) {
         var list = ["assets/js/storage.js?v=2", "assets/js/database.js?v=2", "assets/js/charts.js?v=2"];
         if (isAdmin) {
-            list.push("assets/js/admin.js?v=2");
+            list.push("assets/js/admin.js?v=3");
         }
         list.push("assets/js/app.js?v=5", "assets/js/presence.js?v=1");
         return list;
@@ -334,10 +334,6 @@
         // "admin" yalnızca admin kullanıcı için geçerli bir sayfadır.
         var names = isAdmin ? PAGE_NAMES.concat("admin") : PAGE_NAMES;
         var page = names.indexOf(hash) !== -1 ? hash : "overview";
-        var adminLink = document.querySelector('[data-nav="admin"]');
-        if (adminLink) {
-            adminLink.hidden = !isAdmin;
-        }
         document.querySelectorAll("[data-page-section]").forEach(function (el) {
             el.hidden = el.getAttribute("data-page-section") !== page;
         });

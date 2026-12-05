@@ -4692,11 +4692,6 @@ body.app-loading {
     }
 }
 
-/* ADMİN – kenar çubuğu bağlantısı: hidden özniteliği display:flex'e yenilmesin */
-.app-sidebar-nav-link[hidden] {
-    display: none;
-}
-
 /* ==========================================================================
    ADMİN – Yönetim sayfası (admin.js ekler; yalnızca admin kullanıcıda görünür)
    Mevcut sınıflar yeniden kullanılır, renkler yalnızca CSS değişkenlerinden gelir

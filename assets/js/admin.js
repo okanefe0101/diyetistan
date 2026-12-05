@@ -183,6 +183,25 @@
         }).observe(section, { attributes: true, attributeFilter: ["hidden"] });
     }
 
+    // Kenar çubuğu linki HTML'de yoktur; yalnızca admin'de buradan eklenir (user hiç görmez).
+    function buildNavLink() {
+        var nav = document.querySelector(".app-sidebar-nav");
+        if (!nav || nav.querySelector('[data-nav="admin"]')) {
+            return;
+        }
+        var a = el("a", "app-sidebar-nav-link");
+        a.href = "#admin";
+        a.setAttribute("data-nav", "admin");
+        var icon = el("i", "app-sidebar-nav-link-icon ti ti-shield");
+        icon.setAttribute("aria-hidden", "true");
+        a.appendChild(icon);
+        a.appendChild(el("span", "app-sidebar-nav-link-label", "Yönetim"));
+        if (global.location.hash === "#admin") {
+            a.classList.add("app-sidebar-nav-link--active");
+        }
+        nav.appendChild(a);
+    }
+
     function cell(label, cls) {
         var td = el("td", cls || "");
         td.setAttribute("data-label", label);
@@ -357,6 +376,7 @@
     });
 
     buildSection();
+    buildNavLink();
 
     // app.js her yeniden çizimde çağırır; sayfa zaten etkinse bir şey yapmaz.
     global.DiyetistanAdmin = {
