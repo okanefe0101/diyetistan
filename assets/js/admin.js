@@ -31,6 +31,10 @@
     var segEl = null;
     var filterText = "";
     var filterStatus = "all"; // all | online | offline
+    var busy = false; // bir sunucu işlemi sürerken düğmeler devre dışı
+    var dlg = null; // admin onay / bilgi penceresi (<dialog>), ilk kullanımda kurulur
+    var FUNCTION_NAME = "admin-users";
+    var GENERIC_ERROR = "İşlem tamamlanamadı. Lütfen tekrar dene.";
 
     /* ---------- Yardımcılar ---------- */
     function el(tag, cls, text) {
@@ -187,6 +191,221 @@
             }
             return displayName(a).localeCompare(displayName(b), "tr");
         });
+    }
+
+    /* ---------- Sunucu işlemleri (Edge Function: admin-users) ---------- */
+    function setBusy(on) {
+        busy = on;
+        if (refreshBtn) {
+            refreshBtn.disabled = on || loading;
+        }
+        if (listEl) {
+            Array.prototype.forEach.call(listEl.querySelectorAll(".admin-action"), function (b) {
+                b.disabled = on;
+            });
+        }
+    }
+
+    // Edge Function'ı çağırır; her zaman { ok, data, message } ile çözülür, hata fırlatmaz.
+    function callFunction(body) {
+        return Promise.resolve(sb.client.functions.invoke(FUNCTION_NAME, { body: body })).then(
+            function (res) {
+                if (res && !res.error && res.data && res.data.ok === true) {
+                    return { ok: true, data: res.data };
+                }
+                var err = res && res.error;
+                if (err) {
+                    console.error("Yönetim işlemi başarısız:", err.name || "", err.message || "");
+                    if (err.context && typeof err.context.json === "function") {
+                        return err.context.json().then(
+                            function (j) {
+                                return { ok: false, message: j && j.error ? String(j.error) : GENERIC_ERROR };
+                            },
+                            function () {
+                                return { ok: false, message: GENERIC_ERROR };
+                            }
+                        );
+                    }
+                }
+                return { ok: false, message: GENERIC_ERROR };
+            },
+            function (e) {
+                console.error("Yönetim işlemi başarısız:", e && e.message);
+                return { ok: false, message: "Sunucuya ulaşılamadı. İnternet bağlantını kontrol et." };
+            }
+        );
+    }
+
+    function copyText(text, fallbackInput) {
+        if (global.navigator && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            return navigator.clipboard.writeText(text).then(
+                function () {
+                    return true;
+                },
+                function () {
+                    return legacyCopy(fallbackInput);
+                }
+            );
+        }
+        return Promise.resolve(legacyCopy(fallbackInput));
+    }
+
+    function legacyCopy(input) {
+        try {
+            input.focus();
+            input.select();
+            return document.execCommand("copy") === true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    /* ---------- Onay / bilgi penceresi ---------- */
+    function buildDialog() {
+        dlg = el("dialog", "admin-dialog");
+        var form = el("form", "admin-dialog-form");
+        form.method = "dialog";
+        form.setAttribute("novalidate", "");
+        form.appendChild(el("h2", "admin-dialog-title"));
+        form.appendChild(el("p", "admin-dialog-message"));
+
+        var secret = el("div", "admin-dialog-secret");
+        secret.hidden = true;
+        var input = el("input", "field-input admin-secret-input");
+        input.type = "text";
+        input.readOnly = true;
+        input.setAttribute("autocomplete", "off");
+        input.setAttribute("autocapitalize", "off");
+        input.setAttribute("spellcheck", "false");
+        input.setAttribute("aria-label", "Geçici şifre");
+        var copy = el("button", "button button--secondary admin-secret-copy");
+        copy.type = "button";
+        var copyIcon = el("i", "button-icon ti ti-copy");
+        copyIcon.setAttribute("aria-hidden", "true");
+        copy.appendChild(copyIcon);
+        copy.appendChild(el("span", "button-label", "Kopyala"));
+        copy.addEventListener("click", function () {
+            copyText(input.value, input).then(function (ok) {
+                toast(ok ? "Şifre kopyalandı." : "Kopyalanamadı. Şifreyi elle seçip kopyala.", ok ? "success" : "error");
+            });
+        });
+        secret.appendChild(input);
+        secret.appendChild(copy);
+        form.appendChild(secret);
+
+        var actions = el("div", "admin-dialog-actions");
+        var cancel = el("button", "button button--secondary admin-dialog-cancel");
+        cancel.type = "submit";
+        cancel.value = "cancel";
+        cancel.appendChild(el("span", "button-label", "Vazgeç"));
+        var ok = el("button", "button button--primary admin-dialog-ok");
+        ok.type = "submit";
+        ok.value = "confirm";
+        ok.appendChild(el("span", "button-label", "Tamam"));
+        actions.appendChild(cancel);
+        actions.appendChild(ok);
+        form.appendChild(actions);
+
+        dlg.appendChild(form);
+        document.body.appendChild(dlg);
+    }
+
+    // options: title, message, confirmLabel, cancelLabel (null: yalnızca tek düğme), secret (gösterilecek şifre)
+    // Kapanınca true (onaylandı) ya da false döner; şifre alanı kapanırken temizlenir.
+    function openDialog(options) {
+        return new Promise(function (resolve) {
+            if (!dlg) {
+                buildDialog();
+            }
+            var input = dlg.querySelector(".admin-secret-input");
+            var secretBox = dlg.querySelector(".admin-dialog-secret");
+            var cancel = dlg.querySelector(".admin-dialog-cancel");
+            var ok = dlg.querySelector(".admin-dialog-ok");
+            dlg.querySelector(".admin-dialog-title").textContent = options.title;
+            dlg.querySelector(".admin-dialog-message").textContent = options.message;
+            ok.querySelector(".button-label").textContent = options.confirmLabel || "Tamam";
+            cancel.querySelector(".button-label").textContent = options.cancelLabel || "Vazgeç";
+            cancel.hidden = options.cancelLabel === null;
+            if (options.secret) {
+                input.value = options.secret;
+                secretBox.hidden = false;
+            } else {
+                input.value = "";
+                secretBox.hidden = true;
+            }
+            dlg.returnValue = "";
+            var onClose = function () {
+                dlg.removeEventListener("close", onClose);
+                input.value = ""; // şifre bellekten/DOM'dan silinir
+                secretBox.hidden = true;
+                resolve(dlg.returnValue === "confirm");
+            };
+            dlg.addEventListener("close", onClose);
+            dlg.showModal();
+            if (options.secret) {
+                input.focus();
+                input.select();
+            }
+        });
+    }
+
+    /* ---------- Şifre sıfırlama ---------- */
+    function resetPassword(r) {
+        if (busy || !r.user_id) {
+            return;
+        }
+        var name = displayName(r);
+        var who = r.username && String(r.username) !== name ? name + " (" + r.username + ")" : name;
+        openDialog({
+            title: "Şifre sıfırlansın mı?",
+            message:
+                who +
+                " için yeni bir geçici şifre üretilecek ve mevcut şifresi geçersiz olacak. " +
+                "Geçici şifre yalnızca bir kez gösterilir.",
+            confirmLabel: "Şifreyi sıfırla",
+            cancelLabel: "Vazgeç",
+        }).then(function (confirmed) {
+            if (!confirmed) {
+                return;
+            }
+            setBusy(true);
+            callFunction({ action: "reset_password", user_id: r.user_id }).then(function (res) {
+                setBusy(false);
+                if (!res.ok) {
+                    toast(res.message, "error");
+                    return;
+                }
+                var pass = res.data.password;
+                res.data = null;
+                toast("Şifre sıfırlandı.", "success");
+                load();
+                openDialog({
+                    title: "Geçici şifre",
+                    message:
+                        who +
+                        " için yeni geçici şifre aşağıda. Bu pencere kapanınca şifre tekrar gösterilemez; " +
+                        "kullanıcıya ilet. Kullanıcı giriş yaptıktan sonra Hesabım penceresinden şifresini değiştirebilir.",
+                    confirmLabel: "Kapat",
+                    cancelLabel: null,
+                    secret: pass,
+                });
+                pass = null;
+            });
+        });
+    }
+
+    function buildResetButton(r) {
+        var b = el("button", "button button--secondary button--small admin-action");
+        b.type = "button";
+        var icon = el("i", "button-icon ti ti-key");
+        icon.setAttribute("aria-hidden", "true");
+        b.appendChild(icon);
+        b.appendChild(el("span", "button-label", "Şifre sıfırla"));
+        b.disabled = busy || !r.user_id;
+        b.addEventListener("click", function () {
+            resetPassword(r);
+        });
+        return b;
     }
 
     /* ---------- Çizim ---------- */
@@ -347,8 +566,8 @@
         var table = el("table", "data-table admin-table");
         var thead = el("thead");
         var hr = el("tr");
-        ["Kullanıcı", "Durum", "Son görülme", "Son açılış"].forEach(function (t) {
-            hr.appendChild(el("th", "", t));
+        ["Kullanıcı", "Durum", "Son görülme", "Son açılış", "İşlem"].forEach(function (t) {
+            hr.appendChild(el("th", t === "İşlem" ? "admin-th-actions" : "", t));
         });
         thead.appendChild(hr);
         table.appendChild(thead);
@@ -381,6 +600,10 @@
             var tdOpen = cell("Son açılış");
             tdOpen.textContent = formatDateTime(r.last_opened_at);
             tr.appendChild(tdOpen);
+
+            var tdActions = cell("İşlem", "admin-cell-actions");
+            tdActions.appendChild(buildResetButton(r));
+            tr.appendChild(tdActions);
 
             tbody.appendChild(tr);
         });
@@ -419,7 +642,7 @@
         }
         var done = function () {
             loading = false;
-            refreshBtn.disabled = false;
+            refreshBtn.disabled = busy;
         };
         try {
             Promise.resolve(sb.client.from("profile_status").select("*")).then(
