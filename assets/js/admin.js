@@ -5,7 +5,7 @@
    Veri: yalnızca profile_status görünümünden select (asıl güvenlik RLS'tedir).
    Kullanıcı işlemleri (ad-soyad, şifre, devre dışı bırak, sil) satıra tıklayınca açılan
    pencerede (masaüstü: ortada modal, mobil: alttan kayan panel) yer alır; tabloda işlem sütunu yoktur.
-   Pop-up bildirim: pencerede "Bildirim gönder" (tek kullanıcı), kart başlığında "Herkese bildirim".
+   Pop-up bildirim: kullanıcı listesinin altındaki "Bildirim Merkezi" kartı (hedef: @herkes ya da bir/daha fazla @kullanıcı).
    Kullanıcıdan gelen metinler textContent ile yazılır, innerHTML kullanılmaz.
 ========================================================================== */
 (function (global) {
@@ -38,8 +38,7 @@
     var dlg = null; // admin onay / bilgi penceresi (<dialog>), ilk kullanımda kurulur
     var userDlg = null; // kullanıcı ekleme penceresi (<dialog>), ilk kullanımda kurulur
     var addUserBtn = null;
-    var notifyAllBtn = null; // "Herkese bildirim" düğmesi
-    var notifyDlg = null; // bildirim gönderme penceresi (<dialog>), ilk kullanımda kurulur
+    var notifySendBtn = null; // Bildirim Merkezi'ndeki "Gönder" düğmesi
     var states = null; // user_id -> devre dışı mı (true/false); null: henüz alınamadı
     var statesLoading = false;
     var reloadQueued = false;
@@ -216,8 +215,8 @@
         if (addUserBtn) {
             addUserBtn.disabled = on || loading;
         }
-        if (notifyAllBtn) {
-            notifyAllBtn.disabled = on || loading;
+        if (notifySendBtn) {
+            notifySendBtn.disabled = on;
         }
         applySheetState();
     }
@@ -602,7 +601,7 @@
         });
     }
 
-    /* ---------- Pop-up bildirim gönderme ---------- */
+    /* ---------- Bildirim Merkezi ---------- */
     // Sunucu (send_notification) aynı sınırları uygular; burada yalnızca erken uyarı verilir.
     var NOTIFY_TITLE_MAX = 80;
     var NOTIFY_MESSAGE_MAX = 500;
@@ -639,17 +638,65 @@
         return null;
     }
 
-    function buildNotifyDialog() {
-        notifyDlg = el("dialog", "admin-dialog admin-notify-dialog");
-        var form = el("form", "admin-dialog-form");
-        form.method = "dialog";
-        form.setAttribute("novalidate", "");
-        form.appendChild(el("h2", "admin-dialog-title admin-notify-title"));
-        form.appendChild(el("p", "admin-dialog-message admin-notify-message"));
+    // Kullanıcı listesinin altındaki kart: hedef (@herkes ya da bir/daha fazla @kullanıcı), başlık, mesaj.
+    function buildNotifyCard() {
+        var card = el("section", "card admin-notify-card");
+        var head = el("header", "card-header");
+        head.appendChild(el("h2", "card-header-title", "Bildirim Merkezi"));
+        card.appendChild(head);
 
+        var body = el("div", "card-body admin-notify-body");
+        body.appendChild(
+            el(
+                "p",
+                "admin-notify-intro",
+                "Kullanıcılara pop-up bildirim gönder. Kullanıcılar uygulamayı açtığında ya da en geç yaklaşık 1 dakika içinde görür; gönderilen bildirim geri alınamaz."
+            )
+        );
+
+        var targets = []; // { all: true } ya da { user_id, name, username }; "@herkes" ile kullanıcılar birlikte seçilemez
+        var options = []; // listede şu an gösterilen seçenekler
+        var activeIndex = -1;
+        var open = false;
+
+        function hasAll() {
+            return targets.length === 1 && targets[0].all === true;
+        }
+
+        function isSelected(userId) {
+            return targets.some(function (t) {
+                return t.user_id === userId;
+            });
+        }
+
+        /* --- Kime --- */
+        var targetField = el("div", "field admin-notify-target");
+        targetField.appendChild(el("span", "field-label", "Kime"));
+        var box = el("div", "admin-notify-box");
+        var chipsEl = el("div", "admin-notify-chips");
+        var input = el("input", "admin-notify-input");
+        input.type = "text";
+        input.placeholder = "@ yaz: @herkes ya da @kullanıcı";
+        input.setAttribute("autocomplete", "off");
+        input.setAttribute("autocapitalize", "off");
+        input.setAttribute("spellcheck", "false");
+        input.setAttribute("role", "combobox");
+        input.setAttribute("aria-label", "Bildirim hedefi");
+        input.setAttribute("aria-autocomplete", "list");
+        input.setAttribute("aria-expanded", "false");
+        box.appendChild(chipsEl);
+        box.appendChild(input);
+        targetField.appendChild(box);
+        var suggest = el("ul", "admin-notify-suggest");
+        suggest.setAttribute("role", "listbox");
+        suggest.hidden = true;
+        targetField.appendChild(suggest);
+        body.appendChild(targetField);
+
+        /* --- Başlık ve mesaj --- */
         var titleField = el("label", "field");
         titleField.appendChild(el("span", "field-label", "Başlık"));
-        var titleInput = el("input", "field-input admin-notify-input-title");
+        var titleInput = el("input", "field-input admin-notify-title");
         titleInput.type = "text";
         titleInput.maxLength = NOTIFY_TITLE_MAX;
         titleInput.setAttribute("autocomplete", "off");
@@ -657,156 +704,335 @@
         titleField.appendChild(titleInput);
         var titleCount = el("span", "admin-notify-count");
         titleField.appendChild(titleCount);
-        form.appendChild(titleField);
+        body.appendChild(titleField);
 
         var msgField = el("label", "field");
         msgField.appendChild(el("span", "field-label", "Mesaj"));
-        var msgInput = el("textarea", "field-input admin-notify-input-message");
+        var msgInput = el("textarea", "field-input admin-notify-message");
         msgInput.rows = 5;
         msgInput.maxLength = NOTIFY_MESSAGE_MAX;
         msgInput.setAttribute("autocomplete", "off");
         msgField.appendChild(msgInput);
         var msgCount = el("span", "admin-notify-count");
         msgField.appendChild(msgCount);
-        form.appendChild(msgField);
+        body.appendChild(msgField);
+
+        var errEl = el("p", "admin-notify-error");
+        errEl.setAttribute("role", "alert");
+        errEl.hidden = true;
+        body.appendChild(errEl);
+
+        var actions = el("div", "admin-notify-actions");
+        notifySendBtn = el("button", "button button--primary");
+        notifySendBtn.type = "button";
+        var sendIcon = el("i", "button-icon ti ti-send");
+        sendIcon.setAttribute("aria-hidden", "true");
+        notifySendBtn.appendChild(sendIcon);
+        notifySendBtn.appendChild(el("span", "button-label", "Gönder"));
+        actions.appendChild(notifySendBtn);
+        body.appendChild(actions);
+
+        card.appendChild(body);
 
         function updateCounts() {
             titleCount.textContent = charCount(titleInput.value) + " / " + NOTIFY_TITLE_MAX;
             msgCount.textContent = charCount(msgInput.value) + " / " + NOTIFY_MESSAGE_MAX;
         }
-        var errEl = el("p", "admin-dialog-error");
-        // Yazmaya başlayınca önceki doğrulama hatası kaybolur.
-        function onType() {
-            updateCounts();
-            errEl.textContent = "";
-            errEl.hidden = true;
+
+        function showError(message) {
+            errEl.textContent = message;
+            errEl.hidden = !message;
         }
-        titleInput.addEventListener("input", onType);
-        msgInput.addEventListener("input", onType);
 
-        form.appendChild(errEl);
+        /* --- Hedef etiketleri --- */
+        function chipLabel(t) {
+            return t.all ? "@herkes" : "@" + (t.username || t.name);
+        }
 
-        var actions = el("div", "admin-dialog-actions");
-        var cancel = el("button", "button button--secondary admin-dialog-cancel");
-        cancel.type = "submit";
-        cancel.value = "cancel";
-        cancel.appendChild(el("span", "button-label", "Vazgeç"));
-        var ok = el("button", "button button--primary admin-dialog-ok");
-        ok.type = "submit";
-        ok.value = "confirm";
-        ok.appendChild(el("span", "button-label", "Gönder"));
-        actions.appendChild(cancel);
-        actions.appendChild(ok);
-        form.appendChild(actions);
+        function drawChips() {
+            chipsEl.textContent = "";
+            targets.forEach(function (t) {
+                var chip = el("span", "admin-notify-chip" + (t.all ? " admin-notify-chip--all" : ""));
+                if (!t.all && t.name) {
+                    chip.title = t.name;
+                }
+                chip.appendChild(el("span", "admin-notify-chip-label", chipLabel(t)));
+                var rm = el("button", "admin-notify-chip-remove");
+                rm.type = "button";
+                rm.setAttribute("aria-label", chipLabel(t) + " hedefini kaldır");
+                var x = el("i", "ti ti-x");
+                x.setAttribute("aria-hidden", "true");
+                rm.appendChild(x);
+                rm.addEventListener("click", function () {
+                    targets = targets.filter(function (other) {
+                        return other !== t;
+                    });
+                    drawChips();
+                    renderSuggest();
+                    input.focus();
+                });
+                chip.appendChild(rm);
+                chipsEl.appendChild(chip);
+            });
+        }
 
-        // Başlıkta Enter, "Vazgeç"i değil Gönder'i tetikler. Mesajda Enter satır sonu ekler.
+        /* --- Öneri listesi --- */
+        function buildOptions() {
+            var q = fold(String(input.value || "").replace(/^\s*@/, "").trim());
+            var list = [];
+            if (!hasAll() && (!q || "herkes".indexOf(q) !== -1)) {
+                list.push({ all: true });
+            }
+            if (rows) {
+                rows
+                    .filter(function (r) {
+                        return (
+                            r.user_id &&
+                            !isSelected(r.user_id) &&
+                            (!q || fold((r.full_name || "") + " " + (r.username || "")).indexOf(q) !== -1)
+                        );
+                    })
+                    .map(function (r) {
+                        return {
+                            user_id: r.user_id,
+                            name: displayName(r),
+                            username: String(r.username || ""),
+                            disabled: !!states && states[r.user_id] === true,
+                        };
+                    })
+                    .sort(function (a, b) {
+                        return a.name.localeCompare(b.name, "tr");
+                    })
+                    .forEach(function (o) {
+                        list.push(o);
+                    });
+            }
+            return list;
+        }
+
+        function setOpen(on) {
+            open = on;
+            suggest.hidden = !on;
+            input.setAttribute("aria-expanded", on ? "true" : "false");
+        }
+
+        function highlight(index) {
+            activeIndex = index;
+            var items = suggest.querySelectorAll(".admin-notify-option");
+            Array.prototype.forEach.call(items, function (li, i) {
+                var on = i === index;
+                li.classList.toggle("admin-notify-option--active", on);
+                li.setAttribute("aria-selected", on ? "true" : "false");
+                if (on && typeof li.scrollIntoView === "function") {
+                    li.scrollIntoView({ block: "nearest" });
+                }
+            });
+        }
+
+        function renderSuggest() {
+            options = buildOptions();
+            suggest.textContent = "";
+            if (rows === null) {
+                suggest.appendChild(el("li", "admin-notify-empty", "Kullanıcılar yükleniyor…"));
+            } else if (!options.length) {
+                suggest.appendChild(el("li", "admin-notify-empty", "Eşleşen kullanıcı yok"));
+            } else {
+                options.forEach(function (o, i) {
+                    var li = el("li", "admin-notify-option");
+                    li.setAttribute("role", "option");
+                    li.setAttribute("aria-selected", "false");
+                    if (o.all) {
+                        li.appendChild(el("span", "admin-notify-option-name", "@herkes"));
+                        li.appendChild(el("span", "admin-notify-option-meta", "Tüm kullanıcılar"));
+                    } else {
+                        li.appendChild(el("span", "admin-notify-option-name", o.name));
+                        if (o.username) {
+                            li.appendChild(el("span", "admin-notify-option-meta", "@" + o.username));
+                        }
+                        if (o.disabled) {
+                            li.appendChild(el("span", "admin-notify-option-meta", "(devre dışı)"));
+                        }
+                    }
+                    li.addEventListener("click", function () {
+                        choose(options[i]);
+                    });
+                    suggest.appendChild(li);
+                });
+            }
+            var q = String(input.value || "").replace(/^\s*@/, "").trim();
+            highlight(q && options.length ? 0 : -1);
+        }
+
+        // "@herkes" seçilince kullanıcı etiketleri silinir, bir kullanıcı seçilince "@herkes" kalkar:
+        // "herkes" zaten hepsini kapsar, birlikte olsa bazı kullanıcılar bildirimi iki kez alırdı.
+        function choose(o) {
+            if (!o) {
+                return;
+            }
+            if (o.all) {
+                targets = [{ all: true }];
+            } else {
+                targets = targets
+                    .filter(function (t) {
+                        return !t.all;
+                    })
+                    .concat([{ user_id: o.user_id, name: o.name, username: o.username }]);
+            }
+            input.value = "";
+            showError("");
+            drawChips();
+            setOpen(true);
+            renderSuggest();
+            input.focus();
+        }
+
+        input.addEventListener("focus", function () {
+            setOpen(true);
+            renderSuggest();
+        });
+        input.addEventListener("input", function () {
+            showError("");
+            setOpen(true);
+            renderSuggest();
+        });
+        input.addEventListener("keydown", function (e) {
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                e.preventDefault();
+                if (!open) {
+                    setOpen(true);
+                    renderSuggest();
+                }
+                if (options.length) {
+                    var step = e.key === "ArrowDown" ? 1 : -1;
+                    highlight((activeIndex + step + options.length) % options.length);
+                }
+            } else if (e.key === "Enter") {
+                e.preventDefault();
+                if (activeIndex >= 0 && options[activeIndex]) {
+                    choose(options[activeIndex]);
+                    return;
+                }
+                // Kullanıcı adı tam yazıldıysa seç; eşleşme yoksa hiçbir şey yapma.
+                var typed = fold(String(input.value || "").replace(/^\s*@/, "").trim());
+                if (typed) {
+                    var exact = options.filter(function (o) {
+                        return o.all ? typed === "herkes" : fold(o.username) === typed;
+                    });
+                    if (exact.length === 1) {
+                        choose(exact[0]);
+                    }
+                }
+            } else if (e.key === "Escape") {
+                if (open) {
+                    e.preventDefault();
+                    setOpen(false);
+                }
+            } else if (e.key === "Backspace" && !input.value && targets.length) {
+                targets.pop();
+                drawChips();
+                renderSuggest();
+            }
+        });
+        // Liste dışına odaklanınca liste kapanır (listeye dokunmak girişten odağı almaz).
+        targetField.addEventListener("focusout", function (e) {
+            if (!targetField.contains(e.relatedTarget)) {
+                setOpen(false);
+            }
+        });
+        suggest.addEventListener("mousedown", function (e) {
+            e.preventDefault();
+        });
+        box.addEventListener("click", function () {
+            input.focus();
+        });
+
+        titleInput.addEventListener("input", function () {
+            updateCounts();
+            showError("");
+        });
+        msgInput.addEventListener("input", function () {
+            updateCounts();
+            showError("");
+        });
+        // Başlıkta Enter göndermez (yanlışlıkla gönderimi önler); mesajda Enter satır sonu ekler.
         titleInput.addEventListener("keydown", function (e) {
             if (e.key === "Enter") {
                 e.preventDefault();
-                ok.click();
+                msgInput.focus();
             }
         });
 
-        // Başlık ya da mesaj boşsa / çok uzunsa pencere kapanmaz.
-        form.addEventListener("submit", function (e) {
-            var submitter = e.submitter;
-            if (!submitter || submitter.value !== "confirm") {
-                return;
-            }
-            var message = notifyFieldError(cleanNotifyTitle(titleInput.value), cleanNotifyMessage(msgInput.value));
-            if (message) {
-                e.preventDefault();
-                var err = notifyDlg.querySelector(".admin-dialog-error");
-                err.textContent = message;
-                err.hidden = false;
-            }
-        });
-
-        notifyDlg.appendChild(form);
-        document.body.appendChild(notifyDlg);
-        notifyDlg._updateCounts = updateCounts;
-    }
-
-    // Vazgeçilirse null; onaylanırsa { title, message } döner. draft, önceki (gönderilemeyen) metindir.
-    function openNotifyDialog(heading, info, draft) {
-        return new Promise(function (resolve) {
-            if (!notifyDlg) {
-                buildNotifyDialog();
-            }
-            var titleInput = notifyDlg.querySelector(".admin-notify-input-title");
-            var msgInput = notifyDlg.querySelector(".admin-notify-input-message");
-            var errBox = notifyDlg.querySelector(".admin-dialog-error");
-            notifyDlg.querySelector(".admin-notify-title").textContent = heading;
-            notifyDlg.querySelector(".admin-notify-message").textContent = info;
-            titleInput.value = draft ? draft.title : "";
-            msgInput.value = draft ? draft.message : "";
-            notifyDlg._updateCounts();
-            errBox.textContent = "";
-            errBox.hidden = true;
-            notifyDlg.returnValue = "";
-            var onClose = function () {
-                notifyDlg.removeEventListener("close", onClose);
-                var result =
-                    notifyDlg.returnValue === "confirm"
-                        ? { title: cleanNotifyTitle(titleInput.value), message: cleanNotifyMessage(msgInput.value) }
-                        : null;
-                resolve(result);
-            };
-            notifyDlg.addEventListener("close", onClose);
-            notifyDlg.showModal();
-            titleInput.focus();
-        });
-    }
-
-    // target: { user_id } (tek kullanıcı) ya da { all: true } (herkes). Gönderilemezse metin kaybolmasın diye
-    // pencere aynı metinle yeniden açılır; Vazgeç ile çıkılır.
-    function sendNotification(heading, info, target, draft) {
-        if (busy) {
-            return;
+        function resetForm() {
+            targets = [];
+            input.value = "";
+            titleInput.value = "";
+            msgInput.value = "";
+            drawChips();
+            setOpen(false);
+            updateCounts();
+            showError("");
         }
-        openNotifyDialog(heading, info, draft).then(function (v) {
-            if (!v) {
+
+        function submit() {
+            if (busy) {
                 return;
             }
-            setBusy(true);
-            var body = { action: "send_notification", title: v.title, message: v.message };
-            if (target.all) {
-                body.all = true;
-            } else {
-                body.user_id = target.user_id;
+            var title = cleanNotifyTitle(titleInput.value);
+            var message = cleanNotifyMessage(msgInput.value);
+            if (!targets.length) {
+                showError("En az bir hedef seç.");
+                input.focus();
+                return;
             }
-            callFunction(body).then(function (res) {
-                setBusy(false);
-                if (!res.ok) {
-                    toast(res.message, "error");
-                    sendNotification(heading, info, target, v);
-                    return;
+            var problem = notifyFieldError(title, message);
+            if (problem) {
+                showError(problem);
+                return;
+            }
+            showError("");
+            var toAll = hasAll();
+            var send = function () {
+                setBusy(true);
+                var payload = { action: "send_notification", title: title, message: message };
+                if (toAll) {
+                    payload.all = true;
+                } else {
+                    payload.user_ids = targets.map(function (t) {
+                        return t.user_id;
+                    });
                 }
-                toast("Gönderildi.", "success");
-                closeSheet();
-            });
-        });
-    }
-
-    function notifyUser(r) {
-        if (busy || !r.user_id) {
-            return;
+                callFunction(payload).then(function (res) {
+                    setBusy(false);
+                    if (!res.ok) {
+                        // Gönderilemezse form olduğu gibi kalır, yazılanlar kaybolmaz.
+                        toast(res.message, "error");
+                        return;
+                    }
+                    toast("Gönderildi.", "success");
+                    resetForm();
+                });
+            };
+            if (toAll) {
+                // Toplu gönderim geri alınamaz: onay penceresi.
+                openDialog({
+                    title: "Herkese gönder",
+                    message: "Bildirim tüm kullanıcılara gösterilecek ve geri alınamaz. Kendi hesabında görünmez.",
+                    confirmLabel: "Gönder",
+                    cancelLabel: "Vazgeç",
+                }).then(function (ok) {
+                    if (ok) {
+                        send();
+                    }
+                });
+            } else {
+                send();
+            }
         }
-        sendNotification(
-            "Bildirim gönder",
-            whoText(r) + " için pop-up bildirim. Kullanıcı uygulamayı açtığında ya da en geç yaklaşık 1 dakika içinde görür.",
-            { user_id: r.user_id },
-            null
-        );
-    }
+        notifySendBtn.addEventListener("click", submit);
 
-    function notifyAll() {
-        sendNotification(
-            "Herkese bildirim",
-            "Tüm kullanıcılara pop-up olarak gösterilir; gönderilen bildirim geri alınamaz. Kullanıcılar en geç yaklaşık 1 dakika içinde görür. Kendi hesabında görünmez.",
-            { all: true },
-            null
-        );
+        drawChips();
+        updateCounts();
+        return card;
     }
 
     /* ---------- Devre dışı bırakma ve silme ---------- */
@@ -1053,10 +1279,9 @@
         var list = el("div", "admin-sheet-actions");
         var rename = buildSheetItem("ti-pencil", "Ad-soyad değiştir", "", renameUser);
         var reset = buildSheetItem("ti-key", "Şifre değiştir", "", resetPassword);
-        var notify = buildSheetItem("ti-bell", "Bildirim gönder", "", notifyUser);
         var toggle = buildSheetItem("ti-ban", "Devre dışı bırak", "", toggleDisabled);
         var del = buildSheetItem("ti-trash", "Sil", "admin-sheet-item--danger", deleteUser);
-        [rename, reset, notify, toggle, del].forEach(function (it) {
+        [rename, reset, toggle, del].forEach(function (it) {
             list.appendChild(it.button);
         });
         box.appendChild(list);
@@ -1082,7 +1307,6 @@
             opened: opened,
             rename: rename,
             reset: reset,
-            notify: notify,
             toggle: toggle,
             del: del,
         };
@@ -1096,7 +1320,6 @@
         var r = sheetRow;
         sheetRefs.rename.button.disabled = busy || !r.user_id;
         sheetRefs.reset.button.disabled = busy || !r.user_id;
-        sheetRefs.notify.button.disabled = busy || !r.user_id;
         sheetRefs.toggle.button.disabled = busy || !r.user_id || states === null;
         sheetRefs.toggle.button.title = states === null ? "Hesap durumu alınamadı; sayfayı yenile." : "";
         sheetRefs.del.button.disabled = busy || !r.user_id || !r.username;
@@ -1382,17 +1605,7 @@
         addUserBtn.addEventListener("click", function () {
             addUser();
         });
-        notifyAllBtn = el("button", "button button--secondary");
-        notifyAllBtn.type = "button";
-        var notifyIcon = el("i", "button-icon ti ti-speakerphone");
-        notifyIcon.setAttribute("aria-hidden", "true");
-        notifyAllBtn.appendChild(notifyIcon);
-        notifyAllBtn.appendChild(el("span", "button-label", "Herkese bildirim"));
-        notifyAllBtn.addEventListener("click", function () {
-            notifyAll();
-        });
         tools.appendChild(summaryEl);
-        tools.appendChild(notifyAllBtn);
         tools.appendChild(addUserBtn);
         tools.appendChild(refreshBtn);
         cardHeader.appendChild(tools);
@@ -1466,6 +1679,7 @@
         body.appendChild(listEl);
         card.appendChild(body);
         section.appendChild(card);
+        section.appendChild(buildNotifyCard());
 
         main.appendChild(section);
 
@@ -1637,9 +1851,6 @@
             refreshBtn.disabled = busy;
             if (addUserBtn) {
                 addUserBtn.disabled = busy;
-            }
-            if (notifyAllBtn) {
-                notifyAllBtn.disabled = busy;
             }
             if (reloadQueued) {
                 reloadQueued = false;

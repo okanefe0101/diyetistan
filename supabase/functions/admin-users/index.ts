@@ -21,10 +21,12 @@
 //   Hesabı kalıcı siler (geri alınamaz). Yazılan kullanıcı adı sunucuda hesabın e-postasıyla doğrulanır.
 //   user_data ve profiles satırları, auth.users'a bağlı yabancı anahtarın ON DELETE CASCADE kuralıyla silinir.
 //   set_disabled ve delete_user kendi hesabına ve admin rolündeki hesaplara uygulanmaz.
-// - { action: "send_notification", title: "<başlık>", message: "<mesaj>", user_id: "<uuid>" | all: true }
-//   Pop-up bildirim kaydeder (notifications tablosu). Hedef açıkça belirtilmelidir: ya tek kullanıcı (user_id)
-//   ya da herkes (all: true); ikisi birden ya da hiçbiri geçersizdir. Başlık en fazla 80, mesaj en fazla 500
-//   karakter. Kullanıcılar bildirimi list_pending_notifications / dismiss_notification RPC'leriyle alır.
+// - { action: "send_notification", title: "<başlık>", message: "<mesaj>", user_ids: ["<uuid>", ...] | all: true }
+//   Pop-up bildirim kaydeder (notifications tablosu). Hedef açıkça belirtilmelidir: ya bir ya da daha fazla
+//   kullanıcı (user_ids; her hedefe ayrı satır yazılır, tekrarlar atılır, tek insert ile hepsi ya da hiçbiri)
+//   ya da herkes (all: true); ikisi birden ya da hiçbiri geçersizdir. Eski tek hedefli biçim (user_id) de
+//   user_ids: [user_id] ile aynı kabul edilir. Başlık en fazla 80, mesaj en fazla 500 karakter.
+//   Kullanıcılar bildirimi list_pending_notifications / dismiss_notification RPC'leriyle alır.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "*";
@@ -421,35 +423,63 @@ async function deleteUser(caller: Caller, body: Record<string, unknown>): Promis
     return json(200, { ok: true });
 }
 
+// Tek istekte en fazla bu kadar hedef kabul edilir (bozuk isteğin fonksiyonu yormasını engeller; arayüzde sınır yoktur).
+const NOTIFICATION_TARGETS_MAX = 500;
+const NOTIFICATION_LOOKUP_CHUNK = 100; // .in() sorgusunun URL'si uzamasın diye parça parça doğrulanır
+
 async function sendNotification(caller: Caller, body: Record<string, unknown>): Promise<Response> {
     const title = requireNotificationText(body.title, "Başlık", NOTIFICATION_TITLE_MAX, false);
     const message = requireNotificationText(body.message, "Mesaj", NOTIFICATION_MESSAGE_MAX, true);
 
-    // Hedef açık olmalı: tek kullanıcı (user_id) XOR herkes (all: true). Hedefsiz istek yanlışlıkla herkese gitmez.
-    const hasUser = body.user_id !== undefined && body.user_id !== null;
-    const toAll = body.all === true;
-    if (hasUser === toAll || (body.all !== undefined && typeof body.all !== "boolean")) {
+    // Hedef açık olmalı: bir ya da daha fazla kullanıcı (user_ids) XOR herkes (all: true).
+    // Hedefsiz istek yanlışlıkla herkese gitmez. Eski tek hedefli biçim (user_id) user_ids: [user_id] sayılır.
+    if (body.all !== undefined && typeof body.all !== "boolean") {
         throw new HttpError(400, "Geçersiz istek.");
     }
-    let targetId: string | null = null;
-    if (hasUser) {
-        targetId = requireUuid(body.user_id);
-        const { data, error } = await admin().auth.admin.getUserById(targetId);
-        if (error || !data?.user) {
+    const toAll = body.all === true;
+    const hasIds = body.user_ids !== undefined && body.user_ids !== null;
+    const hasSingle = body.user_id !== undefined && body.user_id !== null;
+    if (hasIds && hasSingle) {
+        throw new HttpError(400, "Geçersiz istek.");
+    }
+    const hasUsers = hasIds || hasSingle;
+    if (hasUsers === toAll) {
+        throw new HttpError(400, "Geçersiz istek.");
+    }
+
+    let targets: (string | null)[] = [null]; // null: herkese
+    if (hasUsers) {
+        const raw: unknown[] = hasIds ? (Array.isArray(body.user_ids) ? body.user_ids : []) : [body.user_id];
+        if (raw.length < 1 || raw.length > NOTIFICATION_TARGETS_MAX) {
+            throw new HttpError(400, "Geçersiz istek.");
+        }
+        const ids = Array.from(new Set(raw.map((v) => requireUuid(v).toLowerCase())));
+        // Hedeflerin hepsi var olmalı; biri bile yoksa hiçbiri gönderilmez.
+        const found = new Set<string>();
+        for (let i = 0; i < ids.length; i += NOTIFICATION_LOOKUP_CHUNK) {
+            const chunk = ids.slice(i, i + NOTIFICATION_LOOKUP_CHUNK);
+            const { data, error } = await admin().from("profiles").select("user_id").in("user_id", chunk);
             if (error) {
-                console.error("send_notification: kullanıcı alınamadı:", error.message);
+                console.error("send_notification: kullanıcılar doğrulanamadı:", error.message);
+                throw new HttpError(500, GENERIC_ERROR);
             }
+            for (const row of data ?? []) {
+                found.add(String((row as { user_id: string }).user_id).toLowerCase());
+            }
+        }
+        if (ids.some((id) => !found.has(id))) {
             throw new HttpError(404, "Kullanıcı bulunamadı.");
         }
+        targets = ids;
     }
-    const { error: insertError } = await admin()
-        .from("notifications")
-        .insert({ title, message, target_user_id: targetId, created_by: caller.id });
+
+    const rows = targets.map((t) => ({ title, message, target_user_id: t, created_by: caller.id }));
+    const { error: insertError } = await admin().from("notifications").insert(rows);
     if (insertError) {
         console.error("send_notification: kaydedilemedi:", insertError.message);
         throw new HttpError(500, GENERIC_ERROR);
     }
-    return json(200, { ok: true });
+    return json(200, { ok: true, count: rows.length });
 }
 
 const actions: Record<string, (caller: Caller, body: Record<string, unknown>) => Promise<Response>> = {
