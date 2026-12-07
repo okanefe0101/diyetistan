@@ -674,10 +674,17 @@
             titleCount.textContent = charCount(titleInput.value) + " / " + NOTIFY_TITLE_MAX;
             msgCount.textContent = charCount(msgInput.value) + " / " + NOTIFY_MESSAGE_MAX;
         }
-        titleInput.addEventListener("input", updateCounts);
-        msgInput.addEventListener("input", updateCounts);
+        var errEl = el("p", "admin-dialog-error");
+        // Yazmaya başlayınca önceki doğrulama hatası kaybolur.
+        function onType() {
+            updateCounts();
+            errEl.textContent = "";
+            errEl.hidden = true;
+        }
+        titleInput.addEventListener("input", onType);
+        msgInput.addEventListener("input", onType);
 
-        form.appendChild(el("p", "admin-dialog-error"));
+        form.appendChild(errEl);
 
         var actions = el("div", "admin-dialog-actions");
         var cancel = el("button", "button button--secondary admin-dialog-cancel");
