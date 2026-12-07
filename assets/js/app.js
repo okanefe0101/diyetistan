@@ -770,6 +770,13 @@
                 mode === "gain"
                     ? "Güncel kilon hedef kilonun üstünde ya da hedefte. Sonraki adımı hekiminle konuşabilirsin."
                     : "Güncel kilon hedef kilonun altında ya da hedefte. Sonraki adımı hekiminle konuşabilirsin.";
+        } else if (f.status === "underweight") {
+            value = kg(f.weight);
+            change = "Tahmin gösterilmez";
+            message =
+                "Kilon sağlıklı aralığın altında (BKİ " +
+                U.formatNumber(f.bmi, 1) +
+                "). Kilo verme tahmini gösterilmez; hekiminle ya da diyetisyeninle konuş.";
         } else if (f.status === "empty") {
             message =
                 "Tahmin için son " +
@@ -828,17 +835,23 @@
                 change = months + " ayda ≈ +" + kg(f.gain);
                 message = f.reachesTarget
                     ? "Bu gidişle hedef kiloya ulaşılır."
-                    : f.capped
-                      ? "Tahmin, haftada 0,5 kg güvenli sınırında tutuldu."
-                      : "Bu gidişle " + months + " ay sonraki tahmini kilon.";
+                    : f.plateau
+                      ? "Bu alımla kilon yaklaşık " + kg(f.projected) + " civarında dengelenir; harcaman kiloyla birlikte artar."
+                      : f.capped
+                        ? "Tahmin, haftada 0,5 kg güvenli sınırında tutuldu."
+                        : "Bu gidişle " + months + " ay sonraki tahmini kilon.";
             } else {
                 value = "≈ " + kg(f.projected);
                 change = months + " ayda ≈ −" + kg(f.loss);
                 message = f.reachesTarget
                     ? "Bu gidişle hedef kiloya ulaşılır."
-                    : f.capped
-                      ? "Tahmin, haftada 1 kg güvenli sınırında tutuldu."
-                      : "Bu gidişle " + months + " ay sonraki tahmini kilon.";
+                    : f.bmiLimited
+                      ? "Tahmin, sağlıklı BKİ alt sınırında (18,5) durduruldu; hedef kilon bu sınırın altında."
+                      : f.plateau
+                        ? "Bu alımla kilon yaklaşık " + kg(f.projected) + " civarında dengelenir; harcaman kiloyla birlikte düşer."
+                        : f.capped
+                          ? "Tahmin, haftada 1 kg güvenli sınırında tutuldu."
+                          : "Bu gidişle " + months + " ay sonraki tahmini kilon.";
                 if (f.lowIntake) {
                     message += " Ortalama alımın düşük; çok düşük kalorili beslenmeden önce hekiminle konuş.";
                 }
@@ -4202,7 +4215,7 @@
                     target: '[data-bind="forecastValue"]',
                     closest: ".card",
                     title: "Kilo tahmini",
-                    text: "Son kayıtlarına göre ilerideki kilonu tahmin eder. Günlük harcadığın kalori, aldığın kalori ve aradaki fark da burada yazar. Tahmin haftada 1 kg güvenli sınırında tutulur.",
+                    text: "Son kayıtlarına göre kilonun nasıl değişeceğini gösterir. Kilo verme ve almada ilerideki kilonu, kilo korumada ise korumak için günlük kalorini ve aylık değişimi yazar. Günlük harcadığın kalori, aldığın kalori ve aradaki fark da burada yer alır. Tahminler güvenli sınırlarda tutulur.",
                 },
                 {
                     icon: "ti-heartbeat",

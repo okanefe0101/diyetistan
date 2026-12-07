@@ -80,6 +80,8 @@
     var KCAL_PER_KG = 7700;
     // Kilo alma tahmininde ve önerisinde haftalık üst sınır (kg); koruma hedefinde kalori hedefi için kabul edilen sapma oranı.
     var MAX_GAIN_KG_PER_WEEK = 0.5;
+    // Kilo verme tahmini, BKİ bu değerin altına inecek kadar ilerlemez; kilosu zaten bunun altındaysa tahmin gösterilmez.
+    var MIN_BMI = 18.5;
     var CALORIE_TOLERANCE = 0.1;
     var DAYS_PER_MONTH = 30.4375;
     var NAME_MAX = 40;
@@ -1111,6 +1113,8 @@
     };
     // Kilo tahmini: hedef süre (ay) kadar ileriye bakar. Son 14 günde kalori girilen günlerin ortalamasına göre hesaplanır.
     // Dönüş: { status, ... }. status: "minor" | "reached" | "empty" | "surplus" | "deficit" | "stable" | "ok".
+    // Kilo ver / kilo al: gün gün simülasyonla projected, loss/gain, capped, plateau, reachesTarget (kilo vermede ayrıca bmiLimited) döner.
+    // status "underweight": kilo vermede BKİ 18,5'in altındaysa tahmin yapılmaz.
     // Kilo korumada projected/change hesaplanmaz; onun yerine monthlyChange (kg/ay), reliable ve minReliableDays döner.
     Calc.forecast = function (data, end) {
         var WINDOW_DAYS = 14,
@@ -1130,6 +1134,13 @@
         }
         if ((mode === "lose" && weight <= p.targetWeight) || (mode === "gain" && weight >= p.targetWeight)) {
             out.status = "reached";
+            return out;
+        }
+        var heightM = p.height / 100;
+        var bmi = weight / (heightM * heightM);
+        out.bmi = bmi;
+        if (mode === "lose" && isFinite(bmi) && bmi < MIN_BMI) {
+            out.status = "underweight";
             return out;
         }
         // Yalnızca bitmiş ve en az bir ana öğünü girilmiş günler sayılır; bugünün kısmi kaydı alımı olduğundan düşük gösterir.
@@ -1154,31 +1165,62 @@
         out.deficit = deficit;
         out.lowIntake = intake < (p.gender === "Erkek" ? 1500 : p.gender === "Kadın" ? 1200 : 1350);
         var change = (-deficit * FORECAST_DAYS) / KCAL_PER_KG;
+        // Gün gün ilerler: alım sabit kalır, günlük harcama her gün o günkü kiloya göre yeniden hesaplanır
+        // (kilo azaldıkça harcama düşer, artıkça yükselir). Haftalık güvenli sınır günlük adıma bölünerek uygulanır.
+        // Durma noktasına (hedef ya da kilo vermede BKİ alt sınırı) ulaşılırsa orada durur.
+        function simulate(direction, stopWeight) {
+            var w = weight,
+                capped = false,
+                reached = false,
+                lastStep = 0;
+            var cap = (direction < 0 ? MAX_KG_PER_WEEK : MAX_GAIN_KG_PER_WEEK) / 7;
+            for (var i = 0; i < FORECAST_DAYS; i++) {
+                var dw = (intake - Calc.energy(p, w).tdee) / KCAL_PER_KG;
+                if (dw * direction <= 0) {
+                    break;
+                }
+                if (Math.abs(dw) > cap) {
+                    dw = direction * cap;
+                    capped = true;
+                }
+                var next = w + dw;
+                if ((direction < 0 && next <= stopWeight) || (direction > 0 && next >= stopWeight)) {
+                    w = stopWeight;
+                    reached = true;
+                    lastStep = Math.abs(dw);
+                    break;
+                }
+                w = next;
+                lastStep = Math.abs(dw);
+            }
+            // Günlük değişim ~0,005 kg'ın (≈ 40 kcal) altına indiyse kilo bu alımla dengelenmiş sayılır.
+            return { weight: w, capped: capped, reached: reached, plateau: !reached && lastStep < 0.005 };
+        }
         if (mode === "lose") {
             if (deficit <= 0) {
                 out.status = "surplus";
                 return out;
             }
-            var loss = change * -1;
-            var maxLoss = MAX_KG_PER_WEEK * (FORECAST_DAYS / 7);
-            out.capped = loss > maxLoss;
-            loss = Math.min(loss, maxLoss);
-            out.reachesTarget = weight - loss <= p.targetWeight;
-            loss = Math.min(loss, weight - p.targetWeight);
-            out.loss = loss;
-            out.projected = weight - loss;
+            var floorWeight = MIN_BMI * heightM * heightM;
+            var stopLose = Math.max(p.targetWeight, floorWeight);
+            var sl = simulate(-1, stopLose);
+            out.capped = sl.capped;
+            out.plateau = sl.plateau;
+            out.bmiLimited = sl.reached && floorWeight > p.targetWeight;
+            out.reachesTarget = sl.reached && !out.bmiLimited;
+            out.loss = weight - sl.weight;
+            out.projected = sl.weight;
         } else if (mode === "gain") {
             if (deficit >= 0) {
                 out.status = "deficit";
                 return out;
             }
-            var maxGain = MAX_GAIN_KG_PER_WEEK * (FORECAST_DAYS / 7);
-            out.capped = change > maxGain;
-            var gain = Math.min(change, maxGain);
-            out.reachesTarget = weight + gain >= p.targetWeight;
-            gain = Math.min(gain, p.targetWeight - weight);
-            out.gain = gain;
-            out.projected = weight + gain;
+            var sg = simulate(1, p.targetWeight);
+            out.capped = sg.capped;
+            out.plateau = sg.plateau;
+            out.reachesTarget = sg.reached;
+            out.gain = sg.weight - weight;
+            out.projected = sg.weight;
         } else if (mode === "maintain") {
             // Kilo korumada kilo tahmini yapılmaz: bir yıl boyunca aynı açığın sürmesi gerçekçi değildir ve hedefle sınırlanamaz.
             // Bunun yerine korumak için günlük harcama ve mevcut alımla aylık kilo değişimi verilir.
