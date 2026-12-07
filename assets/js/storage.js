@@ -128,6 +128,11 @@
     Util.diffDays = function (a, b) {
         return Math.round((Util.parseDate(b).getTime() - Util.parseDate(a).getTime()) / 86400000);
     };
+    // Verilen günün içinde bulunduğu haftanın Pazartesi'sini döndürür (ISO hafta başlangıcı).
+    Util.startOfWeek = function (s) {
+        var dow = (Util.parseDate(s).getDay() + 6) % 7; // Pazartesi=0 ... Pazar=6
+        return Util.addDays(s, -dow);
+    };
     Util.dayIndex = function (s) {
         return Util.diffDays("2000-01-01", s);
     };

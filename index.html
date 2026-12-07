@@ -10,7 +10,7 @@
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.34.0/dist/tabler-icons.min.css" />
         <link rel="stylesheet" href="assets/css/reset.css" />
-        <link rel="stylesheet" href="assets/css/style.css?v=20" />
+        <link rel="stylesheet" href="assets/css/style.css?v=21" />
         <link rel="stylesheet" href="assets/css/auth.css" />
     </head>
     <body class="auth-locked">
@@ -753,6 +753,22 @@
                                 <div class="card-body">
                                     <dl class="stat-list" data-stats="rNutrition"></dl>
                                     <div class="chart" data-chart="rCalories"></div>
+                                </div>
+                            </section>
+                            <section class="card" data-report="calorieBalance">
+                                <header class="card-header">
+                                    <h2 class="card-header-title">Haftalık Kalori Dengesi</h2>
+                                    <span class="status-badge status-badge--neutral" title="Bu kart, yukarıda seçtiğin rapor aralığından bağımsızdır.">Sadece Son 2 Hafta</span>
+                                </header>
+                                <div class="card-body">
+                                    <dl class="stat-list" data-stats="rCalorieBalance"></dl>
+                                    <div class="data-table-wrap" data-html="calorieBalanceRows"></div>
+                                    <p class="card-note">
+                                        Pazartesi–Pazar haftalarına göre hesaplanır, bugün dahil (o ana kadar girilen kalori sayılır). Hiç kalori girilmemiş
+                                        günler 0 kcal alınmış kabul edilip hesaba katılır ve tabloda "kayıtsız gün" olarak ayrıca gösterilir — belki hiç
+                                        yenmedi, belki girmeyi unuttunuz, ayırt edilemez. Yalnızca en son 2 hafta gösterilir ve seçili rapor aralığından etkilenmez; yeni hafta
+                                        başlayınca en eski hafta tablodan düşer. Hedef kalori, Ayarlar sayfasındaki güncel günlük hedeftir.
+                                    </p>
                                 </div>
                             </section>
                             <section class="card" data-report="water">

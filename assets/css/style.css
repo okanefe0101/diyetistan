@@ -5485,3 +5485,26 @@ body.app-loading {
 .admin-cell-state .status-badge + .status-badge {
     margin-left: var(--space-6);
 }
+
+
+/* ==========================================================================
+   MOBİL – HAFTALIK KALORİ DENGESİ ROZETİ ("Sadece Son 2 Hafta")
+   Başlık ile rozet dar ekranda sığmazsa rozet alt satıra geçer.
+   Yalnızca Raporlar sayfasındaki bu kartın başlığı etkilenir.
+========================================================================== */
+@media (max-width: 880px) {
+    .app {
+        & .app-main {
+            & .reports-page {
+                & .card[data-report="calorieBalance"] .card-header {
+                    flex-wrap: wrap;
+                    row-gap: var(--space-8);
+
+                    & .card-header-title {
+                        min-width: 0;
+                    }
+                }
+            }
+        }
+    }
+}

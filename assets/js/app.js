@@ -2632,6 +2632,13 @@
         return null;
     }
 
+    // Haftalık kalori dengesinin aralığı: her zaman geçen haftanın Pazartesi'sinden bugüne (son 2 hafta).
+    // Seçili rapor aralığından (7 gün / 30 gün / özel) etkilenmez.
+    function getBalanceRange() {
+        var today = U.today();
+        return { start: U.startOfWeek(U.addDays(today, -7)), end: today };
+    }
+
     function ratio(count, total) {
         return total ? count + " / " + total + " gün" : "—";
     }
@@ -2644,7 +2651,15 @@
         $("[data-report-end]").value = ui.customEnd;
 
         var range = getReportRange();
-        var ids = { rWeight: "weight", rNutrition: "nutrition", rMacros: "macros", rWater: "water", rCoffee: "coffee", rScores: "scores" };
+        var ids = {
+            rWeight: "weight",
+            rNutrition: "nutrition",
+            rMacros: "macros",
+            rCalorieBalance: "calorieBalance",
+            rWater: "water",
+            rCoffee: "coffee",
+            rScores: "scores",
+        };
         if (!range) {
             setText("reportRangeText", "Başlangıç tarihi bitiş tarihinden sonra olamaz.");
             Object.keys(ids).forEach(function (k) {
@@ -2653,6 +2668,8 @@
             ["rWeight", "rCalories", "rMacros", "rWater", "rCoffee", "rMilk", "rScores"].forEach(function (c) {
                 chartEl(c).innerHTML = Ch.empty("Geçerli bir tarih aralığı seçin.");
             });
+            // Haftalık kalori dengesi seçili rapor aralığından bağımsızdır: geçersiz aralıkta da gösterilir.
+            reportCalorieBalance(data, getBalanceRange());
             return;
         }
         setText(
@@ -2666,9 +2683,129 @@
         reportWeight(data, range, col);
         reportNutrition(data, col);
         reportMacros(col);
+        reportCalorieBalance(data, getBalanceRange());
         reportWater(data, col);
         reportCoffee(col);
         reportScores(col);
+    }
+
+    // Fark metni: pozitif = açık (hedeften az alındı), negatif = fazla (hedeften çok alındı), 0 = tam hedefte.
+    function balanceText(v) {
+        return U.formatSigned(Math.round(v), 0, "kcal") + (v > 0 ? " açık" : v < 0 ? " fazla" : "");
+    }
+    function balanceTone(v) {
+        return v > 0 ? "positive" : v < 0 ? "warning" : "";
+    }
+
+    // Haftalık kalori dengesi: Pazartesi-Pazar haftalarına göre hedef kalori ile alınan kalori arasındaki fark.
+    // Rapor aralığından bağımsızdır; aralık getBalanceRange() ile (son 2 hafta) belirlenir.
+    // Günün bitmesi beklenmez: bugün dahil, o ana kadar girilmiş kalori neyse (1 kcal bile olsa) o kullanılır.
+    // Hiç kalori girilmemiş gün 0 kcal alınmış sayılıp hesaba katılır (belki hiç yenmedi, belki unutuldu — ayırt
+    // edilemez), ama "kayıtsız gün" olarak ayrıca işaretlenir. Hesap, verinin oluşturulma (hesabın açıldığı) tarihinden
+    // öncesini kapsamaz. Hedef, mevcut güncel günlük hedeftir (geçmiş tarihler için o günkü kiloya göre yeniden
+    // hesaplanmaz — Beslenme Raporu'ndaki kalori grafiğiyle aynı yaklaşım).
+    function reportCalorieBalance(data, range) {
+        var goal = C.dailyCalorieGoal(data).value;
+        if (goal === null) {
+            statList("rCalorieBalance", []);
+            setHtml("calorieBalanceRows", emptyState("Veri yok", "Önce Ayarlar sayfasından günlük kalori hedefini belirle."));
+            return;
+        }
+        // Hesabın açılış tarihinden önceki günler (henüz kullanılmayan dönem) "kayıtsız gün" sayılmaz, hiç değerlendirilmez.
+        // createdAt, verinin ilk oluşturulduğu andır (sıfırlama / yeniden oluşturma sonrası yeni olabilir); bundan önceki
+        // tarihe ait gerçek bir kayıt varsa (boş günler saklanmaz) o gün de kullanılmış sayılır, başlangıç ona çekilir.
+        var accountStart = typeof data.createdAt === "string" ? data.createdAt.slice(0, 10) : null;
+        Object.keys(data.days || {}).forEach(function (k) {
+            if (U.isDateString(k) && (accountStart === null || k < accountStart)) {
+                accountStart = k;
+            }
+        });
+        var start = accountStart && accountStart > range.start ? accountStart : range.start;
+        if (start > range.end) {
+            statList("rCalorieBalance", []);
+            setHtml("calorieBalanceRows", emptyState("Veri yok", "Hesabın oluşturulma tarihi bugünden sonra görünüyor."));
+            return;
+        }
+
+        // Aralıktaki her günü (bugün dahil, kaydı olsun olmasın) Pazartesi-Pazar haftasına göre grupla.
+        var weeks = {};
+        var order = [];
+        for (var d = start; d <= range.end; d = U.addDays(d, 1)) {
+            var day = data.days[d];
+            var totals = day ? C.dayTotals(day) : { calories: null };
+            var noEntry = totals.calories === null;
+            var consumed = noEntry ? 0 : totals.calories;
+            var ws = U.startOfWeek(d);
+            if (!weeks[ws]) {
+                weeks[ws] = { diffSum: 0, days: 0, noEntryDays: 0 };
+                order.push(ws);
+            }
+            weeks[ws].diffSum += goal - consumed;
+            weeks[ws].days += 1;
+            if (noEntry) {
+                weeks[ws].noEntryDays += 1;
+            }
+        }
+        order.sort();
+        // Yalnızca en son 2 hafta gösterilir: 3. hafta geldiğinde en eski hafta tablodan (ve özetten) düşer.
+        order = order.slice(-2);
+
+        var totalDiff = 0,
+            totalDays = 0,
+            totalNoEntry = 0;
+        order.forEach(function (ws) {
+            totalDiff += weeks[ws].diffSum;
+            totalDays += weeks[ws].days;
+            totalNoEntry += weeks[ws].noEntryDays;
+        });
+
+        var stats = [
+            { label: "Toplam fark", value: balanceText(totalDiff), tone: balanceTone(totalDiff) },
+            { label: "Günlük ortalama fark", value: balanceText(totalDiff / totalDays), tone: balanceTone(totalDiff / totalDays) },
+            { label: "Değerlendirilen gün sayısı", value: String(totalDays) },
+        ];
+        if (totalNoEntry > 0) {
+            stats.push({ label: "Kayıtsız gün sayısı", value: totalNoEntry + " (0 kcal kabul edildi)", tone: "warning" });
+        }
+        statList("rCalorieBalance", stats);
+
+        var rows = order
+            .map(function (ws) {
+                var w = weeks[ws];
+                var avg = w.diffSum / w.days;
+                return (
+                    "<tr><td>" +
+                    U.formatDate(ws, "short") +
+                    " – " +
+                    U.formatDate(U.addDays(ws, 6), "short") +
+                    '</td><td class="data-table-cell data-table-cell--numeric">' +
+                    w.days +
+                    " / 7</td>" +
+                    '<td class="data-table-cell data-table-cell--numeric' +
+                    (w.noEntryDays > 0 ? " data-table-cell--warning" : "") +
+                    '">' +
+                    (w.noEntryDays > 0 ? String(w.noEntryDays) : "—") +
+                    "</td>" +
+                    '<td class="data-table-cell data-table-cell--numeric' +
+                    (w.diffSum === 0 ? "" : w.diffSum > 0 ? " data-table-cell--positive" : " data-table-cell--warning") +
+                    '">' +
+                    balanceText(w.diffSum) +
+                    "</td>" +
+                    '<td class="data-table-cell data-table-cell--numeric' +
+                    (avg === 0 ? "" : avg > 0 ? " data-table-cell--positive" : " data-table-cell--warning") +
+                    '">' +
+                    balanceText(avg) +
+                    "</td></tr>"
+                );
+            })
+            .reverse()
+            .join("");
+        setHtml(
+            "calorieBalanceRows",
+            '<table class="data-table"><thead><tr><th>Hafta</th><th class="data-table-cell data-table-cell--numeric">Gün</th><th class="data-table-cell data-table-cell--numeric">Kayıtsız gün</th><th class="data-table-cell data-table-cell--numeric">Toplam fark</th><th class="data-table-cell data-table-cell--numeric">Günlük ortalama</th></tr></thead><tbody>' +
+                rows +
+                "</tbody></table>",
+        );
     }
 
     function reportWeight(data, range, col) {
