@@ -97,6 +97,39 @@
 }
 
 /* ==========================================================================
+   MOR TEMA (Ayarlar > Görünüm). Pembe temayla aynı mantık: yalnızca ana renk ve başarı rengi mora döner.
+========================================================================== */
+:root[data-theme="purple"] {
+    --color-primary: #8b5cf6;
+    --color-primary-hover: #7c3aed;
+    --color-primary-active: #6d28d9;
+    --color-primary-soft: #f1ebfe;
+    --color-primary-subtle: #f7f3ff;
+
+    --color-success: #8b5cf6;
+    --color-success-background: #f1ebfe;
+
+    --focus-ring: 0 0 0 3px rgba(139, 92, 246, 0.22);
+}
+
+/* ==========================================================================
+   MAVİ TEMA (Ayarlar > Görünüm). Pembe temayla aynı mantık: yalnızca ana renk ve başarı rengi maviye döner.
+   Bilgi rengi (--color-information) değişmez.
+========================================================================== */
+:root[data-theme="blue"] {
+    --color-primary: #2f80ed;
+    --color-primary-hover: #1f6fd9;
+    --color-primary-active: #195bb5;
+    --color-primary-soft: #e8f1fd;
+    --color-primary-subtle: #f2f7fe;
+
+    --color-success: #2f80ed;
+    --color-success-background: #e8f1fd;
+
+    --focus-ring: 0 0 0 3px rgba(47, 128, 237, 0.22);
+}
+
+/* ==========================================================================
    KOYU TEMA (Ayarlar > Görünüm). Yalnızca mevcut değişkenlerin değerlerini değiştirir.
 ========================================================================== */
 :root[data-theme="dark"] {

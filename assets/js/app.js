@@ -389,16 +389,20 @@
     }
 
     var LOGO_DEFAULT = "assets/logo/logo-green.svg";
-    var LOGO_PINK = "assets/logo/logo-pink.svg";
+    var THEME_LOGOS = {
+        pink: "assets/logo/logo-pink.svg",
+        purple: "assets/logo/logo-purple.svg",
+        blue: "assets/logo/logo-blue.svg",
+    };
 
     function applyTheme() {
         var theme = S.get().settings.theme;
-        if (theme !== "dark" && theme !== "pink") {
+        if (theme !== "dark" && !THEME_LOGOS[theme]) {
             theme = "light";
         }
         document.documentElement.setAttribute("data-theme", theme);
-        // Pembe temada uygulama içindeki logolar ve sekme simgesi pembe olur (giriş ekranı değişmez).
-        var logo = theme === "pink" ? LOGO_PINK : LOGO_DEFAULT;
+        // Pembe, mor ve mavi temada uygulama içindeki logolar ve sekme simgesi tema renginde olur (giriş ekranı değişmez).
+        var logo = THEME_LOGOS[theme] || LOGO_DEFAULT;
         $$(".app-topbar-logo, .app-sidebar-brand-logo").forEach(function (img) {
             if (img.getAttribute("src") !== logo) {
                 img.setAttribute("src", logo);
@@ -4337,7 +4341,7 @@
                     target: '[name="theme"]',
                     closest: ".card",
                     title: "Görünüm",
-                    text: "Açık, koyu veya pembe tema seç. Seçim, 'Ayarları Kaydet' düğmesine basınca uygulanır.",
+                    text: "Açık, koyu, pembe, mor veya mavi tema seç. Seçim, 'Ayarları Kaydet' düğmesine basınca uygulanır.",
                 },
                 {
                     icon: "ti-home",
