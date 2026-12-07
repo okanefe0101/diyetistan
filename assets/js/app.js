@@ -4210,6 +4210,13 @@
                     text: "Mevcut kilon, hedef kilon, hedefe ulaşma oranın ve günlük kalorin dört kartta toplanır.",
                 },
                 {
+                    icon: "ti-chart-pie",
+                    target: "[data-macro-more-toggle]",
+                    closest: ".summary-card",
+                    title: "Makro detayı",
+                    text: "Günlük Kalori kartındaki P · K · Y · Ş kısaltması protein, karbonhidrat, yağ ve şeker toplamlarını gösterir. 'Makro detayı' düğmesine basınca gram cinsinden ayrıntıyı görürsün. Veritabanında olmayıp kaloriyi kendi yazdığın yemekler bu hesaba katılmaz.",
+                },
+                {
                     icon: "ti-chart-line",
                     target: '[data-segmented="overview"]',
                     closest: ".card",
@@ -4272,7 +4279,14 @@
                     icon: "ti-plus",
                     target: '[data-page-section="daily"] .meal-card-foods',
                     title: "Yemek ekleme",
-                    text: "'Yemek ekle'ye bas ve yemek adını yazmaya başla; veritabanından öneriler çıkar. Önerilen yemeği seçip miktarı girince kalori otomatik hesaplanır. Veritabanında olmayan bir şey yediysen kaloriyi kendin de yazabilirsin.",
+                    text: "'Yemek ekle'ye bas ve yemek adını yazmaya başla; veritabanından öneriler çıkar. Önerilen yemeği seçip miktarı girince kalori, hem de veritabanında varsa protein, karbonhidrat, yağ ve şeker değerleri otomatik hesaplanır. Veritabanında olmayan bir şey yediysen kaloriyi kendin de yazabilirsin.",
+                },
+                {
+                    icon: "ti-chart-pie",
+                    target: '[data-page-section="daily"] .meal-card-macros',
+                    closest: ".meal-card",
+                    title: "Makro özeti",
+                    text: "Yemeklerini ekledikçe öğünün altında o öğünün protein, karbonhidrat, yağ ve şeker toplamları görünür. Veritabanı dışı, kalorisini kendi yazdığın yemekler bu toplama katılmaz; kaç yemeğin hesaba katılmadığı altta not olarak yazılır.",
                 },
                 {
                     icon: "ti-template",
@@ -4345,11 +4359,25 @@
                     text: "Seçtiğin aralıktaki kilo değişimini gösterir.",
                 },
                 {
+                    icon: "ti-chart-pie",
+                    target: '[data-chart="rMacros"]',
+                    closest: ".card",
+                    title: "Makro Raporu",
+                    text: "Seçtiğin aralıktaki protein, karbonhidrat, yağ ve şeker tüketimini gösterir. Makrosu hesaba katılamayan (veritabanı dışı) yemek sayısı da ayrıca yazılır.",
+                },
+                {
                     icon: "ti-flame",
                     target: '[data-chart="rCalories"]',
                     closest: ".card",
                     title: "Beslenme raporu",
                     text: "Günlük kalorilerini ve kalori hedefini tutturduğun günleri gösterir.",
+                },
+                {
+                    icon: "ti-calendar-week",
+                    target: '[data-html="calorieBalanceRows"]',
+                    closest: ".card",
+                    title: "Haftalık Kalori Dengesi",
+                    text: "Pazartesi-Pazar haftalarına göre son 2 haftanın kalori dengesini gösterir; üstteki tarih aralığı seçiminden etkilenmez. Hiç kalori girilmemiş günler 0 kcal sayılır ve tabloda 'kayıtsız gün' olarak ayrıca işaretlenir. Hedef kalori, Ayarlar'daki güncel günlük hedefindir.",
                 },
                 {
                     icon: "ti-droplet",

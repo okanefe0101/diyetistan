@@ -1716,12 +1716,58 @@
         return td;
     }
 
+    // Uygulamanın geri kalanındaki gri/pulse iskelet görünümüyle tutarlı olsun diye
+    // aynı "skeleton-pulse" animasyonunu (style.css) kullanan sahte bir çubuk döndürür.
+    function skeletonBar(width) {
+        var bar = el("span", "admin-skeleton-bar");
+        bar.style.width = width;
+        bar.setAttribute("aria-hidden", "true");
+        return bar;
+    }
+
+    function drawSkeleton() {
+        summaryEl.textContent = "";
+        summaryEl.appendChild(skeletonBar("140px"));
+
+        var wrap = el("div", "data-table-wrap admin-table-wrap");
+        wrap.setAttribute("aria-busy", "true");
+        wrap.setAttribute("aria-label", "Kullanıcı listesi yükleniyor");
+        var table = el("table", "data-table admin-table");
+        var thead = el("thead");
+        var hr = el("tr");
+        ["Kullanıcı", "Durum", "Son görülme", "Son açılış"].forEach(function (t) {
+            hr.appendChild(el("th", "", t));
+        });
+        thead.appendChild(hr);
+        table.appendChild(thead);
+
+        var tbody = el("tbody");
+        for (var i = 0; i < 5; i++) {
+            var tr = el("tr", "admin-row admin-row--skeleton");
+            var tdName = cell("Kullanıcı", "admin-cell-name");
+            tdName.appendChild(skeletonBar("70%"));
+            tr.appendChild(tdName);
+            var tdState = cell("Durum", "admin-cell-state");
+            tdState.appendChild(skeletonBar("60px"));
+            tr.appendChild(tdState);
+            var tdSeen = cell("Son görülme");
+            tdSeen.appendChild(skeletonBar("90px"));
+            tr.appendChild(tdSeen);
+            var tdOpen = cell("Son açılış");
+            tdOpen.appendChild(skeletonBar("90px"));
+            tr.appendChild(tdOpen);
+            tbody.appendChild(tr);
+        }
+        table.appendChild(tbody);
+        wrap.appendChild(table);
+        listEl.appendChild(wrap);
+    }
+
     function draw() {
         syncSheet();
         listEl.textContent = "";
         if (rows === null) {
-            summaryEl.textContent = "";
-            listEl.appendChild(emptyState("Yükleniyor…", "Kullanıcı listesi alınıyor."));
+            drawSkeleton();
             return;
         }
         var sorted = sortRows(rows);

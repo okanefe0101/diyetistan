@@ -1703,6 +1703,16 @@ body.app-loading {
         animation: skeleton-pulse 1.3s ease-in-out infinite;
     }
 
+    /* Rapor özet listeleri (dl.stat-list, innerHTML ile data-stats'a yazılır): yüklenene kadar boş ve
+       yüksekliksiz kaldığı için veri gelince kartta sıçrama oluyordu; artık diğerleri gibi pulse bloğu. */
+    & [data-stats] {
+        display: block;
+        min-height: 120px;
+        border-radius: var(--radius-medium);
+        background: var(--color-border);
+        animation: skeleton-pulse 1.3s ease-in-out infinite;
+    }
+
     & .donut {
         background: var(--color-border) !important;
         animation: skeleton-pulse 1.3s ease-in-out infinite;
@@ -4833,6 +4843,22 @@ body.app-loading {
 /* Satır tıklanabilir: tıklayınca işlemler penceresi açılır (klavye için ad hücresindeki düğme) */
 .admin-row {
     cursor: pointer;
+}
+
+/* İlk yüklemede gösterilen sahte satırlar: tıklanamaz, uygulamanın geri kalanındaki
+   skeleton görünümüyle (style.css, YÜKLEME DURUMU bölümü) aynı animasyon ve rengi kullanır. */
+.admin-row--skeleton {
+    cursor: default;
+    pointer-events: none;
+}
+
+.admin-skeleton-bar {
+    display: inline-block;
+    height: 14px;
+    max-width: 100%;
+    border-radius: var(--radius-small);
+    background: var(--color-border);
+    animation: skeleton-pulse 1.3s ease-in-out infinite;
 }
 
 .admin-row-open {
