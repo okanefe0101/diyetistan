@@ -80,8 +80,8 @@
 }
 
 /* ==========================================================================
-   PEMBE TEMA (Ayarlar > Görünüm). Açık temanın aynısıdır; yalnızca ana renk (yeşil) tonları pembeye döner.
-   Başarı, uyarı, hata ve bilgi renkleri değişmez.
+   PEMBE TEMA (Ayarlar > Görünüm). Açık temanın aynısıdır; yalnızca yeşil tonlar (ana renk ve başarı rengi) pembeye döner.
+   Uyarı, hata ve bilgi renkleri değişmez.
 ========================================================================== */
 :root[data-theme="pink"] {
     --color-primary: #e0568a;
@@ -89,6 +89,9 @@
     --color-primary-active: #b0356a;
     --color-primary-soft: #fdeaf1;
     --color-primary-subtle: #fef3f7;
+
+    --color-success: #e0568a;
+    --color-success-background: #fdeaf1;
 
     --focus-ring: 0 0 0 3px rgba(224, 86, 138, 0.22);
 }
