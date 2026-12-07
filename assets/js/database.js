@@ -7298,6 +7298,30 @@
             sugar: 2,
             category: "Et, tavuk ve ana yemekler",
         },
+        {
+            id: "f624",
+            name: "Mitite köfte",
+            unit: "g",
+            amount: 100,
+            calories: 250,
+            protein: 16,
+            carbs: 1.5,
+            fat: 20,
+            sugar: 0.5,
+            category: "Et, tavuk ve ana yemekler",
+        },
+        {
+            id: "f625",
+            name: "Hibuskus (içecek)",
+            unit: "g",
+            amount: 100,
+            calories: 25,
+            protein: 0,
+            carbs: 6,
+            fat: 0,
+            sugar: 5.5,
+            category: "Süt ürünleri ve içecekler",
+        },
     ];
 
     foods.forEach(Object.freeze);

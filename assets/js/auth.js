@@ -13,7 +13,7 @@
     // presence.js her kullanıcıda, app.js'ten SONRA yüklenir (DiyetistanStore'a ihtiyaç duyar).
     // notifications.js (yönetici bildirimleri) her kullanıcıda, presence.js'ten ÖNCE yüklenir (presence onu çağırır).
     function buildScripts(isAdmin) {
-        var list = ["assets/js/storage.js?v=11", "assets/js/database.js?v=5", "assets/js/charts.js?v=3"];
+        var list = ["assets/js/storage.js?v=11", "assets/js/database.js?v=7", "assets/js/charts.js?v=3"];
         if (isAdmin) {
             list.push("assets/js/admin.js?v=17");
         }
