@@ -789,7 +789,29 @@
             } else {
                 deficit = f.deficit > 0 ? kcal(f.deficit) : "Yok";
             }
-            if (f.status === "surplus") {
+            if (mode === "maintain") {
+                // Kilo korumada sayı olarak 12 ay sonraki kilo değil, korumak için günlük kalori gösterilir.
+                value = "≈ " + kcal(f.tdee);
+                change = "Kilonu korumak için günlük";
+                if (!f.reliable) {
+                    message =
+                        "Aylık değişimi tahmin etmek için en az " +
+                        f.minReliableDays +
+                        " günlük kayıt gerekiyor. Şu an " +
+                        f.loggedDays +
+                        " gün var.";
+                } else if (Math.abs(f.monthlyChange) < 0.25) {
+                    message = "Bu alımla kilon yaklaşık aynı kalır.";
+                } else {
+                    message =
+                        "Bu alımla ayda yaklaşık " +
+                        kg(Math.abs(f.monthlyChange)) +
+                        (f.monthlyChange < 0 ? " verirsin." : " alırsın.");
+                }
+                if (f.lowIntake) {
+                    message += " Ortalama alımın düşük; çok düşük kalorili beslenmeden önce hekiminle konuş.";
+                }
+            } else if (f.status === "surplus") {
                 value = kg(f.weight);
                 change = "Kilo değişmez / artar";
                 message = "Son " + f.windowDays + " günde ortalama alım, günlük harcamanın altına inmiyor; bu gidişle kilo verilmez.";
@@ -809,10 +831,6 @@
                     : f.capped
                       ? "Tahmin, haftada 0,5 kg güvenli sınırında tutuldu."
                       : "Bu gidişle " + months + " ay sonraki tahmini kilon.";
-            } else if (mode === "maintain") {
-                value = "≈ " + kg(f.projected);
-                change = months + " ayda ≈ " + U.formatSigned(f.change, 1, "kg");
-                message = "Bu gidişle " + months + " ay sonraki tahmini kilon.";
             } else {
                 value = "≈ " + kg(f.projected);
                 change = months + " ayda ≈ −" + kg(f.loss);
@@ -826,7 +844,7 @@
                 }
             }
         }
-        setText("forecastTitle", months + " Aylık Kilo Tahmini");
+        setText("forecastTitle", mode === "maintain" ? "Kilo Koruma Özeti" : months + " Aylık Kilo Tahmini");
         setText("forecastDeficitLabel", deficitLabel);
         setText("forecastValue", value);
         setText("forecastChange", change);
@@ -3158,8 +3176,8 @@
             startWeight: n("startWeight", SPEC.profile.startWeight),
             targetWeight: null,
         };
-        // Kilo korumada hedef kilo sorulmaz; başlangıç kilosu referans alınır.
-        profile.targetWeight = mode === "maintain" ? profile.startWeight : n("targetWeight", SPEC.profile.targetWeight);
+        // Hedef kilo her hedef türünde sorulur; kilo korumada "korunacak kilo" anlamına gelir.
+        profile.targetWeight = n("targetWeight", SPEC.profile.targetWeight);
         var goals = {
             mode: mode,
             calorieSource: source,
@@ -3235,7 +3253,12 @@
     function updateGoalUi() {
         var el = $('[data-form="settings"]').elements;
         var mode = el.goalMode.value;
-        el.targetWeight.closest(".field").hidden = mode === "maintain";
+        var targetField = el.targetWeight.closest(".field");
+        targetField.hidden = false;
+        var targetLabel = targetField.querySelector(".field-label");
+        if (targetLabel) {
+            targetLabel.textContent = mode === "maintain" ? "Korunacak kilo (kg)" : "Hedef kilo (kg)";
+        }
         el.calories.closest(".field").hidden = el.calorieSource.value !== "manual";
         el.waterLiters.closest(".field").hidden = el.waterSource.value !== "manual";
         var start = Number(el.startWeight.value);
@@ -3253,7 +3276,7 @@
                 gender: el.gender.value,
                 activity: el.activity.value,
                 height: Number(el.height.value),
-                targetWeight: mode === "maintain" ? start : Number(el.targetWeight.value),
+                targetWeight: Number(el.targetWeight.value),
             },
             { mode: mode, months: Number(el.months.value) },
             cur ? cur.weight : start,

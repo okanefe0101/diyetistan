@@ -1111,9 +1111,11 @@
     };
     // Kilo tahmini: hedef süre (ay) kadar ileriye bakar. Son 14 günde kalori girilen günlerin ortalamasına göre hesaplanır.
     // Dönüş: { status, ... }. status: "minor" | "reached" | "empty" | "surplus" | "deficit" | "stable" | "ok".
+    // Kilo korumada projected/change hesaplanmaz; onun yerine monthlyChange (kg/ay), reliable ve minReliableDays döner.
     Calc.forecast = function (data, end) {
         var WINDOW_DAYS = 14,
             MIN_LOGGED_DAYS = 3,
+            MIN_RELIABLE_DAYS = 7,
             MAX_KG_PER_WEEK = 1;
         var p = data.profile,
             g = data.goals,
@@ -1177,6 +1179,13 @@
             gain = Math.min(gain, p.targetWeight - weight);
             out.gain = gain;
             out.projected = weight + gain;
+        } else if (mode === "maintain") {
+            // Kilo korumada kilo tahmini yapılmaz: bir yıl boyunca aynı açığın sürmesi gerçekçi değildir ve hedefle sınırlanamaz.
+            // Bunun yerine korumak için günlük harcama ve mevcut alımla aylık kilo değişimi verilir.
+            // Aylık değişim yalnızca en az MIN_RELIABLE_DAYS günlük kayıtla güvenilir sayılır.
+            out.monthlyChange = (-deficit * DAYS_PER_MONTH) / KCAL_PER_KG;
+            out.minReliableDays = MIN_RELIABLE_DAYS;
+            out.reliable = cals.length >= MIN_RELIABLE_DAYS;
         } else {
             out.change = change;
             out.projected = weight + change;
@@ -1496,8 +1505,8 @@
         if (CALORIE_SOURCES.indexOf(g.calorieSource) < 0) {
             return fail("Kalori hedefi seçimi geçersiz.");
         }
-        if (g.mode === "maintain") {
-            p.targetWeight = p.startWeight;
+        if (g.mode === "maintain" && !(typeof p.targetWeight === "number" && isFinite(p.targetWeight) && p.targetWeight > 0)) {
+            return fail("Kilo korumada korunacak kilo girilmelidir.");
         }
         if (g.mode === "lose" && p.targetWeight >= p.startWeight) {
             return fail("Zayıflama hedefinde hedef kilo, başlangıç kilosundan düşük olmalı.");
