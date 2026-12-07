@@ -80,6 +80,20 @@
 }
 
 /* ==========================================================================
+   PEMBE TEMA (Ayarlar > Görünüm). Açık temanın aynısıdır; yalnızca ana renk (yeşil) tonları pembeye döner.
+   Başarı, uyarı, hata ve bilgi renkleri değişmez.
+========================================================================== */
+:root[data-theme="pink"] {
+    --color-primary: #e0568a;
+    --color-primary-hover: #c9437a;
+    --color-primary-active: #b0356a;
+    --color-primary-soft: #fdeaf1;
+    --color-primary-subtle: #fef3f7;
+
+    --focus-ring: 0 0 0 3px rgba(224, 86, 138, 0.22);
+}
+
+/* ==========================================================================
    KOYU TEMA (Ayarlar > Görünüm). Yalnızca mevcut değişkenlerin değerlerini değiştirir.
 ========================================================================== */
 :root[data-theme="dark"] {

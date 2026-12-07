@@ -83,7 +83,7 @@
     var CALORIE_TOLERANCE = 0.1;
     var DAYS_PER_MONTH = 30.4375;
     var NAME_MAX = 40;
-    var THEMES = ["light", "dark"];
+    var THEMES = ["light", "dark", "pink"];
     var START_PAGES = ["overview", "daily", "weight", "reports", "settings"];
 
     /* ----------------------------------------------------------------------
