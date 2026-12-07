@@ -1314,18 +1314,99 @@
             input.setAttribute("aria-expanded", "false");
         });
     }
+    /* ----------------------------------------------------------------------
+       Yemek araması (günlük kayıt, yemek paneli ve Ayarlar listesi ortak kullanır)
+       - Büyük/küçük harf, Türkçe karakter (ı/i, ş/s, ç/c, ğ/g, ö/o, ü/u) ve kesme işareti
+         farkı yok sayılır: "mcdonalds patates", "kizartmasi" gibi aramalar çalışır.
+       - Birden çok kelime sırasından bağımsız aranır: "patates mcdonalds" = "mcdonalds patates".
+       - Kısaltmalar: "bk" = Burger King, "mcdo" / "mcd" = McDonald's.
+       - Sıralama: ada tam başlayanlar, tam kelime eşleşenler, kelime başı eşleşenler, sonra
+         içinde geçenler; her grupta az kelimeli ad (genel ürün) önce, eşitlikte veritabanı sırası gelir.
+    ---------------------------------------------------------------------- */
+    var SEARCH_ALIASES = { bk: "burger king", mcdo: "mcdonalds", mcd: "mcdonalds", macdonalds: "mcdonalds", mcdonald: "mcdonalds" };
+    var SEARCH_FOLD = { ı: "i", ç: "c", ğ: "g", ö: "o", ş: "s", ü: "u", â: "a", î: "i", û: "u" };
+    var foodSearchKeys = null;
+
+    function searchKey(text) {
+        return U.nameKey(text)
+            .replace(/[ıçğöşüâîû]/g, function (ch) {
+                return SEARCH_FOLD[ch];
+            })
+            .replace(/['’`´]/g, "")
+            .replace(/[^a-z0-9]+/g, " ")
+            .trim();
+    }
+    function foodKeyOf(index) {
+        if (!foodSearchKeys || foodSearchKeys.length !== Fd.length) {
+            foodSearchKeys = Fd.map(function (p) {
+                return searchKey(p.name);
+            });
+        }
+        return foodSearchKeys[index];
+    }
+    function searchPlan(query) {
+        var key = searchKey(query);
+        if (!key) {
+            return null;
+        }
+        var tokens = [];
+        key.split(" ").forEach(function (t) {
+            (SEARCH_ALIASES[t] || t).split(" ").forEach(function (w) {
+                tokens.push(w);
+            });
+        });
+        return { full: tokens.join(" "), tokens: tokens };
+    }
+    // -1: eşleşmez; 0 en iyi ... 3 en zayıf.
+    function foodSearchTier(index, plan) {
+        var name = foodKeyOf(index);
+        if (name.indexOf(plan.full) === 0) {
+            return 0;
+        }
+        var words = name.split(" ");
+        var tier = 1;
+        for (var i = 0; i < plan.tokens.length; i++) {
+            var t = plan.tokens[i];
+            if (words.indexOf(t) >= 0) {
+                continue;
+            }
+            var prefix = words.some(function (w) {
+                return w.indexOf(t) === 0;
+            });
+            if (prefix) {
+                tier = Math.max(tier, 2);
+            } else if (name.indexOf(t) >= 0) {
+                tier = 3;
+            } else {
+                return -1;
+            }
+        }
+        return tier;
+    }
+    function searchFoods(query, limit) {
+        var plan = searchPlan(query);
+        if (!plan) {
+            return [];
+        }
+        var hits = [];
+        Fd.forEach(function (p, i) {
+            var tier = foodSearchTier(i, plan);
+            if (tier >= 0) {
+                hits.push({ p: p, tier: tier, len: foodKeyOf(i).split(" ").length, i: i });
+            }
+        });
+        hits.sort(function (a, b) {
+            return a.tier - b.tier || a.len - b.len || a.i - b.i;
+        });
+        return hits.slice(0, limit).map(function (h) {
+            return h.p;
+        });
+    }
     function findProducts(query, all) {
-        var q = U.nameKey(query);
-        var list = Fd.filter(function (p) {
-            return all || U.nameKey(p.name).indexOf(q) >= 0;
-        });
-        // Aramayla başlayanlar önce gelir.
-        list.sort(function (a, b) {
-            var as = U.nameKey(a.name).indexOf(q) === 0 ? 0 : 1;
-            var bs = U.nameKey(b.name).indexOf(q) === 0 ? 0 : 1;
-            return as - bs;
-        });
-        return list.slice(0, 6);
+        if (all) {
+            return Fd.slice(0, 6);
+        }
+        return searchFoods(query, 20);
     }
     function showFoodSuggestions(input, all) {
         var query = input.value.trim();
@@ -1907,21 +1988,9 @@
         return el;
     }
 
-    // Panel araması: masaüstü findProducts (6 sonuç) değiştirilmedi; burada 30 sonuca kadar listelenir.
+    // Panel araması: ortak akıllı arama (searchFoods); 50 sonuca kadar listelenir.
     function sheetFindProducts(query) {
-        var q = U.nameKey(query);
-        if (!q) {
-            return [];
-        }
-        var list = Fd.filter(function (p) {
-            return U.nameKey(p.name).indexOf(q) >= 0;
-        });
-        list.sort(function (a, b) {
-            var as = U.nameKey(a.name).indexOf(q) === 0 ? 0 : 1;
-            var bs = U.nameKey(b.name).indexOf(q) === 0 ? 0 : 1;
-            return as - bs;
-        });
-        return list.slice(0, 30);
+        return searchFoods(query, 50);
     }
 
     function renderFoodSheetResults() {
@@ -2588,10 +2657,10 @@
             setHtml("productRows", emptyState("Henüz ürün yok", "database.js dosyasına ürün ekleyebilirsin."));
             return;
         }
-        var q = U.nameKey(ui.productFilter.query);
+        var plan = searchPlan(ui.productFilter.query);
         var category = ui.productFilter.category;
-        var list = Fd.filter(function (p) {
-            return (!category || p.category === category) && (!q || U.nameKey(p.name).indexOf(q) >= 0);
+        var list = Fd.filter(function (p, i) {
+            return (!category || p.category === category) && (!plan || foodSearchTier(i, plan) >= 0);
         });
         setText("productCount", list.length + " / " + Fd.length + " yemek");
         if (!list.length) {

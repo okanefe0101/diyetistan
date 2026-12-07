@@ -6987,7 +6987,7 @@
         },
         {
             id: "f598",
-            name: "Burger King Patates Küçük Boy",
+            name: "Burger King Patates Kızartması Küçük Boy",
             unit: "adet",
             amount: 1,
             calories: 214,
@@ -6999,7 +6999,7 @@
         },
         {
             id: "f599",
-            name: "Burger King Patates Orta Boy",
+            name: "Burger King Patates Kızartması Orta Boy",
             unit: "adet",
             amount: 1,
             calories: 335,
@@ -7011,7 +7011,7 @@
         },
         {
             id: "f600",
-            name: "Burger King Patates Büyük Boy",
+            name: "Burger King Patates Kızartması Büyük Boy",
             unit: "adet",
             amount: 1,
             calories: 410,
@@ -7023,7 +7023,7 @@
         },
         {
             id: "f601",
-            name: "Burger King Patates King Boy",
+            name: "Burger King Patates Kızartması King Boy",
             unit: "adet",
             amount: 1,
             calories: 491,
@@ -7035,7 +7035,7 @@
         },
         {
             id: "f602",
-            name: "Burger King Patates Kova Boy",
+            name: "Burger King Patates Kızartması Kova Boy",
             unit: "adet",
             amount: 1,
             calories: 704,
@@ -7047,7 +7047,7 @@
         },
         {
             id: "f603",
-            name: "Burger King Patates Dev Kutu Boy",
+            name: "Burger King Patates Kızartması Dev Kutu Boy",
             unit: "adet",
             amount: 1,
             calories: 1051,
