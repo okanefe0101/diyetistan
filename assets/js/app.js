@@ -786,6 +786,15 @@
                 " gün gerekiyor. Şu an " +
                 f.loggedDays +
                 " gün var.";
+        } else if (f.status === "lowIntake") {
+            tdee = kcal(f.tdee);
+            intake = kcal(f.intake) + " (" + f.loggedDays + " gün)";
+            value = "—";
+            change = "Tahmin gösterilmez";
+            message =
+                "Son " +
+                f.windowDays +
+                " günde ortalama alımın güvenli alt sınırın altında. Bu alımla kilo tahmini gösterilmez; çok düşük kalorili beslenmeden önce hekiminle ya da diyetisyeninle konuş. Eksik kayıt girdiysen günlerini tamamlayabilirsin.";
         } else {
             tdee = kcal(f.tdee);
             intake = kcal(f.intake) + " (" + f.loggedDays + " gün)";
@@ -814,9 +823,6 @@
                         "Bu alımla ayda yaklaşık " +
                         kg(Math.abs(f.monthlyChange)) +
                         (f.monthlyChange < 0 ? " verirsin." : " alırsın.");
-                }
-                if (f.lowIntake) {
-                    message += " Ortalama alımın düşük; çok düşük kalorili beslenmeden önce hekiminle konuş.";
                 }
             } else if (f.status === "surplus") {
                 value = kg(f.weight);
@@ -852,10 +858,19 @@
                         : f.capped
                           ? "Tahmin, haftada 1 kg güvenli sınırında tutuldu."
                           : "Bu gidişle " + months + " ay sonraki tahmini kilon.";
-                if (f.lowIntake) {
-                    message += " Ortalama alımın düşük; çok düşük kalorili beslenmeden önce hekiminle konuş.";
-                }
             }
+        }
+        if (f.confidence) {
+            var confLabel = f.confidence === "high" ? "yüksek" : f.confidence === "mid" ? "orta" : "düşük";
+            message +=
+                " Tahmin güveni: " +
+                confLabel +
+                " (" +
+                f.loggedDays +
+                " gün kayıt" +
+                (f.weightAge !== null ? ", son kilo ölçümü " + (f.weightAge === 0 ? "bugün" : f.weightAge + " gün önce") : "") +
+                ")." +
+                (f.confidence === "high" ? "" : " Daha çok gün kaydet ve kilonu güncel tut.");
         }
         setText("forecastTitle", mode === "maintain" ? "Kilo Koruma Özeti" : months + " Aylık Kilo Tahmini");
         setText("forecastDeficitLabel", deficitLabel);
@@ -3313,6 +3328,11 @@
         } else {
             text = "Önerilen kaloriyi görmek için kişisel bilgilerini, hedef türünü ve hedef süreyi gir.";
         }
+        // Kilo vermede hedef kilo BKİ 18,5 sınırının altındaysa, kaydetmeden önce uyar (saveSettings aynı kuralla reddeder).
+        var minTarget = C.minTargetWeight(Number(el.height.value));
+        if (mode === "lose" && minTarget !== null && Number(el.targetWeight.value) > 0 && Number(el.targetWeight.value) < minTarget) {
+            text += " Hedef kilon BKİ 18,5 sınırının altında; boyuna göre en az " + U.formatNumber(minTarget, 1) + " kg olmalı.";
+        }
         setText("calorieSuggestion", text);
         return s;
     }
@@ -4215,7 +4235,7 @@
                     target: '[data-bind="forecastValue"]',
                     closest: ".card",
                     title: "Kilo tahmini",
-                    text: "Son kayıtlarına göre kilonun nasıl değişeceğini gösterir. Kilo verme ve almada ilerideki kilonu, kilo korumada ise korumak için günlük kalorini ve aylık değişimi yazar. Günlük harcadığın kalori, aldığın kalori ve aradaki fark da burada yer alır. Tahminler güvenli sınırlarda tutulur.",
+                    text: "Son kayıtlarına göre kilonun nasıl değişeceğini gösterir. Kilo verme ve almada ilerideki kilonu, kilo korumada ise korumak için günlük kalorini ve aylık değişimi yazar. Günlük harcadığın kalori, aldığın kalori ve aradaki fark da burada yer alır. Tahminler güvenli sınırlarda tutulur; ortalama alımın çok düşükse tahmin gösterilmez. Kartın sonunda tahminin ne kadar güvenilir olduğu da yazar.",
                 },
                 {
                     icon: "ti-heartbeat",

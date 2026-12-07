@@ -1056,8 +1056,10 @@
         var delta = 0;
         var need = 0;
         var kg = 0;
-        if (g.mode === "lose" && weight > p.targetWeight) {
-            kg = weight - p.targetWeight;
+        // Kilo vermede hedef, BKİ 18,5 alt sınırının altına inmez (eski kayıtlarda alt sınırın altında hedef olabilir).
+        var loseTarget = Math.max(p.targetWeight, MIN_BMI * (p.height / 100) * (p.height / 100));
+        if (g.mode === "lose" && weight > loseTarget) {
+            kg = weight - loseTarget;
             need = (kg * KCAL_PER_KG) / days;
             delta = -Math.min(need, 1100);
         } else if (g.mode === "gain" && weight < p.targetWeight) {
@@ -1081,6 +1083,13 @@
         out.capped = need > 0 && applied < need - 5;
         out.monthsNeeded = applied > 0 && kg > 0 ? (kg * KCAL_PER_KG) / applied / DAYS_PER_MONTH : null;
         return out;
+    };
+    // Boya göre BKİ 18,5'e denk gelen en düşük hedef kilo (0,1 kg'a yukarı yuvarlanır). Boy geçersizse null.
+    Calc.minTargetWeight = function (height) {
+        if (!validNum(height)) {
+            return null;
+        }
+        return Math.ceil(MIN_BMI * (height / 100) * (height / 100) * 10) / 10;
     };
     // Günlük kalori hedefi: manuelse kullanıcının girdiği değer, otomatikse güncel kiloya göre hesaplanan öneri.
     // Dönüş: { source, value (hesaplanamıyorsa null), detail }
@@ -1115,6 +1124,8 @@
     // Dönüş: { status, ... }. status: "minor" | "reached" | "empty" | "surplus" | "deficit" | "stable" | "ok".
     // Kilo ver / kilo al: gün gün simülasyonla projected, loss/gain, capped, plateau, reachesTarget (kilo vermede ayrıca bmiLimited) döner.
     // status "underweight": kilo vermede BKİ 18,5'in altındaysa tahmin yapılmaz.
+    // Tahminle birlikte confidence ("low" | "mid" | "high") ve weightAge (gün) döner.
+    // status "lowIntake": ortalama alım güvenli alt sınırın altındaysa (kadın 1200, erkek 1500, diğer 1350 kcal) tahmin yapılmaz.
     // Kilo korumada projected/change hesaplanmaz; onun yerine monthlyChange (kg/ay), reliable ve minReliableDays döner.
     Calc.forecast = function (data, end) {
         var WINDOW_DAYS = 14,
@@ -1164,6 +1175,16 @@
         out.intake = intake;
         out.deficit = deficit;
         out.lowIntake = intake < (p.gender === "Erkek" ? 1500 : p.gender === "Kadın" ? 1200 : 1350);
+        // Ortalama alım güvenli alt sınırın altındaysa kilo tahmini yapılmaz (düşük alımı "hedefe ulaşılır" ile ödüllendirmemek için).
+        if (out.lowIntake) {
+            out.status = "lowIntake";
+            return out;
+        }
+        // Güven: kayıt günü sayısı ve son kilo ölçümünün yaşı. Yüksek: ≥10 gün ve ölçüm ≤14 gün; Orta: ≥7 gün ve ölçüm ≤30 gün; aksi Düşük.
+        var weightAge = cur ? Math.max(0, Util.diffDays(cur.date, end)) : null;
+        out.weightAge = weightAge;
+        out.confidence =
+            weightAge !== null && cals.length >= 10 && weightAge <= 14 ? "high" : weightAge !== null && cals.length >= 7 && weightAge <= 30 ? "mid" : "low";
         var change = (-deficit * FORECAST_DAYS) / KCAL_PER_KG;
         // Gün gün ilerler: alım sabit kalır, günlük harcama her gün o günkü kiloya göre yeniden hesaplanır
         // (kilo azaldıkça harcama düşer, artıkça yükselir). Haftalık güvenli sınır günlük adıma bölünerek uygulanır.
@@ -1552,6 +1573,13 @@
         }
         if (g.mode === "lose" && p.targetWeight >= p.startWeight) {
             return fail("Zayıflama hedefinde hedef kilo, başlangıç kilosundan düşük olmalı.");
+        }
+        // Hedef kilo, sağlıklı BKİ alt sınırının (18,5) altına inemez.
+        if (g.mode === "lose") {
+            var minTarget = Calc.minTargetWeight(p.height);
+            if (minTarget !== null && p.targetWeight < minTarget) {
+                return fail("Hedef kilon BKİ 18,5'in altına iniyor. Boyuna göre hedef kilo en az " + String(minTarget).replace(".", ",") + " kg olmalı; hekiminle ya da diyetisyeninle konuşabilirsin.");
+            }
         }
         if (g.mode === "gain" && p.targetWeight <= p.startWeight) {
             return fail("Kilo alma hedefinde hedef kilo, başlangıç kilosundan yüksek olmalı.");
