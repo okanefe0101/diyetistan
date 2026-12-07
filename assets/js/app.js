@@ -329,12 +329,24 @@
             commitDaily(false);
         }
         ui.page = name;
+        setMacroMore(false);
         $$("[data-page-section]").forEach(function (el) {
             el.hidden = el.getAttribute("data-page-section") !== name;
         });
         document.title = PAGES[name] + " · Diyetistan";
         render();
         window.scrollTo(0, 0);
+    }
+
+    // Genel Bakış (mobil): "Makro detayı" popover'ını açar / kapatır.
+    function setMacroMore(open) {
+        var pop = $("[data-macro-more-popover]");
+        var btn = $("[data-macro-more-toggle]");
+        if (!pop || !btn) {
+            return;
+        }
+        pop.hidden = !open;
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
     }
 
     function renderNav() {
@@ -528,9 +540,13 @@
         // Günlük Kalori kartındaki "P · K · Y" üzerine gelince o günün makroları tooltip'te gösterilir.
         var macros = day ? C.dayMacros(day) : null;
         $('[data-macros="overview"]').hidden = !macros || !macros.has;
+        // Mobil: kartın altındaki "Makro detayı" düğmesi aynı metni popover'da gösterir (yalnızca makro verisi varsa).
+        $("[data-macro-more]").hidden = !macros || !macros.has;
+        if (!macros || !macros.has) {
+            setMacroMore(false);
+        }
         if (macros && macros.has) {
-            setText(
-                "macroTooltip",
+            var macroText =
                 "Protein: " +
                     U.formatNumber(macros.protein, 0) +
                     " g\nKarbonhidrat: " +
@@ -540,8 +556,9 @@
                     " g\nŞeker: " +
                     U.formatNumber(macros.sugar, 0) +
                     " g" +
-                    (macros.missing ? "\nVeritabanı dışı " + macros.missing + " yemek hesaba katılmadı" : ""),
-            );
+                    (macros.missing ? "\nVeritabanı dışı " + macros.missing + " yemek hesaba katılmadı" : "");
+            setText("macroTooltip", macroText);
+            setText("macroPopover", macroText);
         }
 
         renderOverviewChart(data);
@@ -1813,8 +1830,9 @@
             '<div class="food-sheet-preview"><p class="food-sheet-preview-kcal"><span data-food-sheet-preview-kcal></span> <span class="food-sheet-preview-kcal-unit">kcal</span></p>' +
             '<div class="food-sheet-preview-macros" data-food-sheet-preview-macros>' +
             '<div><span class="food-sheet-preview-macro-label">Protein</span><span data-food-sheet-preview-protein></span></div>' +
-            '<div><span class="food-sheet-preview-macro-label">Karbonhidrat</span><span data-food-sheet-preview-carbs></span></div>' +
+            '<div><span class="food-sheet-preview-macro-label">Karb.</span><span data-food-sheet-preview-carbs></span></div>' +
             '<div><span class="food-sheet-preview-macro-label">Yağ</span><span data-food-sheet-preview-fat></span></div>' +
+            '<div><span class="food-sheet-preview-macro-label">Şeker</span><span data-food-sheet-preview-sugar></span></div>' +
             "</div></div></div>" +
             '<div class="food-sheet-manual-fields" data-food-sheet-manual-box hidden>' +
             '<label class="field"><span class="field-label">Yemek adı</span><input class="field-input" type="text" maxlength="200" autocomplete="off" data-food-sheet-manual-name /></label>' +
@@ -1939,6 +1957,8 @@
                           U.formatNumber(p.carbs, 1) +
                           " · Y " +
                           U.formatNumber(p.fat, 1) +
+                          " · Ş " +
+                          U.formatNumber(typeof p.sugar === "number" ? p.sugar : 0, 1) +
                           " g</span>"
                         : "") +
                     '</span><i class="food-sheet-result-chevron ti ti-chevron-right" aria-hidden="true"></i></button></li>'
@@ -2088,6 +2108,7 @@
             $("[data-food-sheet-preview-protein]", el).textContent = gramText(p.protein * factor);
             $("[data-food-sheet-preview-carbs]", el).textContent = gramText(p.carbs * factor);
             $("[data-food-sheet-preview-fat]", el).textContent = gramText(p.fat * factor);
+            $("[data-food-sheet-preview-sugar]", el).textContent = gramText((typeof p.sugar === "number" ? p.sugar : 0) * factor);
         }
     }
 
@@ -3475,6 +3496,28 @@
 
     function bindEvents() {
         document.addEventListener("click", onClick);
+        // "Makro detayı" popover'ı: düğmeye dokununca aç/kapat, dışarı dokununca kapat, Esc ile kapat.
+        document.addEventListener("click", function (e) {
+            var pop = $("[data-macro-more-popover]");
+            if (!pop) {
+                return;
+            }
+            if (e.target.closest("[data-macro-more-toggle]")) {
+                setMacroMore(pop.hidden);
+            } else if (!pop.hidden && !e.target.closest("[data-macro-more-popover]")) {
+                setMacroMore(false);
+            }
+        });
+        document.addEventListener("keydown", function (e) {
+            var pop = $("[data-macro-more-popover]");
+            if (e.key === "Escape" && pop && !pop.hidden) {
+                setMacroMore(false);
+                var btn = $("[data-macro-more-toggle]");
+                if (btn) {
+                    btn.focus();
+                }
+            }
+        });
         window.addEventListener("hashchange", function () {
             showPage(pageFromHash());
         });

@@ -10,7 +10,7 @@
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.34.0/dist/tabler-icons.min.css" />
         <link rel="stylesheet" href="assets/css/reset.css" />
-        <link rel="stylesheet" href="assets/css/style.css?v=21" />
+        <link rel="stylesheet" href="assets/css/style.css?v=23" />
         <link rel="stylesheet" href="assets/css/auth.css" />
     </head>
     <body class="auth-locked">
@@ -213,6 +213,26 @@
                             </p>
                             <div class="progress" data-progress="overviewCalories"><div class="progress-fill"></div></div>
                             <p class="summary-card-note" data-bind="calorieNote"></p>
+                            <div class="summary-card-macro-more" data-macro-more hidden>
+                                <button
+                                    class="summary-card-macro-more-button"
+                                    type="button"
+                                    data-macro-more-toggle
+                                    aria-expanded="false"
+                                    aria-controls="macroMorePopover"
+                                >
+                                    <span>Makro detayı</span><i class="ti ti-chevron-down" aria-hidden="true"></i>
+                                </button>
+                                <div
+                                    class="summary-card-macro-more-popover"
+                                    id="macroMorePopover"
+                                    role="dialog"
+                                    aria-label="Günlük makrolar"
+                                    data-macro-more-popover
+                                    data-bind="macroPopover"
+                                    hidden
+                                ></div>
+                            </div>
                         </article>
                     </div>
 

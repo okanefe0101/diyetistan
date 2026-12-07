@@ -4655,7 +4655,7 @@ body.app-loading {
 
             & .food-sheet-preview-macros {
                 display: grid;
-                grid-template-columns: repeat(3, minmax(0, 1fr));
+                grid-template-columns: repeat(4, minmax(0, 1fr));
                 gap: var(--space-8);
                 margin-top: var(--space-12);
                 padding-top: var(--space-12);
@@ -4678,7 +4678,8 @@ body.app-loading {
 
                 & [data-food-sheet-preview-protein],
                 & [data-food-sheet-preview-carbs],
-                & [data-food-sheet-preview-fat] {
+                & [data-food-sheet-preview-fat],
+                & [data-food-sheet-preview-sugar] {
                     color: var(--color-text-primary);
                     font-size: var(--font-size-14);
                     font-weight: var(--font-weight-semibold);
@@ -5505,6 +5506,74 @@ body.app-loading {
                     }
                 }
             }
+        }
+    }
+}
+
+
+/* ==========================================================================
+   MOBİL – GENEL BAKIŞ / MAKRO DETAYI (Günlük Kalori kartı)
+   Kartın altındaki "Makro detayı" düğmesi, dokununca günlük makroları küçük
+   bir popover'da gösterir. Masaüstünde bu alan hiç görünmez; orada mevcut
+   hover tooltip'i ("P · K · Y · Ş") aynen çalışır.
+========================================================================== */
+.summary-card .summary-card-macro-more {
+    display: none;
+}
+
+@media (max-width: 880px) {
+    .app .app-main .overview-page .summary-card .summary-card-macro-more:not([hidden]) {
+        position: relative;
+        display: flex;
+        justify-content: flex-start;
+
+        & .summary-card-macro-more-button {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-4);
+            min-height: 44px;
+            margin-block: calc(-1 * var(--space-8));
+            padding: 0;
+            border: 0;
+            border-radius: var(--radius-small);
+            background: none;
+            color: var(--color-text-muted);
+            font-size: var(--font-size-12);
+            font-weight: var(--font-weight-medium);
+            cursor: pointer;
+
+            &:focus-visible {
+                outline: none;
+                box-shadow: var(--focus-ring);
+            }
+
+            & i {
+                font-size: var(--font-size-14);
+                transition: transform var(--transition-fast);
+            }
+
+            &[aria-expanded="true"] i {
+                transform: rotate(180deg);
+            }
+        }
+
+        & .summary-card-macro-more-popover {
+            position: absolute;
+            top: calc(100% + var(--space-12));
+            left: 0;
+            z-index: 30;
+            width: max-content;
+            max-width: min(260px, calc(100vw - 72px));
+            padding: var(--space-8) var(--space-12);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-medium);
+            background: var(--color-surface);
+            box-shadow: var(--shadow-popover);
+            color: var(--color-text-primary);
+            font-size: var(--font-size-13);
+            font-weight: var(--font-weight-regular);
+            line-height: 1.5;
+            white-space: pre-line;
         }
     }
 }

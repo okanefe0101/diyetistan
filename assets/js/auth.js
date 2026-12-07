@@ -17,7 +17,7 @@
         if (isAdmin) {
             list.push("assets/js/admin.js?v=16");
         }
-        list.push("assets/js/app.js?v=10", "assets/js/notifications.js?v=1", "assets/js/presence.js?v=3");
+        list.push("assets/js/app.js?v=12", "assets/js/notifications.js?v=1", "assets/js/presence.js?v=3");
         return list;
     }
 
