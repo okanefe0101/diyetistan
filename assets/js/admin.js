@@ -1232,6 +1232,136 @@
         return { button: b, icon: icon, label: text };
     }
 
+    /* ---------- Kayıtları gör (salt okunur) ---------- */
+    // Veri yalnızca pencere açıkken bellekte tutulur; tarayıcı depolamasına yazılmaz.
+    var recordsDlg = null;
+    var recordsRefs = null;
+    var recordsRow = null;
+    var recordsRequest = 0; // eski isteğin yanıtı yeni pencereye yazılmasın
+
+    function buildRecords() {
+        recordsDlg = el("dialog", "admin-dialog admin-records");
+        recordsDlg.setAttribute("aria-labelledby", "admin-records-title");
+        recordsDlg.setAttribute("autofocus", "");
+        recordsDlg.tabIndex = -1;
+        var box = el("div", "admin-records-box");
+
+        var head = el("div", "admin-records-head");
+        var back = el("button", "button button--secondary button--small button--icon admin-records-back");
+        back.type = "button";
+        back.setAttribute("aria-label", "Kullanıcı detayına dön");
+        var backIcon = el("i", "button-icon ti ti-arrow-left");
+        backIcon.setAttribute("aria-hidden", "true");
+        back.appendChild(backIcon);
+        back.addEventListener("click", backFromRecords);
+        head.appendChild(back);
+        var headText = el("div", "admin-records-head-text");
+        var title = el("h2", "admin-records-title");
+        title.id = "admin-records-title";
+        var sub = el("p", "admin-records-sub");
+        headText.appendChild(title);
+        headText.appendChild(sub);
+        head.appendChild(headText);
+        head.appendChild(el("span", "status-badge status-badge--neutral", "Salt okunur"));
+        box.appendChild(head);
+
+        var body = el("div", "admin-records-body");
+        body.setAttribute("aria-live", "polite");
+        box.appendChild(body);
+        recordsDlg.appendChild(box);
+        document.body.appendChild(recordsDlg);
+
+        // Esc ve arka plana tıklamak da geri okuyla aynı: kullanıcı detayına döner.
+        recordsDlg.addEventListener("cancel", function (e) {
+            e.preventDefault();
+            backFromRecords();
+        });
+        recordsDlg.addEventListener("click", function (e) {
+            if (e.target === recordsDlg) {
+                backFromRecords();
+            }
+        });
+        recordsRefs = { title: title, sub: sub, body: body };
+    }
+
+    function recordsMessage(text, retry) {
+        recordsRefs.body.textContent = "";
+        recordsRefs.body.appendChild(el("p", "admin-records-message", text));
+        if (retry) {
+            var again = el("button", "button button--secondary");
+            again.type = "button";
+            again.appendChild(el("span", "button-label", "Tekrar dene"));
+            again.addEventListener("click", loadRecords);
+            recordsRefs.body.appendChild(again);
+        }
+    }
+
+    function loadRecords() {
+        var request = ++recordsRequest;
+        recordsMessage("Kayıtlar yükleniyor…");
+        callFunction({ action: "get_user_data", user_id: recordsRow.user_id }).then(function (res) {
+            if (request !== recordsRequest) {
+                return;
+            }
+            if (!res.ok) {
+                recordsMessage(res.message, true);
+                return;
+            }
+            var data = res.data.data;
+            var weights = data && Array.isArray(data.weights) ? data.weights.length : 0;
+            var days = data && data.days ? Object.keys(data.days).length : 0;
+            if (!weights && !days) {
+                recordsMessage("Bu kullanıcının henüz kaydı yok.");
+                return;
+            }
+            recordsMessage(weights + " kilo kaydı ve " + days + " günlük kayıt bulundu.");
+            recordsRefs.body.appendChild(
+                el("p", "admin-records-updated", "Buluta son kayıt: " + formatDateTime(res.data.updated_at))
+            );
+        });
+    }
+
+    function openRecords(r) {
+        if (!recordsDlg) {
+            buildRecords();
+        }
+        recordsRow = r;
+        var name = displayName(r);
+        recordsRefs.title.textContent = name;
+        var uname = r.username ? String(r.username) : "";
+        recordsRefs.sub.textContent = uname && uname !== name ? uname : "";
+        recordsRefs.sub.hidden = !recordsRefs.sub.textContent;
+        closeSheet();
+        recordsDlg.showModal();
+        loadRecords();
+    }
+
+    function closeRecords() {
+        recordsRequest++;
+        recordsRow = null;
+        if (recordsDlg && recordsDlg.open) {
+            recordsRefs.body.textContent = "";
+            recordsDlg.close();
+        }
+    }
+
+    function backFromRecords() {
+        var id = recordsRow && recordsRow.user_id;
+        var target = recordsRow;
+        (rows || []).forEach(function (x) {
+            if (x.user_id === id) {
+                target = x;
+            }
+        });
+        closeRecords();
+        // Önceki pencerenin "close" olayı işlendikten sonra detay yeniden açılır.
+        setTimeout(function () {
+            if (active && target) {
+                openSheet(target);
+            }
+        }, 0);
+    }
+
     function buildSheet() {
         sheetDlg = el("dialog", "admin-dialog admin-sheet");
         sheetDlg.setAttribute("aria-labelledby", "admin-sheet-title");
@@ -1277,11 +1407,12 @@
         box.appendChild(info);
 
         var list = el("div", "admin-sheet-actions");
+        var records = buildSheetItem("ti-clipboard-list", "Kayıtları gör", "", openRecords);
         var rename = buildSheetItem("ti-pencil", "Ad-soyad değiştir", "", renameUser);
         var reset = buildSheetItem("ti-key", "Şifre değiştir", "", resetPassword);
         var toggle = buildSheetItem("ti-ban", "Devre dışı bırak", "", toggleDisabled);
         var del = buildSheetItem("ti-trash", "Sil", "admin-sheet-item--danger", deleteUser);
-        [rename, reset, toggle, del].forEach(function (it) {
+        [records, rename, reset, toggle, del].forEach(function (it) {
             list.appendChild(it.button);
         });
         box.appendChild(list);
@@ -1305,6 +1436,7 @@
             badges: badges,
             seen: seen,
             opened: opened,
+            records: records,
             rename: rename,
             reset: reset,
             toggle: toggle,
@@ -1318,6 +1450,7 @@
             return;
         }
         var r = sheetRow;
+        sheetRefs.records.button.disabled = !r.user_id;
         sheetRefs.rename.button.disabled = busy || !r.user_id;
         sheetRefs.reset.button.disabled = busy || !r.user_id;
         sheetRefs.toggle.button.disabled = busy || !r.user_id || states === null;
@@ -1968,6 +2101,7 @@
         active = false;
         stopTimer();
         closeSheet();
+        closeRecords();
         resetFilters();
     }
 

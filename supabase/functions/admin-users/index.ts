@@ -27,6 +27,9 @@
 //   ya da herkes (all: true); ikisi birden ya da hiçbiri geçersizdir. Eski tek hedefli biçim (user_id) de
 //   user_ids: [user_id] ile aynı kabul edilir. Başlık en fazla 80, mesaj en fazla 500 karakter.
 //   Kullanıcılar bildirimi list_pending_notifications / dismiss_notification RPC'leriyle alır.
+// - { action: "get_user_data", user_id: "<uuid>" }
+//   Yalnızca okur. Kullanıcının kayıtlarını döner: { ok: true, data: { profile, goals, weights, days } }.
+//   Ad-soyad, şablonlar ve uygulama ayarları dönmez. Kayıt yoksa data: null.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "*";
@@ -482,6 +485,50 @@ async function sendNotification(caller: Caller, body: Record<string, unknown>): 
     return json(200, { ok: true, count: rows.length });
 }
 
+// Yönetim sayfasındaki "Kayıtları gör" için salt okunur veri. Hiçbir şey yazmaz.
+// Yalnızca kayıt görünümünün ihtiyaç duyduğu alanlar döner.
+const RECORD_PROFILE_KEYS = ["age", "gender", "activity", "height", "startWeight", "targetWeight"];
+
+function plainObject(value: unknown): Record<string, unknown> {
+    return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+}
+
+async function getUserData(_caller: Caller, body: Record<string, unknown>): Promise<Response> {
+    const userId = requireUuid(body.user_id);
+    const { data: found, error: userError } = await admin().auth.admin.getUserById(userId);
+    if (userError || !found?.user) {
+        if (userError) {
+            console.error("get_user_data: kullanıcı alınamadı:", userError.message);
+        }
+        throw new HttpError(404, "Kullanıcı bulunamadı.");
+    }
+    const { data: row, error } = await admin().from("user_data").select("data, updated_at").eq("user_id", userId).maybeSingle();
+    if (error) {
+        console.error("get_user_data: veri alınamadı:", error.message);
+        throw new HttpError(500, GENERIC_ERROR);
+    }
+    if (!row?.data) {
+        return json(200, { ok: true, data: null, updated_at: null });
+    }
+    const stored = plainObject(row.data);
+    const storedProfile = plainObject(stored.profile);
+    const profile: Record<string, unknown> = {};
+    for (const key of RECORD_PROFILE_KEYS) {
+        profile[key] = storedProfile[key] ?? null;
+    }
+    return json(200, {
+        ok: true,
+        updated_at: row.updated_at ?? null,
+        data: {
+            version: stored.version ?? null,
+            profile,
+            goals: plainObject(stored.goals),
+            weights: Array.isArray(stored.weights) ? stored.weights : [],
+            days: plainObject(stored.days),
+        },
+    });
+}
+
 const actions: Record<string, (caller: Caller, body: Record<string, unknown>) => Promise<Response>> = {
     reset_password: resetPassword,
     create_user: createUser,
@@ -490,6 +537,7 @@ const actions: Record<string, (caller: Caller, body: Record<string, unknown>) =>
     set_disabled: setDisabled,
     delete_user: deleteUser,
     send_notification: sendNotification,
+    get_user_data: getUserData,
 };
 
 Deno.serve(async (req: Request): Promise<Response> => {
