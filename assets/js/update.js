@@ -213,7 +213,7 @@
         if (next === "update") {
             titleEl.textContent = "Yeni sürüm hazır";
             messageEl.textContent = "Uygulamayı kullanmaya devam etmek için güncelleyin. Girdiğiniz veriler kaybolmaz.";
-            primaryLabel.textContent = "Yenile";
+            primaryLabel.textContent = "Güncelle";
         } else if (next === "loss") {
             titleEl.textContent = "Kaydedilmemiş alanlar var";
             messageEl.textContent =
