@@ -32,10 +32,21 @@
     var MIN_GAP_STALE = 5 * 1000; // uzun süredir başarılı kontrol yoksa
     var STALE_AFTER = 6 * 60 * 60 * 1000;
     var INTERVAL = 10 * 60 * 1000; // uygulama öndeyken düzenli kontrol
-    var RETRY_STEPS = [20 * 1000, 60 * 1000, 120 * 1000, 300 * 1000]; // başarısız kontrolde tekrar
+    // Başarısız kontrolde tekrar. iPhone'da uygulama öne gelir gelmez internet hazır olmayabilir; bu yüzden ilk denemeler hızlı.
+    var RETRY_STEPS = [3 * 1000, 10 * 1000, 30 * 1000, 60 * 1000, 120 * 1000, 300 * 1000];
+    var STUCK_AFTER = FETCH_TIMEOUT + 2000; // bu süreyi aşan istek "donmuş" sayılır (iPhone uygulamayı dondurunca olabilir)
+    var TICK = 5 * 1000; // uyku/dondurma algılayıcı: iPhone sayfayı dondurunca zamanlayıcı durur, uyanınca arada büyük boşluk görülür
+    var SLEEP_GAP = 20 * 1000;
+    var INTERACTION_GAP = 2 * 60 * 1000; // ekrana dokunulunca son başarılı kontrol bundan eskiyse kontrol edilir
+    // GEÇİCİ TEST YARDIMCISI: sol altta küçük "Sürüm N · sunucu M · saat ✓" yazısı. Test bitince false yapılacak.
+    var SHOW_STATUS = true;
     var CACHE_WINDOW = 10 * 60 * 1000; // GitHub Pages sayfa önbelleği (~10 dk): bu süre içindeki başarısız deneme "tamamlanamadı" sayılır
 
     var checking = false;
+    var checkSeq = 0;
+    var checkStartedAt = 0;
+    var currentCtrl = null;
+    var lastOkAt = 0;
     var lastAttempt = 0;
     var retryIndex = 0;
     var retryTimer = null;
@@ -82,6 +93,34 @@
             /* yok say */
         }
         return null;
+    }
+
+    /* ---------- Test yardımcısı: küçük durum yazısı ---------- */
+    var statusEl = null;
+    function pad(n) {
+        return (n < 10 ? "0" : "") + n;
+    }
+    function setStatus(ok) {
+        if (!SHOW_STATUS || !doc.body) {
+            return;
+        }
+        if (!statusEl) {
+            statusEl = doc.createElement("div");
+            statusEl.setAttribute("aria-hidden", "true");
+            statusEl.style.cssText =
+                "position:fixed;left:8px;bottom:calc(4px + env(safe-area-inset-bottom, 0px));z-index:9999;" +
+                "font:10px/1.3 system-ui,sans-serif;color:#7a7a7a;opacity:.85;pointer-events:none;";
+            doc.body.appendChild(statusEl);
+        }
+        var text = "Sürüm " + local;
+        if (ok !== null) {
+            var d = new Date();
+            if (ok && remoteBuild !== null) {
+                text += " · sunucu " + remoteBuild;
+            }
+            text += " · " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()) + (ok ? " ✓" : " ✗");
+        }
+        statusEl.textContent = text;
     }
 
     /* ---------- Adres temizliği: önceki yenilemeden kalan ?r= eki kaldırılır ---------- */
@@ -311,19 +350,35 @@
     }
 
     function check(force) {
-        if (checking || doc.hidden) {
+        if (doc.hidden) {
             return;
         }
         var now = Date.now();
-        var lastOk = Number(lsGet(LAST_OK_KEY)) || 0;
-        var gap = now - lastOk > STALE_AFTER ? MIN_GAP_STALE : MIN_GAP;
+        if (checking) {
+            if (now - checkStartedAt <= STUCK_AFTER) {
+                return;
+            }
+            // Önceki istek donmuş (iPhone uygulamayı dondurmuş olabilir): iptal edilip yenisi başlatılır.
+            if (currentCtrl) {
+                try {
+                    currentCtrl.abort();
+                } catch (e) {
+                    /* yok say */
+                }
+            }
+            checking = false;
+        }
+        var gap = now - lastOkAt > STALE_AFTER ? MIN_GAP_STALE : MIN_GAP;
         if (!force && now - lastAttempt < gap) {
             return;
         }
         checking = true;
         lastAttempt = now;
+        checkStartedAt = now;
+        var seq = ++checkSeq;
 
         var ctrl = typeof global.AbortController === "function" ? new global.AbortController() : null;
+        currentCtrl = ctrl;
         var timer = setTimeout(function () {
             if (ctrl) {
                 ctrl.abort();
@@ -344,20 +399,30 @@
                 return res.json();
             })
             .then(function (data) {
+                clearTimeout(timer);
+                if (seq !== checkSeq) {
+                    return; // eskimiş istek
+                }
                 var build = data && data.build;
                 if (typeof build !== "number" || !isFinite(build)) {
                     throw new Error("bozuk sürüm dosyası");
                 }
-                clearTimeout(timer);
                 checking = false;
                 retryIndex = 0;
-                lsSet(LAST_OK_KEY, String(Date.now()));
+                lastOkAt = Date.now();
+                lsSet(LAST_OK_KEY, String(lastOkAt));
+                remoteBuild = build;
+                setStatus(true);
                 applyRemote(build);
             })
             .catch(function () {
                 // İnternet yok / dosya okunamadı / bozuk: kullanıcıya hiçbir şey gösterilmez, sonra tekrar denenir.
                 clearTimeout(timer);
+                if (seq !== checkSeq) {
+                    return;
+                }
                 checking = false;
+                setStatus(false);
                 scheduleRetry();
             });
     }
@@ -367,6 +432,7 @@
         check(false);
     }
 
+    lastOkAt = Number(lsGet(LAST_OK_KEY)) || 0;
     cleanUrl();
     // Açılışta
     if (doc.readyState === "loading") {
@@ -389,4 +455,24 @@
     });
     // Uygulama öndeyken düzenli kontrol
     setInterval(trigger, INTERVAL);
+    // iPhone yedeği 1: uyku/dondurma algılayıcı. Sayfa dondurulup uyandırılınca olay gelmese bile arada büyük boşluk görülür.
+    var lastTick = Date.now();
+    setInterval(function () {
+        var n = Date.now();
+        var jump = n - lastTick;
+        lastTick = n;
+        if (jump > SLEEP_GAP) {
+            check(true);
+        }
+    }, TICK);
+    // iPhone yedeği 2: ekrana dokunulunca son başarılı kontrol eskiyse kontrol edilir (hiçbir yaşam döngüsü olayına bağlı değil).
+    var onTouch = function () {
+        if (Date.now() - lastOkAt > INTERACTION_GAP) {
+            check(false);
+        }
+    };
+    ["pointerdown", "touchstart", "keydown"].forEach(function (t) {
+        doc.addEventListener(t, onTouch, { passive: true, capture: true });
+    });
+    setStatus(null);
 })(window);
