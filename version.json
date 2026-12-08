@@ -1,5 +1,5 @@
 {
     "_uyari": "ÖNEMLİ: Projede her değişiklikte (küçük de olsa) bu build sayısını 1 artır ve index.html içindeki DIYETISTAN_BUILD ile AYNI yap. Artmazsa kullanıcılar yeni sürümü göremez. Değişen HER dosyanın ?v numarası da artar (auth.js değiştiyse index.html'deki auth.js?v dahil); aynı build ile ikinci kez yayın yapılmaz. Ayrıntılı zincir ve kontrol listesi: index.html başındaki yorum.",
-    "build": 23,
+    "build": 24,
     "label": "08.12.2026"
 }

@@ -2,6 +2,7 @@
 
 Vanilla JS + Supabase ile yazılmış, Türkçe arayüzlü beslenme/kilo takip uygulaması. GitHub Pages üzerinden yayınlanır
 (https://okanefe0101.github.io/diyetistan/). Depo herkese açıktır: **depoya `.env`, gizli anahtar ya da `service_role` anahtarı yüklenmez.**
+Uygulama mobilde **webview / ana ekran uygulaması** olarak kullanılır ve orada **sayfa yenileme yolu yoktur** (bölüm 2.1).
 
 ## Klasör yapısı
 
@@ -12,6 +13,7 @@ Vanilla JS + Supabase ile yazılmış, Türkçe arayüzlü beslenme/kilo takip u
 | `assets/css/` | `reset.css`, `style.css`, `auth.css` |
 | `assets/js/` | `update.js`, `config.js`, `auth.js`, `sidebar.js` (index.html yükler); `storage.js`, `database.js`, `charts.js`, `admin.js`, `app.js`, `notifications.js`, `presence.js` (auth.js yükler) |
 | `supabase/functions/` | Edge Function kaynakları |
+| `tools/surum-kontrol.py` | Sürüm kuralını otomatik denetleyen betik (bölüm 12). Tarayıcıya yüklenmez. |
 | `manifest.json`, `assets/icons`, `assets/logo` | Ana ekrana ekleme, simgeler |
 
 ---
@@ -19,7 +21,16 @@ Vanilla JS + Supabase ile yazılmış, Türkçe arayüzlü beslenme/kilo takip u
 # !!! SÜRÜM KURALI – HER DEĞİŞİKLİKTE UYGULANIR, ATLANMAZ !!!
 
 Bu bölüm projenin en önemli kuralıdır. Kural atlanırsa kullanıcılar yeni sürümü **hiç görmez** ve hata da vermez; yayın
-yapılmış gibi görünür ama ekranda eski kod çalışır. 08.12.2026'da bu yüzden iki kez güncelleme kullanıcıya ulaşmadı.
+yapılmış gibi görünür ama ekranda eski kod çalışır. Webview'de yenileme yolu olmadığı için kullanıcı kendi başına çıkamaz.
+
+## 0. Altın kurallar (özet)
+
+1. **Değişen her dosyanın `?v=N` numarası artar.** Zincirin her halkası dahil (bölüm 3). `auth.js` değişirse `index.html`'deki `auth.js?v` de artar.
+2. **Tarayıcıya yüklenen herhangi bir dosya değişirse build artar.** `DIYETISTAN_BUILD` (`index.html`) ve `version.json` `build` **aynı** yeni sayı olur.
+3. **Aynı build ile ikinci kez yayın yapılmaz.** Düzeltme yayını da yeni build ister. Build sayısı hiçbir zaman **düşürülmez**.
+4. **Teslim/yayın öncesi `tools/surum-kontrol.py` çalıştırılır.** Hata verirse yayınlanmaz (bölüm 12).
+5. **Yayından sonra `version.json` açılıp build sayısı gözle doğrulanır** (bölüm 7).
+6. **`update.js` zamanlayıcısı (`INTERVAL` = 20 sn) büyütülmez/durdurulmaz** (bölüm 2.1).
 
 ## 1. Neden bu kural var?
 
@@ -36,30 +47,25 @@ Yalnızca şu durumda çıkar:
 Sonuçları:
 
 - Build sayısı artmazsa pencere **çıkmaz**, dosyalar değişmiş olsa bile.
-- **Aynı build ile ikinci kez yayın yapılırsa**, o build'i zaten açmış olan cihazlarda pencere çıkmaz. Düzeltme yayını da yeni bir build gerektirir.
-- Pencere çıktıktan sonra bile yeni kod ancak dosyaların `?v=N` numaraları arttıysa gelir (aşağıdaki zincire bak).
+- **Aynı build ile ikinci kez yayın yapılırsa**, o build'i zaten açmış olan cihazlarda pencere çıkmaz.
+- Pencere çıktıktan sonra bile yeni kod ancak dosyaların `?v=N` numaraları arttıysa gelir (bölüm 3).
+- Sayfayı kendisi yenileyen ya da uygulamayı baştan açan kullanıcı zaten yeni `index.html`'i alır; ona modal çıkmaz, çünkü sayfa ile sunucu aynı build'dedir. Bu normaldir.
 
 ## 2.1. Mobil webview / ana ekran uygulaması: modal KENDİLİĞİNDEN açılmalı
 
-Bu uygulama mobilde webview (ana ekrana eklenmiş uygulama) olarak kullanılır ve **orada sayfa yenileme yolu yoktur**.
-Bu yüzden tasarım şudur: yayın tamamlanır tamamlanmaz, kullanıcı uygulamadaysa **"Yeni sürüm hazır" penceresi kendiliğinden açılır**;
-kullanıcı "Yenile"ye basarak güncellemeyi alır. Kullanıcının bir şey yapmasını (uygulamayı kapatmak, sekme değiştirmek) beklemeyiz.
+Bu uygulama mobilde webview olarak kullanılır ve **orada sayfa yenileme yolu yoktur**. Bu yüzden tasarım şudur: yayın tamamlanır
+tamamlanmaz, kullanıcı uygulamadaysa **"Yeni sürüm hazır" penceresi kendiliğinden açılır**; kullanıcı "Yenile"ye basarak güncellemeyi alır.
+Kullanıcının bir şey yapmasını (uygulamayı kapatmak, sekme değiştirmek, ekrana dokunmak) beklemeyiz.
 
 Bunu sağlayan şey `assets/js/update.js` içindeki **zamanlayıcıdır**:
 
 - Uygulama öndeyken her **20 saniyede** (`INTERVAL`) `version.json` kontrol edilir. Dosya birkaç bayttır, maliyeti önemsizdir.
 - "Öne gelme", "odak" ve "ekrana dokunma" olayları yalnızca **yedektir**. Webview'de bu olaylar güvenilir tetiklenmez
   (iPhone uygulamayı dondurabilir, olay hiç gelmeyebilir). Asıl güvence zamanlayıcıdır.
-- **`INTERVAL`, `MIN_GAP`, `INTERACTION_GAP` değerleri büyütülmez** (dakikalar mertebesine çıkarılırsa modal gecikir ve bu proje için
-  amaç bozulur). Yeni bir özellik eklerken bu zamanlayıcıyı durdurma ya da yavaşlatma.
+- **`INTERVAL`, `MIN_GAP`, `INTERACTION_GAP` değerleri büyütülmez** (dakikalar mertebesine çıkarılırsa modal gecikir ve proje amacı bozulur).
+  Yeni bir özellik eklerken bu zamanlayıcıyı durdurma ya da yavaşlatma. Kontrol betiği `INTERVAL` 60 sn'yi aşarsa hata verir.
 - Beklenen gecikme: GitHub Pages'in push sonrası siteyi yayınlaması (genelde 1-3 dk, bizim elimizde değil) **+ en çok yaklaşık 20 sn**.
-- Sayfayı kendisi yenileyen ya da uygulamayı baştan açan kullanıcı zaten yeni `index.html`'i alır; ona modal çıkmaz, çünkü sayfa ile sunucu
-  aynı build'dedir. Bu normaldir.
-- Modal'ın çıkmadığı bir durumda önce `version.json`'ı tarayıcıdan aç ve `build` sayısına bak (bölüm 8).
-
-**Teşhis yazısı:** `update.js` içindeki `SHOW_STATUS = true` iken sol altta küçük bir yazı görünür: `Sürüm N · sunucu M · saat ✓`.
-N sayfanın build'i, M sunucudan okunan build'dir, `✓/✗` son kontrolün başarısını gösterir. Test bitince `false` yapılır
-(bu da bir değişikliktir: `update.js?v` ve build artırılır).
+- 08.12.2026'da gerçek telefonda doğrulandı: uygulama açıkken build yayınlanınca modal yaklaşık 5 sn içinde kendiliğinden açıldı.
 
 ## 3. Sürüm zinciri
 
@@ -67,7 +73,7 @@ Tarayıcı dosyaları şu sırayla yükler. **Zincirin her halkası değişirse 
 
 ```
 index.html
- ├─ DIYETISTAN_BUILD        (index.html içinde, ör. window.DIYETISTAN_BUILD = 23)
+ ├─ DIYETISTAN_BUILD        (index.html içinde, ör. window.DIYETISTAN_BUILD = 24)
  ├─ assets/css/*.css?v=N    (index.html içindeki <link> satırları)
  ├─ assets/js/update.js?v=N
  ├─ assets/js/config.js?v=N
@@ -94,48 +100,49 @@ artırılmalıdır. Artırılmazsa tarayıcı eski `auth.js`'i önbellekten alı
 | `assets/js/auth.js` | `index.html` içindeki `auth.js?v` + **build** |
 | `assets/js/update.js`, `config.js`, `sidebar.js` | `index.html` içindeki ilgili `?v` + **build** |
 | `index.html` ya da `manifest.json` | **build** |
-| `version.json` | Yalnızca build'in kendisi (aşağıya bak) |
+| `version.json` | Yalnızca build'in kendisi |
+| `README.md`, `tools/`, `supabase/` | Hiçbiri (tarayıcıya yüklenmez) |
 
 "**build**" demek: `index.html` içindeki `DIYETISTAN_BUILD` **ve** `version.json` içindeki `build`, ikisi de **aynı sayıya** artar
-(son yayındakinden en az 1 büyük).
-
-Yalnızca yorum satırı değişse bile dosya değişmiş sayılır; yukarıdaki tablo geçerlidir.
-
-**İstisna:** Tarayıcının hiç yüklemediği dosyalar (`README.md`, `supabase/` altındaki kaynaklar) kullanıcı tarafını etkilemez; bunlar için
-build artırılmaz.
+(son yayındakinden en az 1 büyük). Yalnızca yorum satırı değişse bile dosya değişmiş sayılır; yukarıdaki tablo geçerlidir.
 
 ## 5. Adım adım yayın
 
 1. Değişikliği yap.
-2. Yukarıdaki tabloya göre değişen her dosyanın `?v=N` numarasını 1 artır (zincirdeki `auth.js` halkası dahil).
+2. Tabloya (bölüm 4) göre değişen her dosyanın `?v=N` numarasını 1 artır (zincirdeki `auth.js` halkası dahil).
 3. `DIYETISTAN_BUILD` (index.html) ve `version.json` içindeki `build` sayısını **aynı** yeni sayıya getir.
-4. Aşağıdaki kontrol listesini işaretle.
-5. Commit + push. GitHub Pages'in dağıtımını bekle (birkaç dakika sürebilir).
-6. **Yayından sonra doğrula** (bölüm 7).
+4. **`python3 tools/surum-kontrol.py <yeni klasör> <son yayın klasörü>` çalıştır** (bölüm 12). "TAMAM" görmeden devam etme.
+5. Bölüm 6'daki kontrol listesini işaretle.
+6. Commit + push (değişen **tüm** dosyalar commit'e dahil olmalı). GitHub Pages'in dağıtımını bekle.
+7. **Yayından sonra doğrula** (bölüm 7).
 
 ## 6. Yayından önce zorunlu kontrol listesi
 
+- [ ] `tools/surum-kontrol.py` "TAMAM" verdi mi? (Uyarı varsa nedenini anla.)
 - [ ] İçeriği değişen her dosyanın `?v=N` numarası arttı mı? (`index.html`'de görünenler **ve** `auth.js` listesindekiler)
 - [ ] `auth.js` değiştiyse `index.html` içindeki `auth.js?v=N` de arttı mı?
-- [ ] `DIYETISTAN_BUILD`, son yayındakinden **büyük** mü?
-- [ ] `version.json` `build` ile `DIYETISTAN_BUILD` **aynı** mı?
+- [ ] `DIYETISTAN_BUILD`, son yayındakinden **büyük** mü ve `version.json` `build` ile **aynı** mı?
 - [ ] Aynı build ile ikinci kez yayın yapmıyorum, değil mi? (Düzeltme de yeni build ister.)
-- [ ] Değişen tüm dosyalar commit'e dahil mi? (Yalnızca `index.html` ya da yalnızca `app.js` yüklenip diğerleri unutulursa zincir kopar.)
+- [ ] `update.js` içinde `SHOW_STATUS = false` mı? (Teşhis yazısı normalde kapalıdır.)
+- [ ] Değişen tüm dosyalar commit'e dahil mi? (Yalnızca bir kısmı yüklenirse zincir kopar.)
 
 ## 7. Yayından sonra doğrulama
 
 1. Tarayıcıda `https://okanefe0101.github.io/diyetistan/version.json` aç. Beklenen: yeni build sayısı.
    - Eski sayı görünüyorsa Pages henüz dağıtmamış ya da push eksik; bekle ya da kontrol et.
-2. Uygulama eski sürümde açıkken öne getir. Beklenen: "Yeni sürüm hazır" penceresi (en geç birkaç dakika içinde).
+2. **Modal testi (telefonda):** Uygulamayı eski sürümde **açık** tut, yenileme/kapatma yapma. Yayın tamamlanınca en geç yaklaşık 20 sn içinde
+   "Yeni sürüm hazır" kendiliğinden açılmalı.
 3. "Yenile"ye bas. Beklenen: yeni arayüz.
+4. Modal çıkmıyorsa: `version.json` ne diyor? Cihazda sayfa zaten yenilenmiş mi? Gerekirse teşhis yazısını aç (bölüm 13).
 
 ## 8. Sorun giderme
 
 | Belirti | Büyük olasılıkla sebep | Çözüm |
 | --- | --- | --- |
 | Pencere çıkmıyor, `version.json` eski build'i gösteriyor | Yayın tamamlanmadı ya da push eksik | Dağıtımı bekle, dosyaların gerçekten yüklendiğini kontrol et |
-| Pencere çıkmıyor, `version.json` yeni build'i gösteriyor, ama cihazda zaten o build açık | Aynı build ile ikinci yayın | Build'i 1 daha artırıp yeniden yayınla |
+| Pencere çıkmıyor, `version.json` yeni build'i gösteriyor, ama cihazda zaten o build açık | Aynı build ile ikinci yayın ya da sayfa zaten yenilenmiş | Gerekirse build'i 1 daha artırıp yeniden yayınla |
 | Pencere çıktı, "Yenile"den sonra yine **eski ekran** | `auth.js?v` (ya da başka `?v`) artırılmadı, önbellekteki eski dosya kullanılıyor | Zincirdeki unutulan `?v`'yi artır + build artır |
+| Pencere dakikalar sonra çıkıyor | `update.js` `INTERVAL` büyütülmüş ya da zamanlayıcı bozulmuş | `INTERVAL` = 20 sn olmalı (bölüm 2.1) |
 | "Güncelleme tamamlanamadı" | Sayfa önbelleği henüz tazelenmedi | Birkaç dakika sonra "Tekrar dene" |
 
 ## 9. Geri alma
@@ -146,7 +153,41 @@ build artırılmaz.
 
 ## 10. Yapay zeka (Claude vb.) ile çalışırken
 
-- Bu bölümü her oturumun başında oku ve her değişiklikten sonra kontrol listesini **çalıştır**, sonra teslim et.
-- Paketi/dosyaları teslim etmeden önce son yayınla karşılaştır: değişen her dosyanın `?v` numarası arttı mı, build arttı mı, iki build eşit mi.
-- Sürüm sayıları aynı bilgiyi birçok yerde tekrar eder (`index.html` ×2 satır grubu, `auth.js` listesi, `version.json`); tek bir yeri düzeltmek yetmez.
+- Bu bölümü (SÜRÜM KURALI) her oturumun başında oku.
+- Dosyaları/paketi teslim etmeden önce **`tools/surum-kontrol.py`'yi son yayınla karşılaştırarak çalıştır** ve sonucunu kullanıcıya bildir. "TAMAM" yoksa teslim etme.
+- Sürüm sayıları aynı bilgiyi birçok yerde tekrar eder (`index.html` içindeki satırlar, `auth.js` listesi, `version.json`); tek bir yeri düzeltmek yetmez.
+- "Güncelleme gelmedi" şikâyetinde önce tahmin yürütme: `version.json` ve (açıksa) teşhis yazısı ne diyor, sorusuyla başla; sonra bölüm 8'e bak.
 - Bu kuralla çelişen bir istek gelirse önce sor.
+
+## 11. Yaşanan olaylar (08.12.2026) ve alınan önlemler
+
+Aynı gün üç kez güncelleme kullanıcıya ulaşmadı. Kök nedenler ve önlemleri:
+
+| # | Ne oldu | Kök neden | Önlem |
+| --- | --- | --- | --- |
+| 1 | `app.js` değişti, `auth.js` listesindeki `app.js?v` artırıldı, build artırıldı; ama ekranda eski tablo çıktı | `auth.js` dosyasının **kendisi** değişti ama `index.html`'deki `auth.js?v` artırılmadı; tarayıcı eski `auth.js`'i önbellekten aldı | Zincir bölüm 3'te anlatıldı; betik bunu yakalar (bölüm 12) |
+| 2 | Düzeltilmiş dosyalar yüklendi ama "Yeni sürüm hazır" hiç çıkmadı | Build sayısı aynı kaldı (19 → 19); cihazda o build zaten açıktı | "Aynı build ile ikinci yayın yapılmaz" (bölüm 0 ve 9); betik build artışını denetler |
+| 3 | Uygulama açıkken modal dakikalarca gelmedi | Kontrol olay tabanlıydı (öne gelme/dokunma), zamanlayıcı 10 dk'ydı; webview'de olaylar güvenilmez | `INTERVAL` 20 sn'ye indi (bölüm 2.1); betik `INTERVAL` > 60 sn ise hata verir |
+
+## 12. Kontrol betiği: `tools/surum-kontrol.py`
+
+Salt okunurdur, ağa bağlanmaz. Python 3 gerekir.
+
+```
+python3 tools/surum-kontrol.py <YENİ_KLASÖR> <SON_YAYINLANAN_KLASÖR>
+```
+
+Son yayınlanan klasörü almak için (git ile): `mkdir son && git archive HEAD | tar -x -C son` (değişiklikleri commit etmeden önce).
+Ya da son yayında kullandığın zip'i bir klasöre aç.
+
+Denetledikleri: değişen dosyaların `?v` numarası arttı mı (auth.js zinciri dahil), tarayıcıya yüklenen bir dosya değiştiyse build arttı mı,
+`index.html` ve `version.json` build'i eşit mi, `update.js` `INTERVAL` ≤ 60 sn mi. Uyarı: `SHOW_STATUS = true` ise.
+Çıkış kodu 0 = TAMAM, 1 = HATA (yayınlama). `README.md`, `tools/`, `supabase/` değişiklikleri build gerektirmez.
+
+## 13. Teşhis yazısı (`SHOW_STATUS`)
+
+`update.js` içindeki `SHOW_STATUS` normalde **`false`**'tur. `true` yapılırsa sol altta küçük bir yazı görünür:
+`Sürüm N · sunucu M · saat ✓`. N sayfanın build'i, M sunucudan okunan build'dir, `✓/✗` son kontrolün başarısını gösterir;
+`↻` bu açılışın, eski sayfanın otomatik tazelenmesiyle geldiğini belirtir. Güncelleme sorunlarını teşhis etmek için geçici açılır.
+Açmak ve kapatmak da birer değişikliktir: `update.js?v` ve build artırılır. Test bitince tekrar `false` yapılır.
+Yayın öncesi kontrol betiği `true` ise uyarı verir.

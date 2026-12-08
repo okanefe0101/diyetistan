@@ -46,8 +46,8 @@
     var TICK = 5 * 1000; // uyku/dondurma algılayıcı: iPhone sayfayı dondurunca zamanlayıcı durur, uyanınca arada büyük boşluk görülür
     var SLEEP_GAP = 20 * 1000;
     var INTERACTION_GAP = 20 * 1000; // ekrana dokunulunca son başarılı kontrol bundan eskiyse kontrol edilir
-    // TEST YARDIMCISI (şu an KAPALI): açılırsa sol altta küçük "Sürüm N · sunucu M · saat ✓" yazısı gösterir; bayat sayfa tazelemesinden gelindiyse sürümün yanında ↻ görünür. Teşhis gerekirse true yapılıp yeni build yüklenir.
-    var SHOW_STATUS = true;
+    // TEST YARDIMCISI (normalde KAPALI; 08.12.2026'da açılıp doğrulandı, ayrıntı README bölüm 13): açılırsa sol altta küçük "Sürüm N · sunucu M · saat ✓" yazısı gösterir; bayat sayfa tazelemesinden gelindiyse sürümün yanında ↻ görünür. Teşhis gerekirse true yapılıp yeni build yüklenir.
+    var SHOW_STATUS = false;
     var CACHE_WINDOW = 10 * 60 * 1000; // GitHub Pages sayfa önbelleği (~10 dk): bu süre içindeki başarısız deneme "tamamlanamadı" sayılır
 
     var checking = false;
