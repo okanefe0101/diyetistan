@@ -4854,6 +4854,8 @@
         S.init();
         buildProductCategories();
         enhanceControls();
+        // Yönetim sayfasındaki kayıt penceresi de aynı özel takvimi kullanır.
+        window.DiyetistanControls = { enhanceDate: enhanceDate };
         buildScorePickers();
         ["weight"].forEach(resetEntryForm);
         bindEvents();

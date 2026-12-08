@@ -5343,11 +5343,52 @@ body.app-loading {
         min-height: 160px;
     }
 
+    & .admin-records-msg,
     & .admin-records-content {
         display: flex;
         flex-direction: column;
         gap: var(--space-16);
         width: 100%;
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    & .admin-records-msg {
+        align-items: flex-start;
+        gap: var(--space-12);
+    }
+
+    & .admin-records-results {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-16);
+    }
+
+    /* Hazır aralıklar yalnızca içeriği kadar yer kaplar; tarih seçici hemen sağında durur */
+    & .admin-records-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-12);
+    }
+
+    & .admin-records-range {
+        display: flex;
+        align-items: center;
+        gap: var(--space-8);
+        min-width: 0;
+    }
+
+    & .admin-records-range-sep {
+        color: var(--color-text-muted);
+    }
+
+    /* Bitiş takvimi sağa hizalı açılır; pencere kenarından taşıp yatay kaydırma çıkarmaz */
+    & .admin-records-range .custom-date:last-child .custom-date-popover {
+        left: auto;
+        right: 0;
     }
 
     & .admin-records-cards {
@@ -5480,6 +5521,29 @@ body.app-loading {
 }
 
 @media (max-width: 880px) {
+    .admin-dialog.admin-records {
+        & .admin-records-segmented {
+            display: flex;
+            width: 100%;
+
+            & .segmented-button {
+                flex: 1 1 0;
+            }
+        }
+
+        & .admin-records-range {
+            width: 100%;
+
+            & .custom-date {
+                flex: 1 1 0;
+            }
+
+            & .custom-date-trigger {
+                width: 100%;
+            }
+        }
+    }
+
     .admin-dialog.admin-records {
         inset: 0;
         width: 100%;

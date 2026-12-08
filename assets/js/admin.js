@@ -1267,13 +1267,88 @@
 
         var body = el("div", "admin-records-body");
         body.setAttribute("aria-live", "polite");
+        var msg = el("div", "admin-records-msg");
+        var content = el("div", "admin-records-content");
+        content.hidden = true;
+
+        // Aralık araç çubuğu pencere ömrü boyunca bir kez kurulur; yalnızca altındaki sonuçlar yenilenir.
+        var toolbar = el("div", "admin-records-toolbar");
+        var seg = el("div", "segmented admin-records-segmented");
+        seg.setAttribute("data-segmented", "admin-records-range");
+        seg.setAttribute("role", "group");
+        seg.setAttribute("aria-label", "Gün aralığı");
+        RECORD_RANGES.forEach(function (o) {
+            var b = el("button", "segmented-button", o[1]);
+            b.type = "button";
+            b.setAttribute("data-value", String(o[0]));
+            seg.appendChild(b);
+        });
+        // app.js belge düzeyinde .segmented-button tıklamalarını dinler; bu tıklamalar ona ulaşmasın.
+        seg.addEventListener("click", function (e) {
+            e.stopPropagation();
+            var b = e.target.closest(".segmented-button");
+            if (!b || !recordsData) {
+                return;
+            }
+            var end = global.DiyetistanUtil.today();
+            setRecordsRange(global.DiyetistanUtil.addDays(end, -(Number(b.getAttribute("data-value")) - 1)), end);
+        });
+        toolbar.appendChild(seg);
+
+        var range = el("div", "admin-records-range");
+        var startInput = el("input", "date-picker-input");
+        startInput.type = "date";
+        startInput.setAttribute("aria-label", "Başlangıç tarihi");
+        var endInput = el("input", "date-picker-input");
+        endInput.type = "date";
+        endInput.setAttribute("aria-label", "Bitiş tarihi");
+        range.appendChild(startInput);
+        range.appendChild(el("span", "admin-records-range-sep", "–"));
+        range.appendChild(endInput);
+        toolbar.appendChild(range);
+        content.appendChild(toolbar);
+
+        var results = el("div", "admin-records-results");
+        content.appendChild(results);
+        body.appendChild(msg);
+        body.appendChild(content);
         box.appendChild(body);
         recordsDlg.appendChild(box);
         document.body.appendChild(recordsDlg);
 
+        // Seçilen tarihler geçerliyse aralık olur. Başlangıç bitişten sonra, bitiş bugünden sonra seçilemez (takvimde pasif).
+        function onDateChange() {
+            var u = global.DiyetistanUtil;
+            if (u.isDateString(startInput.value) && u.isDateString(endInput.value) && startInput.value <= endInput.value) {
+                setRecordsRange(startInput.value, endInput.value);
+            } else {
+                syncRecordsToolbar();
+            }
+        }
+        startInput.addEventListener("change", onDateChange);
+        endInput.addEventListener("change", onDateChange);
+        // Uygulamanın özel takvimi (app.js); yüklenemezse yerel tarih alanı çalışmaya devam eder.
+        var controlsApi = global.DiyetistanControls;
+        if (controlsApi && typeof controlsApi.enhanceDate === "function") {
+            controlsApi.enhanceDate(startInput);
+            controlsApi.enhanceDate(endInput);
+        }
+
+        // Takvim açıkken Esc yalnızca takvimi kapatır, pencereyi değil.
+        var escWasCalendar = false;
+        recordsDlg.addEventListener("keydown", function (e) {
+            if (e.key === "Escape") {
+                escWasCalendar = !!recordsDlg.querySelector(".custom-date-popover:not([hidden])");
+            }
+        });
+
         // Esc ve arka plana tıklamak da geri okuyla aynı: kullanıcı detayına döner.
         recordsDlg.addEventListener("cancel", function (e) {
             e.preventDefault();
+            if (escWasCalendar) {
+                escWasCalendar = false;
+                return;
+            }
             backFromRecords();
         });
         recordsDlg.addEventListener("click", function (e) {
@@ -1281,24 +1356,27 @@
                 backFromRecords();
             }
         });
-        recordsRefs = { title: title, sub: sub, body: body };
+        recordsRefs = { title: title, sub: sub, body: body, msg: msg, content: content, results: results, seg: seg, start: startInput, end: endInput };
     }
 
     function recordsMessage(text, retry) {
-        recordsRefs.body.textContent = "";
-        recordsRefs.body.appendChild(el("p", "admin-records-message", text));
+        recordsRefs.content.hidden = true;
+        recordsRefs.msg.hidden = false;
+        recordsRefs.msg.textContent = "";
+        recordsRefs.msg.appendChild(el("p", "admin-records-message", text));
         if (retry) {
             var again = el("button", "button button--secondary");
             again.type = "button";
             again.appendChild(el("span", "button-label", "Tekrar dene"));
             again.addEventListener("click", loadRecords);
-            recordsRefs.body.appendChild(again);
+            recordsRefs.msg.appendChild(again);
         }
     }
 
     var recordsData = null; // yalnızca pencere açıkken bellekte
     var recordsUpdatedAt = null;
-    var recordsRange = 30; // 7 | 30 | 90 gün
+    var recordsStart = ""; // seçili aralık (YYYY-AA-GG), bitiş dahil
+    var recordsEnd = "";
     var RECORD_RANGES = [
         [7, "7 gün"],
         [30, "30 gün"],
@@ -1385,10 +1463,7 @@
         return sum / list.length;
     }
 
-    function recordsStats(data, days) {
-        var util = global.DiyetistanUtil;
-        var end = util.today();
-        var start = util.addDays(end, -(days - 1));
+    function recordsStats(data, start, end) {
         var weights = (Array.isArray(data.weights) ? data.weights : [])
             .filter(function (w) {
                 return w && typeof w.date === "string" && isNum(w.weight) && w.date >= start && w.date <= end;
@@ -1560,10 +1635,8 @@
         return item;
     }
 
-    function buildDayList(data, days) {
+    function buildDayList(data, start, end) {
         var util = global.DiyetistanUtil;
-        var end = util.today();
-        var start = util.addDays(end, -(days - 1));
         var all = data.days && typeof data.days === "object" ? data.days : {};
         var keys = Object.keys(all)
             .filter(function (k) {
@@ -1614,34 +1687,47 @@
         return card;
     }
 
-    function renderRecords() {
-        var util = global.DiyetistanUtil;
-        var st = recordsStats(recordsData, recordsRange);
-        var wrap = el("div", "admin-records-content");
+    function rangeDayCount(start, end) {
+        var u = global.DiyetistanUtil;
+        return Math.round((u.parseDate(end) - u.parseDate(start)) / 86400000) + 1;
+    }
 
-        var seg = el("div", "segmented admin-segmented");
-        seg.setAttribute("data-segmented", "admin-records-range");
-        seg.setAttribute("role", "group");
-        seg.setAttribute("aria-label", "Gün aralığı");
-        RECORD_RANGES.forEach(function (o) {
-            var b = el("button", "segmented-button" + (o[0] === recordsRange ? " segmented-button--active" : ""), o[1]);
-            b.type = "button";
-            b.setAttribute("data-value", String(o[0]));
-            b.setAttribute("aria-pressed", o[0] === recordsRange ? "true" : "false");
-            seg.appendChild(b);
+    // Araç çubuğunu seçili aralıkla eşitler: tarih alanları, takvim sınırları ve hazır aralık vurgusu.
+    function syncRecordsToolbar() {
+        var u = global.DiyetistanUtil;
+        var today = u.today();
+        var refs = recordsRefs;
+        refs.start.max = recordsEnd;
+        refs.end.min = recordsStart;
+        refs.end.max = today;
+        if (refs.start.value !== recordsStart) {
+            refs.start.value = recordsStart;
+        }
+        if (refs.end.value !== recordsEnd) {
+            refs.end.value = recordsEnd;
+        }
+        Array.prototype.forEach.call(refs.seg.querySelectorAll(".segmented-button"), function (b) {
+            var n = Number(b.getAttribute("data-value"));
+            var on = recordsEnd === today && recordsStart === u.addDays(today, -(n - 1));
+            b.classList.toggle("segmented-button--active", on);
+            b.setAttribute("aria-pressed", on ? "true" : "false");
         });
-        // app.js belge düzeyinde .segmented-button tıklamalarını dinler; bu tıklamalar ona ulaşmasın.
-        seg.addEventListener("click", function (e) {
-            e.stopPropagation();
-            var b = e.target.closest(".segmented-button");
-            if (!b || !recordsData) {
-                return;
-            }
-            recordsRange = Number(b.getAttribute("data-value")) || 30;
-            recordsShowAll = false;
-            renderRecords();
-        });
-        wrap.appendChild(seg);
+    }
+
+    function setRecordsRange(start, end) {
+        recordsStart = start;
+        recordsEnd = end;
+        recordsShowAll = false;
+        syncRecordsToolbar();
+        renderRecordsResults();
+    }
+
+    function renderRecordsResults() {
+        var util = global.DiyetistanUtil;
+        var st = recordsStats(recordsData, recordsStart, recordsEnd);
+        var total = rangeDayCount(recordsStart, recordsEnd);
+        var wrap = recordsRefs.results;
+        wrap.textContent = "";
 
         var cards = el("div", "admin-records-cards");
 
@@ -1677,15 +1763,19 @@
         );
 
         cards.appendChild(
-            recordCard("ti-calendar-check", "Kayıtlı gün", st.logged + " / " + recordsRange, "Seçili aralıkta kayıt girilen gün")
+            recordCard("ti-calendar-check", "Kayıtlı gün", st.logged + " / " + total, "Seçili aralıkta kayıt girilen gün")
         );
         wrap.appendChild(cards);
-        wrap.appendChild(buildDayList(recordsData, recordsRange));
-
+        wrap.appendChild(buildDayList(recordsData, recordsStart, recordsEnd));
         wrap.appendChild(el("p", "admin-records-updated", "Buluta son kayıt: " + formatDateTime(recordsUpdatedAt)));
+    }
 
-        recordsRefs.body.textContent = "";
-        recordsRefs.body.appendChild(wrap);
+    function renderRecords() {
+        recordsRefs.msg.hidden = true;
+        recordsRefs.msg.textContent = "";
+        recordsRefs.content.hidden = false;
+        syncRecordsToolbar();
+        renderRecordsResults();
     }
 
     function loadRecords() {
@@ -1717,7 +1807,9 @@
             buildRecords();
         }
         recordsRow = r;
-        recordsRange = 30;
+        var todayStr = global.DiyetistanUtil.today();
+        recordsEnd = todayStr;
+        recordsStart = global.DiyetistanUtil.addDays(todayStr, -29);
         recordsShowAll = false;
         recordsData = null;
         var name = displayName(r);
@@ -1735,7 +1827,15 @@
         recordsRow = null;
         recordsData = null; // veri bellekte tutulmaz
         if (recordsDlg && recordsDlg.open) {
-            recordsRefs.body.textContent = "";
+            recordsRefs.msg.textContent = "";
+            recordsRefs.results.textContent = "";
+            // Açık kalmış bir takvim bir sonraki açılışta görünmesin.
+            Array.prototype.forEach.call(recordsDlg.querySelectorAll(".custom-date-popover"), function (pop) {
+                pop.hidden = true;
+            });
+            Array.prototype.forEach.call(recordsDlg.querySelectorAll(".custom-date-trigger"), function (t) {
+                t.setAttribute("aria-expanded", "false");
+            });
             recordsDlg.close();
         }
     }
