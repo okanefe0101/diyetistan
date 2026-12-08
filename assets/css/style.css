@@ -5300,7 +5300,7 @@ body.app-loading {
 
 /* Salt okunur kayıt penceresi: masaüstünde ortada, mobilde tam ekran */
 .admin-records {
-    width: min(720px, calc(100% - 32px));
+    width: min(880px, calc(100% - 32px));
     max-height: 88dvh;
     overflow-y: auto;
     outline: none;
