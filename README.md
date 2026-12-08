@@ -67,7 +67,7 @@ Tarayıcı dosyaları şu sırayla yükler. **Zincirin her halkası değişirse 
 
 ```
 index.html
- ├─ DIYETISTAN_BUILD        (index.html içinde, ör. window.DIYETISTAN_BUILD = 22)
+ ├─ DIYETISTAN_BUILD        (index.html içinde, ör. window.DIYETISTAN_BUILD = 23)
  ├─ assets/css/*.css?v=N    (index.html içindeki <link> satırları)
  ├─ assets/js/update.js?v=N
  ├─ assets/js/config.js?v=N
