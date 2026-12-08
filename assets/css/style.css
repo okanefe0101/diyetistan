@@ -4789,6 +4789,45 @@ body.app-loading {
     white-space: nowrap;
 }
 
+/* Haftalık Kalori Dengesi: devrik tablo (satırlar ölçüt, sütunlar haftalar). Yalnızca bu tabloya uygulanır. */
+.data-table-wrap .data-table.data-table--compare {
+    table-layout: fixed;
+
+    & thead th {
+        padding-right: var(--space-8);
+        padding-left: var(--space-8);
+        white-space: normal;
+        line-height: 1.3;
+    }
+
+    & thead th:first-child,
+    & tbody td.data-table-cell--rowlabel {
+        width: 34%;
+        text-align: left;
+    }
+
+    & thead th .data-table-sub {
+        display: block;
+        color: var(--color-text-tertiary, var(--color-text-secondary));
+        font-size: var(--font-size-12);
+        font-weight: var(--font-weight-regular, 400);
+    }
+
+    & tbody td {
+        padding-right: var(--space-8);
+        padding-left: var(--space-8);
+    }
+
+    & tbody td.data-table-cell--rowlabel {
+        color: var(--color-text-secondary);
+        line-height: 1.3;
+    }
+
+    & tbody td.data-table-cell--numeric {
+        white-space: normal;
+    }
+}
+
 /* Tüm kullanıcılar görünür; .data-table-wrap'ın 340px sınırı burada uygulanmaz. */
 .admin-table-wrap {
     max-height: none;

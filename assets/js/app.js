@@ -2833,6 +2833,17 @@
     function balanceText(v) {
         return U.formatSigned(Math.round(v), 0, "kcal") + (v > 0 ? " açık" : v < 0 ? " fazla" : "");
     }
+    // Devrik tablo için kısa biçim: birim satır etiketinde olduğu için "kcal" yazılmaz.
+    function balanceCompact(v) {
+        return U.formatSigned(Math.round(v), 0) + (v > 0 ? " açık" : v < 0 ? " fazla" : "");
+    }
+    // "7–13 Ara" (aynı ay) ya da "30 Kas–6 Ara"; yıl yazılmaz.
+    function weekLabel(ws) {
+        var we = U.addDays(ws, 6);
+        var sameMonth = U.parseDate(ws).getMonth() === U.parseDate(we).getMonth();
+        var e = U.formatDate(we, "day");
+        return sameMonth ? U.parseDate(ws).getDate() + "–" + e : U.formatDate(ws, "day") + "–" + e;
+    }
     function balanceTone(v) {
         return v > 0 ? "positive" : v < 0 ? "warning" : "";
     }
@@ -2909,43 +2920,45 @@
         }
         statList("rCalorieBalance", stats);
 
-        var rows = order
-            .map(function (ws) {
-                var w = weeks[ws];
-                var avg = w.diffSum / w.days;
-                return (
-                    "<tr><td>" +
-                    U.formatDate(ws, "short") +
-                    " – " +
-                    U.formatDate(U.addDays(ws, 6), "short") +
-                    '</td><td class="data-table-cell data-table-cell--numeric">' +
-                    w.days +
-                    " / 7</td>" +
-                    '<td class="data-table-cell data-table-cell--numeric' +
-                    (w.noEntryDays > 0 ? " data-table-cell--warning" : "") +
-                    '">' +
-                    (w.noEntryDays > 0 ? String(w.noEntryDays) : "—") +
-                    "</td>" +
-                    '<td class="data-table-cell data-table-cell--numeric' +
-                    (w.diffSum === 0 ? "" : w.diffSum > 0 ? " data-table-cell--positive" : " data-table-cell--warning") +
-                    '">' +
-                    balanceText(w.diffSum) +
-                    "</td>" +
-                    '<td class="data-table-cell data-table-cell--numeric' +
-                    (avg === 0 ? "" : avg > 0 ? " data-table-cell--positive" : " data-table-cell--warning") +
-                    '">' +
-                    balanceText(avg) +
-                    "</td></tr>"
-                );
-            })
-            .reverse()
-            .join("");
-        setHtml(
-            "calorieBalanceRows",
-            '<table class="data-table"><thead><tr><th>Hafta</th><th class="data-table-cell data-table-cell--numeric">Gün</th><th class="data-table-cell data-table-cell--numeric">Kayıtsız gün</th><th class="data-table-cell data-table-cell--numeric">Toplam fark</th><th class="data-table-cell data-table-cell--numeric">Günlük ortalama</th></tr></thead><tbody>' +
-                rows +
-                "</tbody></table>",
-        );
+        // Devrik tablo: satırlar ölçüt, sütunlar haftalar (en yeni hafta solda). En fazla 2 hafta olduğu için
+        // 3 sütunla sınırlı kalır; mobilde yatay kaydırma gerekmez.
+        var curWeek = U.startOfWeek(range.end);
+        var cols = order.slice().reverse();
+        var head =
+            "<th></th>" +
+            cols
+                .map(function (ws) {
+                    return (
+                        '<th class="data-table-cell data-table-cell--numeric">' +
+                        weekLabel(ws) +
+                        (ws === curWeek ? '<span class="data-table-sub">Bu hafta</span>' : "") +
+                        "</th>"
+                    );
+                })
+                .join("");
+        function cell(text, tone) {
+            return '<td class="data-table-cell data-table-cell--numeric' + (tone ? " data-table-cell--" + tone : "") + '">' + text + "</td>";
+        }
+        function row(label, fn) {
+            return '<tr><td class="data-table-cell--rowlabel">' + label + "</td>" + cols.map(fn).join("") + "</tr>";
+        }
+        var rows =
+            row("Gün", function (ws) {
+                return cell(weeks[ws].days + " / 7");
+            }) +
+            row("Kayıtsız gün", function (ws) {
+                var n = weeks[ws].noEntryDays;
+                return cell(n > 0 ? String(n) : "—", n > 0 ? "warning" : "");
+            }) +
+            row("Toplam fark (kcal)", function (ws) {
+                var v = weeks[ws].diffSum;
+                return cell(balanceCompact(v), v === 0 ? "" : v > 0 ? "positive" : "warning");
+            }) +
+            row("Günlük ort. (kcal)", function (ws) {
+                var v = weeks[ws].diffSum / weeks[ws].days;
+                return cell(balanceCompact(v), v === 0 ? "" : v > 0 ? "positive" : "warning");
+            });
+        setHtml("calorieBalanceRows", '<table class="data-table data-table--compare"><thead><tr>' + head + "</tr></thead><tbody>" + rows + "</tbody></table>");
     }
 
     function reportWeight(data, range, col) {
