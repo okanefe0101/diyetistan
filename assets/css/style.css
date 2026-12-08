@@ -5364,6 +5364,119 @@ body.app-loading {
         font-size: var(--font-size-20, 20px);
         overflow-wrap: anywhere;
     }
+
+    & .admin-records-days {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-12);
+    }
+
+    & .admin-records-days-title {
+        font-size: var(--font-size-16);
+        font-weight: var(--font-weight-semibold);
+    }
+
+    & .admin-records-day-list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-8);
+        width: 100%;
+    }
+
+    & .admin-records-day {
+        background: var(--color-surface);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-medium);
+    }
+
+    & .admin-records-day-summary {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--space-4) var(--space-12);
+        padding: var(--space-12) var(--space-16);
+        cursor: pointer;
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+
+    & .admin-records-day-date {
+        font-weight: var(--font-weight-semibold);
+    }
+
+    & .admin-records-day-meta {
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-13);
+    }
+
+    & .admin-records-day-detail {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-12);
+        padding: 0 var(--space-16) var(--space-16);
+        border-top: 1px solid var(--color-border);
+        padding-top: var(--space-12);
+    }
+
+    & .admin-records-meal {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-4);
+    }
+
+    & .admin-records-meal-head,
+    & .admin-records-food,
+    & .admin-records-line {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-12);
+    }
+
+    & .admin-records-meal-head {
+        font-weight: var(--font-weight-semibold);
+    }
+
+    & .admin-records-food {
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-13);
+    }
+
+    & .admin-records-food-name,
+    & .admin-records-meal-name,
+    & .admin-records-line-label {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    & .admin-records-food-kcal,
+    & .admin-records-meal-kcal,
+    & .admin-records-line-value {
+        flex: none;
+        white-space: nowrap;
+    }
+
+    & .admin-records-extras {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-4);
+        padding-top: var(--space-8);
+        border-top: 1px dashed var(--color-border);
+        font-size: var(--font-size-13);
+    }
+
+    & .admin-records-line-label {
+        color: var(--color-text-secondary);
+    }
+
+    & .admin-records-day-empty {
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-13);
+    }
 }
 
 @media (max-width: 880px) {

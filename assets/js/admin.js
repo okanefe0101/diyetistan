@@ -1426,6 +1426,181 @@
         };
     }
 
+    var DAY_PREVIEW = 7; // ilk açılışta gösterilen gün sayısı
+    var recordsShowAll = false;
+
+    function mealKcal(m) {
+        var total = 0;
+        var has = false;
+        rawFoods(m).forEach(function (f) {
+            if (isNum(f.calories)) {
+                total += f.calories;
+                has = true;
+            }
+        });
+        return has ? total : null;
+    }
+
+    // Yemek adı; veritabanından seçilmiş ve birimi olan yemeklerde miktar da yazılır: "Beyaz peynir (150 g)".
+    function foodText(f) {
+        var name = typeof f.name === "string" ? f.name.trim() : "";
+        if (name && typeof f.product === "string" && isNum(f.amount) && f.amount > 0 && typeof f.unit === "string" && f.unit.trim()) {
+            return name + " (" + String(f.amount).replace(".", ",") + " " + f.unit.trim() + ")";
+        }
+        return name;
+    }
+
+    function mealHasEntry(m) {
+        return rawFoods(m).some(function (f) {
+            return foodText(f) !== "" || isNum(f.calories);
+        });
+    }
+
+    function dayDateLabel(k) {
+        return global.DiyetistanUtil.parseDate(k).toLocaleDateString("tr-TR", { weekday: "short", day: "numeric", month: "short" });
+    }
+
+    function dayLine(label, value) {
+        var row = el("div", "admin-records-line");
+        row.appendChild(el("span", "admin-records-line-label", label));
+        row.appendChild(el("span", "admin-records-line-value", value));
+        return row;
+    }
+
+    function buildDayDetail(day) {
+        var util = global.DiyetistanUtil;
+        var calc = global.DiyetistanCalc;
+        var box = el("div", "admin-records-day-detail");
+        var groups = [];
+        (Array.isArray(day.meals) ? day.meals : []).forEach(function (m, i) {
+            if (m && typeof m === "object") {
+                groups.push({ name: calc.mealName(i), meal: m });
+            }
+        });
+        (Array.isArray(day.snacks) ? day.snacks : []).forEach(function (m, i) {
+            if (m && typeof m === "object") {
+                groups.push({ name: calc.snackName(i), meal: m });
+            }
+        });
+        var any = false;
+        groups.forEach(function (g) {
+            if (!mealHasEntry(g.meal)) {
+                return;
+            }
+            any = true;
+            var meal = el("div", "admin-records-meal");
+            var kcal = mealKcal(g.meal);
+            var head = el("div", "admin-records-meal-head");
+            head.appendChild(el("span", "admin-records-meal-name", g.name));
+            head.appendChild(el("span", "admin-records-meal-kcal", kcal === null ? "—" : util.formatNumber(kcal, 0) + " kcal"));
+            meal.appendChild(head);
+            rawFoods(g.meal).forEach(function (f) {
+                var text = foodText(f);
+                if (!text && !isNum(f.calories)) {
+                    return;
+                }
+                var line = el("div", "admin-records-food");
+                line.appendChild(el("span", "admin-records-food-name", text || "Adsız yemek"));
+                line.appendChild(el("span", "admin-records-food-kcal", isNum(f.calories) ? util.formatNumber(f.calories, 0) + " kcal" : "—"));
+                meal.appendChild(line);
+            });
+            box.appendChild(meal);
+        });
+        if (!any) {
+            box.appendChild(el("p", "admin-records-day-empty", "Bu günde öğün kaydı yok."));
+        }
+
+        var extras = el("div", "admin-records-extras");
+        if (isNum(day.waterMl) && day.waterMl > 0) {
+            extras.appendChild(dayLine("Su", util.formatNumber(day.waterMl / 1000, 2) + " L"));
+        }
+        if (isNum(day.coffeeSpoons) && day.coffeeSpoons > 0) {
+            extras.appendChild(dayLine("Kahve", util.formatNumber(day.coffeeSpoons, 1) + " kaşık"));
+        }
+        if (isNum(day.milkMl) && day.milkMl > 0) {
+            extras.appendChild(dayLine("Süt", util.formatNumber(day.milkMl, 0) + " ml"));
+        }
+        if (isNum(day.sweet)) {
+            extras.appendChild(dayLine("Tatlı isteği", util.formatNumber(day.sweet, 0) + " / 10"));
+        }
+        if (isNum(day.hunger)) {
+            extras.appendChild(dayLine("Açlık hissi", util.formatNumber(day.hunger, 0) + " / 10"));
+        }
+        if (extras.childNodes.length) {
+            box.appendChild(extras);
+        }
+        return box;
+    }
+
+    function buildDayRow(k, day) {
+        var util = global.DiyetistanUtil;
+        var calc = global.DiyetistanCalc;
+        var item = el("details", "admin-records-day");
+        var sum = el("summary", "admin-records-day-summary");
+        sum.appendChild(el("span", "admin-records-day-date", dayDateLabel(k)));
+        var kcal = dayKcal(day);
+        var parts = [kcal === null ? "— kcal" : util.formatNumber(kcal, 0) + " kcal"];
+        if (isNum(day.waterMl) && day.waterMl > 0) {
+            parts.push(util.formatNumber(day.waterMl / 1000, 2) + " L");
+        }
+        var meals = rawMeals(day).filter(mealHasEntry).length;
+        if (meals > 0) {
+            parts.push(meals + " öğün");
+        }
+        sum.appendChild(el("span", "admin-records-day-meta", parts.join(" · ")));
+        item.appendChild(sum);
+        // Öğünler yalnızca gün açılınca oluşturulur.
+        var built = false;
+        item.addEventListener("toggle", function () {
+            if (item.open && !built) {
+                built = true;
+                item.appendChild(buildDayDetail(day));
+            }
+        });
+        return item;
+    }
+
+    function buildDayList(data, days) {
+        var util = global.DiyetistanUtil;
+        var end = util.today();
+        var start = util.addDays(end, -(days - 1));
+        var all = data.days && typeof data.days === "object" ? data.days : {};
+        var keys = Object.keys(all)
+            .filter(function (k) {
+                var d = all[k];
+                return util.isDateString(k) && k >= start && k <= end && d && typeof d === "object" && dayHasEntry(d);
+            })
+            .sort()
+            .reverse();
+        var box = el("div", "admin-records-days");
+        box.appendChild(el("h3", "admin-records-days-title", "Günlük kayıtlar"));
+        if (!keys.length) {
+            box.appendChild(el("p", "admin-records-message", "Bu aralıkta günlük kayıt yok."));
+            return box;
+        }
+        var list = el("div", "admin-records-day-list");
+        box.appendChild(list);
+        function fill() {
+            list.textContent = "";
+            keys.slice(0, recordsShowAll ? keys.length : DAY_PREVIEW).forEach(function (k) {
+                list.appendChild(buildDayRow(k, all[k]));
+            });
+        }
+        fill();
+        if (keys.length > DAY_PREVIEW) {
+            var more = el("button", "button button--secondary");
+            more.type = "button";
+            more.appendChild(el("span", "button-label", "Daha fazla göster (" + (keys.length - DAY_PREVIEW) + " gün)"));
+            more.addEventListener("click", function () {
+                recordsShowAll = true;
+                fill();
+                more.remove();
+            });
+            box.appendChild(more);
+        }
+        return box;
+    }
+
     function recordCard(icon, title, value, note) {
         var card = el("div", "summary-card");
         var head = el("div", "summary-card-header");
@@ -1463,6 +1638,7 @@
                 return;
             }
             recordsRange = Number(b.getAttribute("data-value")) || 30;
+            recordsShowAll = false;
             renderRecords();
         });
         wrap.appendChild(seg);
@@ -1504,6 +1680,7 @@
             recordCard("ti-calendar-check", "Kayıtlı gün", st.logged + " / " + recordsRange, "Seçili aralıkta kayıt girilen gün")
         );
         wrap.appendChild(cards);
+        wrap.appendChild(buildDayList(recordsData, recordsRange));
 
         wrap.appendChild(el("p", "admin-records-updated", "Buluta son kayıt: " + formatDateTime(recordsUpdatedAt)));
 
@@ -1541,6 +1718,7 @@
         }
         recordsRow = r;
         recordsRange = 30;
+        recordsShowAll = false;
         recordsData = null;
         var name = displayName(r);
         recordsRefs.title.textContent = name;
