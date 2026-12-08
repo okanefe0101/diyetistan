@@ -116,7 +116,7 @@
             doc.body.appendChild(statusEl);
         }
         var text = "Sürüm " + local;
-        if (refreshedAt && Date.now() - refreshedAt < 60 * 1000) {
+        if (refreshedAt && Date.now() - refreshedAt < 10 * 60 * 1000) {
             text += " ↻"; // bu açılış, bayat sayfa algılanıp otomatik tazelendikten sonra geldi
         }
         if (ok !== null) {
