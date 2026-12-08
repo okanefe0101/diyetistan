@@ -26,6 +26,8 @@
     var VERSION_URL = "version.json";
     var ATTEMPT_KEY = "diyetistan.update.attempt";
     var LAST_OK_KEY = "diyetistan.update.lastOk";
+    var SEEN_KEY = "diyetistan.update.seen"; // bu cihazda açılmış en yüksek sürüm
+    var STALE_KEY = "diyetistan.update.stale"; // bayat sayfa için son otomatik tazeleme
     var FETCH_TIMEOUT = 8000;
     var FLUSH_WAIT = 3000;
     var MIN_GAP = 30 * 1000; // iki kontrol arası en az süre
@@ -97,6 +99,7 @@
 
     /* ---------- Test yardımcısı: küçük durum yazısı ---------- */
     var statusEl = null;
+    var refreshedAt = 0; // bayat sayfa tazelemesinden gelindiyse o anın zamanı (yalnızca durum yazısı için)
     function pad(n) {
         return (n < 10 ? "0" : "") + n;
     }
@@ -113,6 +116,9 @@
             doc.body.appendChild(statusEl);
         }
         var text = "Sürüm " + local;
+        if (refreshedAt && Date.now() - refreshedAt < 60 * 1000) {
+            text += " ↻"; // bu açılış, bayat sayfa algılanıp otomatik tazelendikten sonra geldi
+        }
         if (ok !== null) {
             var d = new Date();
             if (ok && remoteBuild !== null) {
@@ -433,6 +439,41 @@
     }
 
     lastOkAt = Number(lsGet(LAST_OK_KEY)) || 0;
+
+    /* ---------- Bayat sayfa algılama ----------
+       Ana ekran kısayolu başlangıç adresi için eski index.html'i önbellekten verebilir.
+       Bu cihazda daha yüksek bir sürüm daha önce açıldıysa şu anki sayfa bayattır:
+       pencere göstermeden bir kez taze sayfa (?r= ekiyle) istenir. Döngüye girmemek için
+       CACHE_WINDOW içinde en fazla bir kez denenir; olmazsa normal pencere akışı sürer. */
+    var seen = Number(lsGet(SEEN_KEY)) || 0;
+    if (local >= seen) {
+        lsSet(SEEN_KEY, String(local));
+        try {
+            var stOld = JSON.parse(lsGet(STALE_KEY));
+            if (stOld && typeof stOld.ts === "number") {
+                refreshedAt = stOld.ts;
+            }
+        } catch (e) {
+            /* yok say */
+        }
+        lsRemove(STALE_KEY);
+    } else {
+        var st0 = null;
+        try {
+            st0 = JSON.parse(lsGet(STALE_KEY));
+        } catch (e) {
+            st0 = null;
+        }
+        if (!(st0 && typeof st0.ts === "number" && Date.now() - st0.ts < CACHE_WINDOW)) {
+            lsSet(STALE_KEY, JSON.stringify({ to: seen, ts: Date.now() }));
+            try {
+                global.location.replace(global.location.pathname + "?r=" + seen + "." + Date.now() + global.location.hash);
+                return; // yönlendirme başladı; bu sayfada başka bir şey yapılmaz
+            } catch (e) {
+                /* yönlendirilemezse normal akış sürer */
+            }
+        }
+    }
     cleanUrl();
     // Açılışta
     if (doc.readyState === "loading") {
