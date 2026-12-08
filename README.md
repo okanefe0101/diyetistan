@@ -39,13 +39,35 @@ Sonuçları:
 - **Aynı build ile ikinci kez yayın yapılırsa**, o build'i zaten açmış olan cihazlarda pencere çıkmaz. Düzeltme yayını da yeni bir build gerektirir.
 - Pencere çıktıktan sonra bile yeni kod ancak dosyaların `?v=N` numaraları arttıysa gelir (aşağıdaki zincire bak).
 
+## 2.1. Mobil webview / ana ekran uygulaması: modal KENDİLİĞİNDEN açılmalı
+
+Bu uygulama mobilde webview (ana ekrana eklenmiş uygulama) olarak kullanılır ve **orada sayfa yenileme yolu yoktur**.
+Bu yüzden tasarım şudur: yayın tamamlanır tamamlanmaz, kullanıcı uygulamadaysa **"Yeni sürüm hazır" penceresi kendiliğinden açılır**;
+kullanıcı "Yenile"ye basarak güncellemeyi alır. Kullanıcının bir şey yapmasını (uygulamayı kapatmak, sekme değiştirmek) beklemeyiz.
+
+Bunu sağlayan şey `assets/js/update.js` içindeki **zamanlayıcıdır**:
+
+- Uygulama öndeyken her **20 saniyede** (`INTERVAL`) `version.json` kontrol edilir. Dosya birkaç bayttır, maliyeti önemsizdir.
+- "Öne gelme", "odak" ve "ekrana dokunma" olayları yalnızca **yedektir**. Webview'de bu olaylar güvenilir tetiklenmez
+  (iPhone uygulamayı dondurabilir, olay hiç gelmeyebilir). Asıl güvence zamanlayıcıdır.
+- **`INTERVAL`, `MIN_GAP`, `INTERACTION_GAP` değerleri büyütülmez** (dakikalar mertebesine çıkarılırsa modal gecikir ve bu proje için
+  amaç bozulur). Yeni bir özellik eklerken bu zamanlayıcıyı durdurma ya da yavaşlatma.
+- Beklenen gecikme: GitHub Pages'in push sonrası siteyi yayınlaması (genelde 1-3 dk, bizim elimizde değil) **+ en çok yaklaşık 20 sn**.
+- Sayfayı kendisi yenileyen ya da uygulamayı baştan açan kullanıcı zaten yeni `index.html`'i alır; ona modal çıkmaz, çünkü sayfa ile sunucu
+  aynı build'dedir. Bu normaldir.
+- Modal'ın çıkmadığı bir durumda önce `version.json`'ı tarayıcıdan aç ve `build` sayısına bak (bölüm 8).
+
+**Teşhis yazısı:** `update.js` içindeki `SHOW_STATUS = true` iken sol altta küçük bir yazı görünür: `Sürüm N · sunucu M · saat ✓`.
+N sayfanın build'i, M sunucudan okunan build'dir, `✓/✗` son kontrolün başarısını gösterir. Test bitince `false` yapılır
+(bu da bir değişikliktir: `update.js?v` ve build artırılır).
+
 ## 3. Sürüm zinciri
 
 Tarayıcı dosyaları şu sırayla yükler. **Zincirin her halkası değişirse kendi numarası da artmalıdır.**
 
 ```
 index.html
- ├─ DIYETISTAN_BUILD        (index.html içinde, ör. window.DIYETISTAN_BUILD = 21)
+ ├─ DIYETISTAN_BUILD        (index.html içinde, ör. window.DIYETISTAN_BUILD = 22)
  ├─ assets/css/*.css?v=N    (index.html içindeki <link> satırları)
  ├─ assets/js/update.js?v=N
  ├─ assets/js/config.js?v=N

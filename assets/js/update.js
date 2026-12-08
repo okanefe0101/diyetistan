@@ -13,6 +13,9 @@
    Yayın numarası iki yerde AYNI olmalıdır: index.html (DIYETISTAN_BUILD) ve version.json.
    !!! YAPAY ZEKA VE GELİŞTİRİCİ İÇİN: Projede her değişiklikte (küçük de olsa) bu iki sayıyı 1 artır ve değişen dosyaların ?v=N numarasını artır.
    Artırılmazsa kullanıcılar güncellemeyi göremez; ana ekran kısayolunda yenileme yolu yoktur.
+   WEBVIEW / ANA EKRAN UYGULAMASI: Sayfa yenileme yolu kapalıdır, bu yüzden yayın tamamlanır tamamlanmaz uygulama açıksa pencere
+   KENDİLİĞİNDEN açılmalıdır. Bunun için uygulama öndeyken her INTERVAL (20 sn) version.json kontrol edilir; olay tabanlı
+   tetikleyiciler (öne gelme, odak, dokunma) yalnızca yedektir, çünkü webview'de güvenilir değildir. INTERVAL'ı büyütme (ör. dakikalar).
    Pencere YALNIZCA sunucudaki version.json "build" > sayfadaki DIYETISTAN_BUILD ise çıkar. Aynı build ile yeniden yayın yapılırsa
    (içerik değişse bile) bu cihazlarda pencere çıkmaz. Ayrıca auth.js değişince index.html'deki auth.js?v de artmalıdır
    (index.html > auth.js > buildScripts zinciri). Ayrıntı ve zorunlu kontrol listesi: index.html başındaki yorum.
@@ -33,18 +36,18 @@
     var STALE_KEY = "diyetistan.update.stale"; // bayat sayfa için son otomatik tazeleme
     var FETCH_TIMEOUT = 8000;
     var FLUSH_WAIT = 3000;
-    var MIN_GAP = 30 * 1000; // iki kontrol arası en az süre
+    var MIN_GAP = 10 * 1000; // iki kontrol arası en az süre
     var MIN_GAP_STALE = 5 * 1000; // uzun süredir başarılı kontrol yoksa
     var STALE_AFTER = 6 * 60 * 60 * 1000;
-    var INTERVAL = 10 * 60 * 1000; // uygulama öndeyken düzenli kontrol
+    var INTERVAL = 20 * 1000; // uygulama öndeyken düzenli kontrol (webview'de "öne gelme" olayı güvenilmez; asıl güvence bu zamanlayıcıdır)
     // Başarısız kontrolde tekrar. iPhone'da uygulama öne gelir gelmez internet hazır olmayabilir; bu yüzden ilk denemeler hızlı.
     var RETRY_STEPS = [3 * 1000, 10 * 1000, 30 * 1000, 60 * 1000, 120 * 1000, 300 * 1000];
     var STUCK_AFTER = FETCH_TIMEOUT + 2000; // bu süreyi aşan istek "donmuş" sayılır (iPhone uygulamayı dondurunca olabilir)
     var TICK = 5 * 1000; // uyku/dondurma algılayıcı: iPhone sayfayı dondurunca zamanlayıcı durur, uyanınca arada büyük boşluk görülür
     var SLEEP_GAP = 20 * 1000;
-    var INTERACTION_GAP = 2 * 60 * 1000; // ekrana dokunulunca son başarılı kontrol bundan eskiyse kontrol edilir
+    var INTERACTION_GAP = 20 * 1000; // ekrana dokunulunca son başarılı kontrol bundan eskiyse kontrol edilir
     // TEST YARDIMCISI (şu an KAPALI): açılırsa sol altta küçük "Sürüm N · sunucu M · saat ✓" yazısı gösterir; bayat sayfa tazelemesinden gelindiyse sürümün yanında ↻ görünür. Teşhis gerekirse true yapılıp yeni build yüklenir.
-    var SHOW_STATUS = false;
+    var SHOW_STATUS = true;
     var CACHE_WINDOW = 10 * 60 * 1000; // GitHub Pages sayfa önbelleği (~10 dk): bu süre içindeki başarısız deneme "tamamlanamadı" sayılır
 
     var checking = false;
