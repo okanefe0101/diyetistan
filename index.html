@@ -11,11 +11,21 @@
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="Diyetistan" />
-        <script>window.DIYETISTAN_BUILD = 1;</script>
+        <!--
+            !!! ÖNEMLİ – YAPAY ZEKA VE GELİŞTİRİCİ İÇİN ZORUNLU KURAL !!!
+            Bu projede YAPILAN HER DEĞİŞİKLİKTE (küçük de olsa, yalnızca yorum da olsa) aşağıdakiler yapılmalıdır:
+              1) Değişen her dosyanın ?v=N numarası 1 artırılır (index.html'deki CSS/script satırları ve auth.js içindeki buildScripts listesi).
+              2) Aşağıdaki DIYETISTAN_BUILD sayısı 1 artırılır VE version.json içindeki "build" AYNI sayıya getirilir. İkisi her zaman aynı olmalıdır.
+            Neden: Ana ekran kısayolunda sayfayı yenilemenin yolu yoktur. Kullanıcı yeni sürüme yalnızca "Yeni sürüm hazır" penceresiyle geçer
+            (assets/js/update.js). Bu sayılar artmazsa pencere çıkmaz ve kullanıcılar sonsuza kadar eski sürümde kalır.
+            Yalnızca version.json'u artırıp buradaki sayıyı artırmazsan herkese pencere çıkar ama yenileme sorunu çözmez; tersini yaparsan kimseye çıkmaz.
+        -->
+        <script>window.DIYETISTAN_BUILD = 2;</script>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.34.0/dist/tabler-icons.min.css" />
+        <!-- ÖNEMLİ: Bir CSS dosyası değişirse aşağıdaki ?v=N numarasını artır. Ardından DIYETISTAN_BUILD ve version.json "build" sayısını da artır (yukarıdaki kurala bak). -->
         <link rel="stylesheet" href="assets/css/reset.css?v=1" />
         <link rel="stylesheet" href="assets/css/style.css?v=30" />
         <link rel="stylesheet" href="assets/css/auth.css?v=1" />
@@ -1156,10 +1166,15 @@
             </section>
         </div>
 
-        <script src="assets/js/update.js?v=1"></script>
+        <!--
+            ÖNEMLİ: Bir script dosyası değişirse ?v=N numarasını artır. Bu satırlar: update.js, config.js, auth.js, sidebar.js.
+            storage.js, database.js, charts.js, admin.js, app.js, notifications.js, presence.js numaraları assets/js/auth.js içindeki buildScripts listesindedir.
+            Her değişiklikte ayrıca DIYETISTAN_BUILD (yukarıda) ve version.json "build" sayısını AYNI sayıya artır. Aksi halde kullanıcılar güncellemeyi göremez.
+        -->
+        <script src="assets/js/update.js?v=2"></script>
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
         <script src="assets/js/config.js?v=3"></script>
-        <script src="assets/js/auth.js?v=30"></script>
+        <script src="assets/js/auth.js?v=31"></script>
         <script src="assets/js/sidebar.js?v=3"></script>
     </body>
 </html>

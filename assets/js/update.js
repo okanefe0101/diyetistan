@@ -11,6 +11,8 @@
    - Yenilemeden önce bekleyen veri buluta gönderilmeye çalışılır; olmazsa beklenmez, veri yerelde kalır.
    - Yenileme sonrası sürüm hâlâ uyuşmuyorsa döngüye girilmez; tek seferlik uyarı verilir.
    Yayın numarası iki yerde AYNI olmalıdır: index.html (DIYETISTAN_BUILD) ve version.json.
+   !!! YAPAY ZEKA VE GELİŞTİRİCİ İÇİN: Projede her değişiklikte (küçük de olsa) bu iki sayıyı 1 artır ve değişen dosyaların ?v=N numarasını artır.
+   Artırılmazsa kullanıcılar güncellemeyi göremez; ana ekran kısayolunda yenileme yolu yoktur.
 ========================================================================== */
 (function (global) {
     "use strict";

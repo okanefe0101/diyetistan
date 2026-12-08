@@ -12,6 +12,9 @@
     // admin.js yalnızca admin kullanıcıda, app.js'ten ÖNCE yüklenir (bölüm app.js açılırken hazır olmalı).
     // presence.js her kullanıcıda, app.js'ten SONRA yüklenir (DiyetistanStore'a ihtiyaç duyar).
     // notifications.js (yönetici bildirimleri) her kullanıcıda, presence.js'ten ÖNCE yüklenir (presence onu çağırır).
+    // !!! ÖNEMLİ (YAPAY ZEKA VE GELİŞTİRİCİ İÇİN): Aşağıdaki listedeki bir dosya değişirse onun ?v=N numarasını 1 artır.
+    // Her değişiklikte ayrıca index.html'deki DIYETISTAN_BUILD ile version.json'daki "build" sayısını AYNI sayıya artır.
+    // Ana ekran kısayolunda yenileme yolu yoktur; bu sayılar artmazsa kullanıcılar "Yeni sürüm hazır" penceresini görmez ve eski sürümde kalır.
     function buildScripts(isAdmin) {
         var list = ["assets/js/storage.js?v=11", "assets/js/database.js?v=10", "assets/js/charts.js?v=3"];
         if (isAdmin) {
