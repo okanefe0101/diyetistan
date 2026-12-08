@@ -5342,6 +5342,28 @@ body.app-loading {
         gap: var(--space-12);
         min-height: 160px;
     }
+
+    & .admin-records-content {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-16);
+        width: 100%;
+    }
+
+    & .admin-records-cards {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-12);
+    }
+
+    & .admin-records-cards .summary-card {
+        padding: var(--space-12) var(--space-16);
+    }
+
+    & .admin-records-cards .summary-card-value {
+        font-size: var(--font-size-20, 20px);
+        overflow-wrap: anywhere;
+    }
 }
 
 @media (max-width: 880px) {

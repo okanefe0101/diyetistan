@@ -1296,6 +1296,221 @@
         }
     }
 
+    var recordsData = null; // yalnızca pencere açıkken bellekte
+    var recordsUpdatedAt = null;
+    var recordsRange = 30; // 7 | 30 | 90 gün
+    var RECORD_RANGES = [
+        [7, "7 gün"],
+        [30, "30 gün"],
+        [90, "90 gün"],
+    ];
+
+    function isNum(v) {
+        return typeof v === "number" && isFinite(v);
+    }
+
+    // Kullanıcının kendi uygulamasındaki hesapla aynı mantık (Raporlar): öğün yemeklerinin kcal toplamı + kahve/süt kalorisi.
+    // Veri sunucudan ham geldiği için her alan tek tek doğrulanır.
+    function rawMeals(day) {
+        var out = [];
+        [day.meals, day.snacks].forEach(function (list) {
+            if (Array.isArray(list)) {
+                list.forEach(function (m) {
+                    if (m && typeof m === "object") {
+                        out.push(m);
+                    }
+                });
+            }
+        });
+        return out;
+    }
+
+    function rawFoods(m) {
+        return Array.isArray(m.foods)
+            ? m.foods.filter(function (f) {
+                  return f && typeof f === "object";
+              })
+            : [];
+    }
+
+    function dayKcal(day) {
+        var total = 0;
+        var has = false;
+        rawMeals(day).forEach(function (m) {
+            rawFoods(m).forEach(function (f) {
+                if (isNum(f.calories)) {
+                    total += f.calories;
+                    has = true;
+                }
+            });
+        });
+        var coffee = isNum(day.coffeeSpoons) ? day.coffeeSpoons : 0;
+        var milk = isNum(day.milkMl) ? day.milkMl : 0;
+        var calc = global.DiyetistanCalc;
+        if (calc && (coffee > 0 || milk > 0)) {
+            var drinks = calc.drinkCalories({ coffeeSpoons: coffee, milkMl: milk }).total;
+            if (drinks > 0) {
+                total += drinks;
+                has = true;
+            }
+        }
+        return has ? total : null;
+    }
+
+    function dayHasEntry(day) {
+        if (isNum(day.waterMl) && day.waterMl > 0) {
+            return true;
+        }
+        if ((isNum(day.coffeeSpoons) && day.coffeeSpoons > 0) || (isNum(day.milkMl) && day.milkMl > 0)) {
+            return true;
+        }
+        if (isNum(day.sweet) || isNum(day.hunger)) {
+            return true;
+        }
+        return rawMeals(day).some(function (m) {
+            return rawFoods(m).some(function (f) {
+                return (typeof f.name === "string" && f.name.trim() !== "") || isNum(f.calories);
+            });
+        });
+    }
+
+    function average(list) {
+        if (!list.length) {
+            return null;
+        }
+        var sum = 0;
+        list.forEach(function (v) {
+            sum += v;
+        });
+        return sum / list.length;
+    }
+
+    function recordsStats(data, days) {
+        var util = global.DiyetistanUtil;
+        var end = util.today();
+        var start = util.addDays(end, -(days - 1));
+        var weights = (Array.isArray(data.weights) ? data.weights : [])
+            .filter(function (w) {
+                return w && typeof w.date === "string" && isNum(w.weight) && w.date >= start && w.date <= end;
+            })
+            .sort(function (a, b) {
+                return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
+            });
+        var kcal = [];
+        var water = [];
+        var logged = 0;
+        var allDays = data.days && typeof data.days === "object" ? data.days : {};
+        Object.keys(allDays).forEach(function (k) {
+            var day = allDays[k];
+            if (k < start || k > end || !day || typeof day !== "object") {
+                return;
+            }
+            if (dayHasEntry(day)) {
+                logged++;
+            }
+            var c = dayKcal(day);
+            if (c !== null) {
+                kcal.push(c);
+            }
+            if (isNum(day.waterMl) && day.waterMl > 0) {
+                water.push(day.waterMl);
+            }
+        });
+        return {
+            weights: weights,
+            avgKcal: average(kcal),
+            kcalDays: kcal.length,
+            avgWater: average(water),
+            waterDays: water.length,
+            logged: logged,
+        };
+    }
+
+    function recordCard(icon, title, value, note) {
+        var card = el("div", "summary-card");
+        var head = el("div", "summary-card-header");
+        var i = el("i", "summary-card-header-icon ti " + icon);
+        i.setAttribute("aria-hidden", "true");
+        head.appendChild(i);
+        head.appendChild(el("span", "summary-card-header-title", title));
+        card.appendChild(head);
+        card.appendChild(el("div", "summary-card-value", value));
+        card.appendChild(el("p", "summary-card-note summary-card-note--muted", note));
+        return card;
+    }
+
+    function renderRecords() {
+        var util = global.DiyetistanUtil;
+        var st = recordsStats(recordsData, recordsRange);
+        var wrap = el("div", "admin-records-content");
+
+        var seg = el("div", "segmented admin-segmented");
+        seg.setAttribute("data-segmented", "admin-records-range");
+        seg.setAttribute("role", "group");
+        seg.setAttribute("aria-label", "Gün aralığı");
+        RECORD_RANGES.forEach(function (o) {
+            var b = el("button", "segmented-button" + (o[0] === recordsRange ? " segmented-button--active" : ""), o[1]);
+            b.type = "button";
+            b.setAttribute("data-value", String(o[0]));
+            b.setAttribute("aria-pressed", o[0] === recordsRange ? "true" : "false");
+            seg.appendChild(b);
+        });
+        // app.js belge düzeyinde .segmented-button tıklamalarını dinler; bu tıklamalar ona ulaşmasın.
+        seg.addEventListener("click", function (e) {
+            e.stopPropagation();
+            var b = e.target.closest(".segmented-button");
+            if (!b || !recordsData) {
+                return;
+            }
+            recordsRange = Number(b.getAttribute("data-value")) || 30;
+            renderRecords();
+        });
+        wrap.appendChild(seg);
+
+        var cards = el("div", "admin-records-cards");
+
+        var weightValue = "—";
+        var weightNote = "Bu aralıkta kilo kaydı yok.";
+        if (st.weights.length) {
+            var first = st.weights[0];
+            var last = st.weights[st.weights.length - 1];
+            weightValue = util.formatNumber(last.weight, 1) + " kg";
+            weightNote =
+                st.weights.length === 1
+                    ? "Aralıkta tek kayıt"
+                    : "Değişim " + util.formatSigned(last.weight - first.weight, 1, "kg") + " (" + st.weights.length + " kayıt)";
+        }
+        cards.appendChild(recordCard("ti-scale", "Son kilo", weightValue, weightNote));
+
+        cards.appendChild(
+            recordCard(
+                "ti-flame",
+                "Ortalama kalori",
+                st.avgKcal === null ? "—" : util.formatNumber(st.avgKcal, 0) + " kcal",
+                st.avgKcal === null ? "Bu aralıkta kalori kaydı yok." : st.kcalDays + " günün ortalaması"
+            )
+        );
+
+        cards.appendChild(
+            recordCard(
+                "ti-droplet",
+                "Ortalama su",
+                st.avgWater === null ? "—" : util.formatNumber(st.avgWater / 1000, 2) + " L",
+                st.avgWater === null ? "Bu aralıkta su kaydı yok." : st.waterDays + " günün ortalaması"
+            )
+        );
+
+        cards.appendChild(
+            recordCard("ti-calendar-check", "Kayıtlı gün", st.logged + " / " + recordsRange, "Seçili aralıkta kayıt girilen gün")
+        );
+        wrap.appendChild(cards);
+
+        wrap.appendChild(el("p", "admin-records-updated", "Buluta son kayıt: " + formatDateTime(recordsUpdatedAt)));
+
+        recordsRefs.body.textContent = "";
+        recordsRefs.body.appendChild(wrap);
+    }
+
     function loadRecords() {
         var request = ++recordsRequest;
         recordsMessage("Kayıtlar yükleniyor…");
@@ -1314,10 +1529,9 @@
                 recordsMessage("Bu kullanıcının henüz kaydı yok.");
                 return;
             }
-            recordsMessage(weights + " kilo kaydı ve " + days + " günlük kayıt bulundu.");
-            recordsRefs.body.appendChild(
-                el("p", "admin-records-updated", "Buluta son kayıt: " + formatDateTime(res.data.updated_at))
-            );
+            recordsData = data;
+            recordsUpdatedAt = res.data.updated_at;
+            renderRecords();
         });
     }
 
@@ -1326,6 +1540,8 @@
             buildRecords();
         }
         recordsRow = r;
+        recordsRange = 30;
+        recordsData = null;
         var name = displayName(r);
         recordsRefs.title.textContent = name;
         var uname = r.username ? String(r.username) : "";
@@ -1339,6 +1555,7 @@
     function closeRecords() {
         recordsRequest++;
         recordsRow = null;
+        recordsData = null; // veri bellekte tutulmaz
         if (recordsDlg && recordsDlg.open) {
             recordsRefs.body.textContent = "";
             recordsDlg.close();
