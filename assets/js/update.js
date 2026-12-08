@@ -13,6 +13,9 @@
    Yayın numarası iki yerde AYNI olmalıdır: index.html (DIYETISTAN_BUILD) ve version.json.
    !!! YAPAY ZEKA VE GELİŞTİRİCİ İÇİN: Projede her değişiklikte (küçük de olsa) bu iki sayıyı 1 artır ve değişen dosyaların ?v=N numarasını artır.
    Artırılmazsa kullanıcılar güncellemeyi göremez; ana ekran kısayolunda yenileme yolu yoktur.
+   Pencere YALNIZCA sunucudaki version.json "build" > sayfadaki DIYETISTAN_BUILD ise çıkar. Aynı build ile yeniden yayın yapılırsa
+   (içerik değişse bile) bu cihazlarda pencere çıkmaz. Ayrıca auth.js değişince index.html'deki auth.js?v de artmalıdır
+   (index.html > auth.js > buildScripts zinciri). Ayrıntı ve zorunlu kontrol listesi: index.html başındaki yorum.
 ========================================================================== */
 (function (global) {
     "use strict";

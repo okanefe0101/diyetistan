@@ -19,8 +19,26 @@
             Neden: Ana ekran kısayolunda sayfayı yenilemenin yolu yoktur. Kullanıcı yeni sürüme yalnızca "Yeni sürüm hazır" penceresiyle geçer
             (assets/js/update.js). Bu sayılar artmazsa pencere çıkmaz ve kullanıcılar sonsuza kadar eski sürümde kalır.
             Yalnızca version.json'u artırıp buradaki sayıyı artırmazsan herkese pencere çıkar ama yenileme sorunu çözmez; tersini yaparsan kimseye çıkmaz.
+
+            ---- AYRINTI: SÜRÜM ZİNCİRİ (08.12.2026'da iki kez bu yüzden güncelleme kullanıcıya ulaşmadı) ----
+            Tarayıcı dosyaları şu zincirle yükler; zincirin HER halkası değişirse KENDİ numarası da artmalıdır:
+              index.html  ->  update.js?v / config.js?v / auth.js?v / sidebar.js?v / *.css?v   (bu dosyadaki satırlar)
+              auth.js     ->  buildScripts() listesi: storage.js, database.js, charts.js, admin.js, app.js, notifications.js, presence.js (?v)
+            Örnek hata 1: Yalnızca app.js değişti, auth.js içindeki "app.js?v=N" artırıldı ama auth.js DOSYASININ kendisi değiştiği
+              için bu dosyadaki "auth.js?v=N" artırılmadı. Tarayıcı eski auth.js'i önbellekten aldı, o da eski app.js'i yükledi.
+              Sonuç: yeni sürüm yayında, ama ekranda eski kod.
+            Örnek hata 2: Dosyalar düzeltilip yeniden yayınlandı ama DIYETISTAN_BUILD / version.json aynı kaldı. Bu cihazda o build zaten
+              açık olduğu için update.js "güncelsin" der ve "Yeni sürüm hazır" penceresi HİÇ ÇIKMAZ. Aynı build ile ikinci kez yayın YAPILMAZ.
+            Pencere yalnızca şu durumda çıkar: sunucudaki version.json "build" > bu sayfadaki DIYETISTAN_BUILD.
+            ZORUNLU KONTROL LİSTESİ (her yayından önce, paketi teslim etmeden):
+              [ ] İçeriği değişen her dosyanın ?v=N numarası arttı mı? (index.html'de görünenler VE auth.js listesindekiler)
+              [ ] auth.js değiştiyse index.html'deki auth.js?v=N de arttı mı? (zincirin en sık unutulan halkası)
+              [ ] index.html ya da herhangi bir dosya değiştiyse DIYETISTAN_BUILD son yayındakinden BÜYÜK mü?
+              [ ] version.json "build" ile DIYETISTAN_BUILD AYNI mı?
+              [ ] Yayından sonra https://okanefe0101.github.io/diyetistan/version.json açılıp build sayısı doğrulandı mı?
+            Yalnızca yorum satırı değişse bile yukarıdaki maddeler geçerlidir (dosya değişti sayılır).
         -->
-        <script>window.DIYETISTAN_BUILD = 19;</script>
+        <script>window.DIYETISTAN_BUILD = 20;</script>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
@@ -1171,10 +1189,10 @@
             storage.js, database.js, charts.js, admin.js, app.js, notifications.js, presence.js numaraları assets/js/auth.js içindeki buildScripts listesindedir.
             Her değişiklikte ayrıca DIYETISTAN_BUILD (yukarıda) ve version.json "build" sayısını AYNI sayıya artır. Aksi halde kullanıcılar güncellemeyi göremez.
         -->
-        <script src="assets/js/update.js?v=10"></script>
+        <script src="assets/js/update.js?v=11"></script>
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
         <script src="assets/js/config.js?v=3"></script>
-        <script src="assets/js/auth.js?v=32"></script>
+        <script src="assets/js/auth.js?v=33"></script>
         <script src="assets/js/sidebar.js?v=3"></script>
     </body>
 </html>

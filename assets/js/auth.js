@@ -15,6 +15,8 @@
     // !!! ÖNEMLİ (YAPAY ZEKA VE GELİŞTİRİCİ İÇİN): Aşağıdaki listedeki bir dosya değişirse onun ?v=N numarasını 1 artır.
     // Her değişiklikte ayrıca index.html'deki DIYETISTAN_BUILD ile version.json'daki "build" sayısını AYNI sayıya artır.
     // Ana ekran kısayolunda yenileme yolu yoktur; bu sayılar artmazsa kullanıcılar "Yeni sürüm hazır" penceresini görmez ve eski sürümde kalır.
+    // !!! ZİNCİR: Bu dosyanın (auth.js) KENDİSİ değişirse index.html'deki "auth.js?v=N" numarası da artmalıdır; yoksa tarayıcı eski auth.js'i
+    // önbellekten alır, eski listeyi çalıştırır ve yeni app.js hiç yüklenmez. Ayrıntı ve kontrol listesi: index.html başındaki yorum.
     function buildScripts(isAdmin) {
         var list = ["assets/js/storage.js?v=11", "assets/js/database.js?v=10", "assets/js/charts.js?v=3"];
         if (isAdmin) {
