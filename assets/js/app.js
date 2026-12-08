@@ -2922,7 +2922,6 @@
 
         // Devrik tablo: satırlar ölçüt, sütunlar haftalar (en yeni hafta solda). En fazla 2 hafta olduğu için
         // 3 sütunla sınırlı kalır; mobilde yatay kaydırma gerekmez.
-        var curWeek = U.startOfWeek(range.end);
         var cols = order.slice().reverse();
         var head =
             "<th></th>" +
@@ -2931,7 +2930,6 @@
                     return (
                         '<th class="data-table-cell data-table-cell--numeric">' +
                         weekLabel(ws) +
-                        (ws === curWeek ? '<span class="data-table-sub">Bu hafta</span>' : "") +
                         "</th>"
                     );
                 })
