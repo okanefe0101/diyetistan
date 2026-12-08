@@ -5535,6 +5535,18 @@
         },
         { id: "f141", name: "Kek", unit: "g", amount: 100, calories: 367, protein: 5, carbs: 50, fat: 16, sugar: 32, category: "Tatlılar" },
         {
+            id: "f643",
+            name: "Islak kek",
+            unit: "g",
+            amount: 100,
+            calories: 292,
+            protein: 4.2,
+            carbs: 43,
+            fat: 11.5,
+            sugar: 29,
+            category: "Tatlılar",
+        },
+        {
             id: "f270",
             name: "Tahin helvası",
             unit: "g",
