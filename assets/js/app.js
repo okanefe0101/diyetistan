@@ -3623,7 +3623,21 @@
         }
     }
 
+    // Güncelleme penceresi ("Yenile") için: bekleyen günlük formu yerele yazar.
+    // Formda hatalı alan varsa kayıt yapılmaz ve errors: true döner (pencere kullanıcıyı uyarır).
+    function prepareForReload() {
+        if (!ui.dirty || !tabCanWrite()) {
+            return { errors: false };
+        }
+        if (readDailyForm(false).errors.length) {
+            return { errors: true };
+        }
+        commitDaily(false);
+        return { errors: false };
+    }
+
     function bindEvents() {
+        window.DiyetistanReload = { prepare: prepareForReload };
         document.addEventListener("click", onClick);
         // "Makro detayı" popover'ı: düğmeye dokununca aç/kapat, dışarı dokununca kapat, Esc ile kapat.
         document.addEventListener("click", function (e) {

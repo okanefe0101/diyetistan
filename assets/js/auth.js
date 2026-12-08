@@ -17,7 +17,7 @@
         if (isAdmin) {
             list.push("assets/js/admin.js?v=21");
         }
-        list.push("assets/js/app.js?v=20", "assets/js/notifications.js?v=2", "assets/js/presence.js?v=4");
+        list.push("assets/js/app.js?v=21", "assets/js/notifications.js?v=2", "assets/js/presence.js?v=4");
         return list;
     }
 
@@ -147,7 +147,39 @@
         timer = setTimeout(flush, PUSH_DELAY);
     }
 
+    // Güncelleme penceresi için: bekleyen değişikliği göndermeyi dener ve en fazla maxMs bekler.
+    // Gönderim başarısızsa ya da internet yoksa beklemeden sonuç döner (dirty işareti korunur, veri yerelde kalır).
+    // Tekrar deneme döngüsü yoktur: en fazla bir gönderim denenir. Sonuç: true = buluta gitti / bekleyen yok.
+    function flushWait(maxMs) {
+        return new Promise(function (resolve) {
+            if (!client || !userId || !isDirty()) {
+                resolve(!isDirty());
+                return;
+            }
+            var finished = false;
+            var finish = function () {
+                if (!finished) {
+                    finished = true;
+                    resolve(!isDirty());
+                }
+            };
+            setTimeout(finish, maxMs);
+            flush();
+            (function poll() {
+                if (finished) {
+                    return;
+                }
+                if (!pushing) {
+                    finish();
+                    return;
+                }
+                setTimeout(poll, 100);
+            })();
+        });
+    }
+
     global.DiyetistanSync = {
+        flushWait: flushWait,
         push: function () {
             setDirty(true);
             schedule();
