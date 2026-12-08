@@ -1,5 +1,5 @@
 {
     "_uyari": "ÖNEMLİ: Projede her değişiklikte (küçük de olsa) bu build sayısını 1 artır ve index.html içindeki DIYETISTAN_BUILD ile AYNI yap. Artmazsa kullanıcılar yeni sürümü göremez.",
-    "build": 7,
+    "build": 8,
     "label": "08.12.2026"
 }
