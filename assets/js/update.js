@@ -38,8 +38,8 @@
     var TICK = 5 * 1000; // uyku/dondurma algılayıcı: iPhone sayfayı dondurunca zamanlayıcı durur, uyanınca arada büyük boşluk görülür
     var SLEEP_GAP = 20 * 1000;
     var INTERACTION_GAP = 2 * 60 * 1000; // ekrana dokunulunca son başarılı kontrol bundan eskiyse kontrol edilir
-    // GEÇİCİ TEST YARDIMCISI: sol altta küçük "Sürüm N · sunucu M · saat ✓" yazısı. Test bitince false yapılacak.
-    var SHOW_STATUS = true;
+    // GEÇİCİ TEST YARDIMCISI: sol altta küçük "Sürüm N · sunucu M · saat ✓" yazısı. Test bitti, kapatıldı.
+    var SHOW_STATUS = false;
     var CACHE_WINDOW = 10 * 60 * 1000; // GitHub Pages sayfa önbelleği (~10 dk): bu süre içindeki başarısız deneme "tamamlanamadı" sayılır
 
     var checking = false;
