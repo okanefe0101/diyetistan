@@ -5548,7 +5548,7 @@
         },
         {
             id: "f644",
-            name: "Capri-Sun Multivitamin 200ml",
+            name: "Capri-Sun Multivitamin",
             unit: "ml",
             amount: 200,
             calories: 88,
@@ -5560,7 +5560,7 @@
         },
         {
             id: "f645",
-            name: "Capri-Sun Portakal 200ml",
+            name: "Capri-Sun Portakal",
             unit: "ml",
             amount: 200,
             calories: 86,
@@ -5572,7 +5572,7 @@
         },
         {
             id: "f646",
-            name: "Capri-Sun Orman Meyveleri 200ml",
+            name: "Capri-Sun Orman Meyveleri",
             unit: "ml",
             amount: 200,
             calories: 88,
