@@ -5764,7 +5764,7 @@
         },
         {
             id: "f663",
-            name: "Ciğer şiş",
+            name: "Ciğer şiş (kuzu)",
             unit: "g",
             amount: 100,
             calories: 170,
@@ -5905,6 +5905,18 @@
             fat: 3.5,
             sugar: 17,
             category: "Tatlılar",
+        },
+        {
+            id: "f675",
+            name: "Ciğer şiş (dana)",
+            unit: "g",
+            amount: 100,
+            calories: 166,
+            protein: 26,
+            carbs: 3,
+            fat: 5.5,
+            sugar: 0.5,
+            category: "Et, tavuk ve ana yemekler",
         },
         {
             id: "f270",
