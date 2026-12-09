@@ -3028,18 +3028,6 @@
             category: "Et, tavuk ve ana yemekler",
         },
         {
-            id: "f320",
-            name: "Kuzu ciğer (ızgara)",
-            unit: "g",
-            amount: 100,
-            calories: 170,
-            protein: 24,
-            carbs: 2,
-            fat: 7,
-            sugar: 0.5,
-            category: "Et, tavuk ve ana yemekler",
-        },
-        {
             id: "f321",
             name: "İzmir köfte",
             unit: "g",
