@@ -5962,3 +5962,56 @@ body.app-loading {
         }
     }
 }
+
+/* Ayarlar: Öneri Gönder kartı */
+.feedback-card {
+    & .feedback-form {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-16);
+        margin-top: var(--space-16);
+    }
+
+    & .feedback-count {
+        align-self: flex-end;
+        color: var(--color-text-muted);
+        font-size: var(--font-size-12);
+    }
+
+    & .feedback-status {
+        font-size: var(--font-size-13);
+        color: var(--color-text-secondary);
+
+        &.feedback-status--error {
+            color: var(--color-danger-text);
+        }
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    & .feedback-actions {
+        display: flex;
+        justify-content: flex-end;
+    }
+
+    @media (max-width: 880px) {
+        & .feedback-form {
+            gap: var(--space-12);
+        }
+
+        & .field .field-input {
+            font-size: 16px;
+        }
+
+        & select.field-input {
+            height: 44px;
+        }
+
+        & .feedback-actions .button {
+            flex: 1;
+            height: 44px;
+        }
+    }
+}

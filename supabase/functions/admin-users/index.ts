@@ -30,6 +30,15 @@
 // - { action: "get_user_data", user_id: "<uuid>" }
 //   Yalnızca okur. Kullanıcının kayıtlarını döner: { ok: true, data: { profile, goals, weights, days } }.
 //   Ad-soyad, şablonlar ve uygulama ayarları dönmez. Kayıt yoksa data: null.
+// - { action: "list_feedback", status?: "yeni" | "okundu" | "tamamlandi", kind?: "oneri" | "hata" | "urun" }
+//   Kullanıcı önerilerini (feedback tablosu) yeniden eskiye döner:
+//   { ok: true, items: [{ id, user_id, full_name, kind, message, status, created_at }], new_count, truncated }.
+//   En çok 500 kayıt döner (truncated: true ise daha fazlası vardır); new_count durumu "yeni" olanların toplamıdır.
+//   status / kind verilirse yalnızca onlar listelenir. Salt okunur.
+// - { action: "update_feedback", id: "<uuid>", status: "yeni" | "okundu" | "tamamlandi" }
+//   Önerinin yalnızca durumunu değiştirir. Kayıt yoksa 404.
+// - { action: "delete_feedback", id: "<uuid>" }
+//   Öneriyi kalıcı siler (geri alınamaz). Kayıt yoksa 404.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "*";
@@ -529,6 +538,112 @@ async function getUserData(_caller: Caller, body: Record<string, unknown>): Prom
     });
 }
 
+// Kullanıcı önerileri (feedback tablosu). Tabloyu yalnızca service_role okur/günceller/siler;
+// kayıtları kullanıcı submit_feedback RPC'siyle oluşturur. Değerler SQL'deki kısıtlarla aynıdır.
+const FEEDBACK_KINDS = ["oneri", "hata", "urun"];
+const FEEDBACK_STATUSES = ["yeni", "okundu", "tamamlandi"];
+const FEEDBACK_LIST_MAX = 500;
+
+function optionalChoice(value: unknown, allowed: string[]): string | null {
+    if (value === undefined || value === null) {
+        return null;
+    }
+    if (typeof value !== "string" || !allowed.includes(value)) {
+        throw new HttpError(400, "Geçersiz istek.");
+    }
+    return value;
+}
+
+async function listFeedback(_caller: Caller, body: Record<string, unknown>): Promise<Response> {
+    const status = optionalChoice(body.status, FEEDBACK_STATUSES);
+    const kind = optionalChoice(body.kind, FEEDBACK_KINDS);
+
+    let query = admin()
+        .from("feedback")
+        .select("id, user_id, kind, message, status, created_at")
+        .order("created_at", { ascending: false })
+        .limit(FEEDBACK_LIST_MAX + 1);
+    if (status) {
+        query = query.eq("status", status);
+    }
+    if (kind) {
+        query = query.eq("kind", kind);
+    }
+    const { data, error } = await query;
+    if (error) {
+        console.error("list_feedback: öneriler alınamadı:", error.message);
+        throw new HttpError(500, GENERIC_ERROR);
+    }
+    const rows: Record<string, unknown>[] = Array.isArray(data) ? data : [];
+    const truncated = rows.length > FEEDBACK_LIST_MAX;
+    const page = truncated ? rows.slice(0, FEEDBACK_LIST_MAX) : rows;
+
+    // Listede görünen ad: profiles.full_name (parça parça sorgulanır).
+    const names = new Map<string, string>();
+    const userIds = Array.from(new Set(page.map((r) => String(r.user_id))));
+    for (let i = 0; i < userIds.length; i += NOTIFICATION_LOOKUP_CHUNK) {
+        const chunk = userIds.slice(i, i + NOTIFICATION_LOOKUP_CHUNK);
+        const { data: profiles, error: profileError } = await admin().from("profiles").select("user_id, full_name").in("user_id", chunk);
+        if (profileError) {
+            console.error("list_feedback: profiller alınamadı:", profileError.message);
+            throw new HttpError(500, GENERIC_ERROR);
+        }
+        for (const p of profiles ?? []) {
+            const row = p as { user_id: string; full_name: string | null };
+            if (row.full_name) {
+                names.set(String(row.user_id), row.full_name);
+            }
+        }
+    }
+
+    const { count, error: countError } = await admin().from("feedback").select("id", { count: "exact", head: true }).eq("status", "yeni");
+    if (countError) {
+        console.error("list_feedback: sayı alınamadı:", countError.message);
+        throw new HttpError(500, GENERIC_ERROR);
+    }
+
+    const items = page.map((r) => ({
+        id: r.id,
+        user_id: r.user_id,
+        full_name: names.get(String(r.user_id)) ?? null,
+        kind: r.kind,
+        message: r.message,
+        status: r.status,
+        created_at: r.created_at,
+    }));
+    return json(200, { ok: true, items, new_count: count ?? 0, truncated });
+}
+
+async function updateFeedback(_caller: Caller, body: Record<string, unknown>): Promise<Response> {
+    const id = requireUuid(body.id);
+    const status = optionalChoice(body.status, FEEDBACK_STATUSES);
+    if (!status) {
+        throw new HttpError(400, "Geçersiz istek.");
+    }
+    const { data, error } = await admin().from("feedback").update({ status }).eq("id", id).select("id");
+    if (error) {
+        console.error("update_feedback: güncellenemedi:", error.message);
+        throw new HttpError(500, GENERIC_ERROR);
+    }
+    if (!Array.isArray(data) || data.length !== 1) {
+        throw new HttpError(404, "Öneri bulunamadı.");
+    }
+    return json(200, { ok: true, status });
+}
+
+async function deleteFeedback(_caller: Caller, body: Record<string, unknown>): Promise<Response> {
+    const id = requireUuid(body.id);
+    const { data, error } = await admin().from("feedback").delete().eq("id", id).select("id");
+    if (error) {
+        console.error("delete_feedback: silinemedi:", error.message);
+        throw new HttpError(500, GENERIC_ERROR);
+    }
+    if (!Array.isArray(data) || data.length !== 1) {
+        throw new HttpError(404, "Öneri bulunamadı.");
+    }
+    return json(200, { ok: true });
+}
+
 const actions: Record<string, (caller: Caller, body: Record<string, unknown>) => Promise<Response>> = {
     reset_password: resetPassword,
     create_user: createUser,
@@ -538,6 +653,9 @@ const actions: Record<string, (caller: Caller, body: Record<string, unknown>) =>
     delete_user: deleteUser,
     send_notification: sendNotification,
     get_user_data: getUserData,
+    list_feedback: listFeedback,
+    update_feedback: updateFeedback,
+    delete_feedback: deleteFeedback,
 };
 
 Deno.serve(async (req: Request): Promise<Response> => {

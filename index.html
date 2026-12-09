@@ -39,13 +39,13 @@
             Yalnızca yorum satırı değişse bile yukarıdaki maddeler geçerlidir (dosya değişti sayılır).
             Tam anlatım: README.md ("SÜRÜM KURALI"). Otomatik kontrol: python3 tools/surum-kontrol.py <YENİ> <SON_YAYIN> (hata verirse YAYINLAMA).
         -->
-        <script>window.DIYETISTAN_BUILD = 32;</script>
+        <script>window.DIYETISTAN_BUILD = 33;</script>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
         <!-- ÖNEMLİ: Bir CSS dosyası değişirse aşağıdaki ?v=N numarasını artır. Ardından DIYETISTAN_BUILD ve version.json "build" sayısını da artır (yukarıdaki kurala bak). -->
         <link rel="stylesheet" href="assets/css/reset.css?v=1" />
-        <link rel="stylesheet" href="assets/css/style.css?v=33" />
+        <link rel="stylesheet" href="assets/css/style.css?v=34" />
         <link rel="stylesheet" href="assets/css/auth.css?v=2" />
     </head>
     <body class="auth-locked">
@@ -1087,6 +1087,38 @@
                             </div>
                         </div>
                     </section>
+
+                    <section class="card feedback-card" data-feedback>
+                        <header class="card-header"><h2 class="card-header-title">Öneri Gönder</h2></header>
+                        <div class="card-body">
+                            <p class="card-note">
+                                Önerini, karşılaştığın hatayı ya da eklenmesini istediğin bir ürünü yöneticiye iletebilirsin. Gönderdiklerin
+                                burada gösterilmez. Günde en fazla 10 mesaj gönderebilirsin.
+                            </p>
+                            <div class="feedback-form">
+                                <label class="field"
+                                    ><span class="field-label">Tür</span>
+                                    <select class="field-input" data-feedback-kind>
+                                        <option value="oneri">Öneri</option>
+                                        <option value="hata">Hata bildirimi</option>
+                                        <option value="urun">Ürün isteği</option>
+                                    </select>
+                                </label>
+                                <label class="field"
+                                    ><span class="field-label">Mesaj</span>
+                                    <textarea class="field-input" rows="5" maxlength="1000" autocomplete="off" data-feedback-message></textarea>
+                                    <span class="feedback-count" data-feedback-count>0 / 1000</span>
+                                </label>
+                                <p class="feedback-status" data-feedback-status role="status" hidden></p>
+                                <div class="feedback-actions">
+                                    <button class="button button--primary" type="button" data-feedback-send>
+                                        <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-sent"></use></svg
+                                        ><span class="button-label">Gönder</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
                 </section>
             </main>
         </div>
@@ -1192,7 +1224,7 @@
         <script src="assets/js/update.js?v=13"></script>
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
         <script src="assets/js/config.js?v=3"></script>
-        <script src="assets/js/auth.js?v=41"></script>
+        <script src="assets/js/auth.js?v=42"></script>
         <script src="assets/js/sidebar.js?v=3"></script>
     </body>
 </html>
