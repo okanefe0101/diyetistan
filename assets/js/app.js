@@ -58,6 +58,20 @@
     /* ----------------------------------------------------------------------
        Genel yardımcılar
     ---------------------------------------------------------------------- */
+    // İkonlar: assets/icons/sprite.svg içindeki <symbol id="hi-..."> kayıtları.
+    var ICON_SPRITE = "assets/icons/sprite.svg";
+    function iconHtml(cls, id) {
+        return '<svg class="' + (cls ? cls + " " : "") + 'icon" aria-hidden="true"><use href="' + ICON_SPRITE + "#" + id + '"></use></svg>';
+    }
+    // Var olan bir <svg class="... icon"> ikonunun sınıfını ve sembolünü değiştirir.
+    function setIcon(svg, cls, id) {
+        svg.setAttribute("class", (cls ? cls + " " : "") + "icon");
+        var use = svg.querySelector("use");
+        if (use) {
+            use.setAttribute("href", ICON_SPRITE + "#" + id);
+        }
+    }
+
     function $(selector, root) {
         return (root || document).querySelector(selector);
     }
@@ -210,12 +224,12 @@
     ---------------------------------------------------------------------- */
     function toast(message, type) {
         var kind = type || "success";
-        var icons = { success: "circle-check", error: "alert-circle", info: "info-circle", warning: "alert-triangle" };
+        var icons = { success: "hi-checkmark-circle-02", error: "hi-alert-circle", info: "hi-information-circle", warning: "hi-alert-01" };
         var el = document.createElement("div");
         el.className = "toast toast--" + kind;
         el.setAttribute("role", kind === "error" ? "alert" : "status");
         el.innerHTML =
-            '<i class="toast-icon ti ti-' + icons[kind] + '" aria-hidden="true"></i><p class="toast-message">' + esc(message) + "</p>";
+            iconHtml("toast-icon", icons[kind]) + '<p class="toast-message">' + esc(message) + "</p>";
         $(".toast-area").appendChild(el);
         setTimeout(
             function () {
@@ -725,18 +739,18 @@
         }
         var percent = gp ? gp.percent : 0;
         var stages = [
-            { from: 100, icon: "trophy", text: "Hedef tamam!" },
-            { from: 75, icon: "flag", text: "Son düzlük" },
-            { from: 50, icon: "bolt", text: "Yarıyı geçtin" },
-            { from: 25, icon: "barbell", text: "Ritmi yakaladın" },
-            { from: 0.01, icon: "flame", text: "Isınma turu" },
-            { from: 0, icon: "rocket", text: "Başlangıç çizgisi" },
+            { from: 100, icon: "hi-trophy", text: "Hedef tamam!" },
+            { from: 75, icon: "hi-flag-01", text: "Son düzlük" },
+            { from: 50, icon: "hi-flash", text: "Yarıyı geçtin" },
+            { from: 25, icon: "hi-dumbbell-01", text: "Ritmi yakaladın" },
+            { from: 0.01, icon: "hi-fire-02", text: "Isınma turu" },
+            { from: 0, icon: "hi-rocket-01", text: "Başlangıç çizgisi" },
         ];
         var stage = stages.filter(function (s) {
             return percent >= s.from;
         })[0];
         $$('[data-bind-icon="motivationIcon"]').forEach(function (el) {
-            el.className = "overview-motivation-hero-badge ti ti-" + stage.icon;
+            setIcon(el, "overview-motivation-hero-badge", stage.icon);
         });
         setText("motivationStage", stage.text);
         $$(".overview-motivation-steps-item").forEach(function (item) {
@@ -935,7 +949,7 @@
             '" /><span class="meal-card-foods-item-calories-unit">kcal</span></label>' +
             '<button class="button button--secondary button--icon" type="button" data-action="food-remove" aria-label="Yemeği sil"' +
             (fixed ? ' tabindex="-1" aria-hidden="true"' : "") +
-            '><i class="button-icon ti ti-x" aria-hidden="true"></i></button>' +
+            '><svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-cancel-01"></use></svg></button>' +
             // Mobilde satırın tamamını kaplayan görünmez düğme: dokununca "Yemek ekle" paneli düzenleme modunda açılır.
             '<button class="meal-card-foods-item-row-open" type="button" data-action="food-row-open" aria-label="' +
             esc(foodLabelText(linked ? linked.name : food.name, qty, linked ? linked.unit : "", food.calories)) +
@@ -1109,7 +1123,7 @@
     }
     function templateMenuHtml() {
         var html =
-            '<li><button class="meal-card-template-menu-item meal-card-template-menu-item--save" type="button" role="menuitem" data-action="template-save"><i class="button-icon ti ti-device-floppy" aria-hidden="true"></i><span class="meal-card-template-menu-item-name">Bu öğünü şablon olarak kaydet</span></button></li>';
+            '<li><button class="meal-card-template-menu-item meal-card-template-menu-item--save" type="button" role="menuitem" data-action="template-save"><svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-floppy-disk"></use></svg><span class="meal-card-template-menu-item-name">Bu öğünü şablon olarak kaydet</span></button></li>';
         var list = S.get().templates;
         if (!list.length) {
             html += '<li class="meal-card-template-menu-empty">Henüz kayıtlı şablon yok</li>';
@@ -1710,7 +1724,7 @@
                 var cardTitle = $(".meal-card-title", card).textContent;
                 toggle.innerHTML =
                     esc(cardTitle) +
-                    '<span class="meal-card-collapse-toggle-status">Boş<i class="button-icon ti ti-chevron-right" aria-hidden="true"></i></span>';
+                    '<span class="meal-card-collapse-toggle-status">Boş<svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-arrow-right-01"></use></svg></span>';
                 toggle.setAttribute("aria-label", cardTitle + ", boş, açmak için dokun");
                 syncRowOverlayLabels(card);
                 // Öğünün makroları: protein, karbonhidrat ve yağ ayrı kutularda; veritabanı dışı yemekler için not.
@@ -1835,7 +1849,7 @@
             kind +
             '" data-id="' +
             esc(id) +
-            '" aria-label="Seçenekler" aria-haspopup="menu" aria-expanded="false"><i class="button-icon ti ti-dots-vertical" aria-hidden="true"></i></button>'
+            '" aria-label="Seçenekler" aria-haspopup="menu" aria-expanded="false"><svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-more-vertical"></use></svg></button>'
         );
     }
 
@@ -1849,8 +1863,8 @@
         el.innerHTML =
             '<div class="row-menu-panel" role="menu">' +
             '<p class="row-menu-title"></p>' +
-            '<button class="row-menu-item" type="button" role="menuitem" data-row-menu-item="edit"><i class="row-menu-item-icon ti ti-edit" aria-hidden="true"></i><span>Düzenle</span></button>' +
-            '<button class="row-menu-item row-menu-item--danger" type="button" role="menuitem" data-row-menu-item="delete"><i class="row-menu-item-icon ti ti-trash" aria-hidden="true"></i><span>Sil</span></button>' +
+            '<button class="row-menu-item" type="button" role="menuitem" data-row-menu-item="edit"><svg class="row-menu-item-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-edit-02"></use></svg><span>Düzenle</span></button>' +
+            '<button class="row-menu-item row-menu-item--danger" type="button" role="menuitem" data-row-menu-item="delete"><svg class="row-menu-item-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-delete-02"></use></svg><span>Sil</span></button>' +
             '<button class="row-menu-item row-menu-item--cancel" type="button" data-row-menu-item="cancel"><span>Vazgeç</span></button>' +
             "</div>";
         document.body.appendChild(el);
@@ -1938,8 +1952,8 @@
             '<div class="row-menu-panel food-sheet-panel" role="dialog" aria-modal="true" aria-label="Yemek ekle" tabindex="-1">' +
             '<div class="food-sheet-step" data-food-sheet-step="search">' +
             '<div class="food-sheet-header"><p class="row-menu-title">Yemek ekle</p>' +
-            '<button class="button button--secondary button--icon button--small" type="button" data-action="food-sheet-close" aria-label="Kapat"><i class="button-icon ti ti-x" aria-hidden="true"></i></button></div>' +
-            '<label class="food-sheet-search"><i class="food-sheet-search-icon ti ti-search" aria-hidden="true"></i>' +
+            '<button class="button button--secondary button--icon button--small" type="button" data-action="food-sheet-close" aria-label="Kapat"><svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-cancel-01"></use></svg></button></div>' +
+            '<label class="food-sheet-search"><svg class="food-sheet-search-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-search-01"></use></svg>' +
             '<input class="field-input" type="text" maxlength="200" autocomplete="off" placeholder="Yemek ara" data-food-sheet-search aria-label="Yemek ara" /></label>' +
             '<p class="food-sheet-count" data-food-sheet-count aria-live="polite"></p>' +
             '<ul class="food-sheet-results" data-food-sheet-results></ul>' +
@@ -1947,15 +1961,15 @@
             "</div>" +
             '<div class="food-sheet-step" data-food-sheet-step="amount" hidden>' +
             '<div class="food-sheet-header">' +
-            '<button class="button button--secondary button--icon button--small" type="button" data-action="food-sheet-back" aria-label="Geri"><i class="button-icon ti ti-chevron-left" aria-hidden="true"></i></button>' +
+            '<button class="button button--secondary button--icon button--small" type="button" data-action="food-sheet-back" aria-label="Geri"><svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-arrow-left-01"></use></svg></button>' +
             '<div class="food-sheet-header-text"><p class="food-sheet-item-name" data-food-sheet-item-name></p><p class="food-sheet-item-sub" data-food-sheet-item-sub></p></div>' +
-            '<button class="button button--secondary button--icon button--small" type="button" data-action="food-sheet-close" aria-label="Kapat"><i class="button-icon ti ti-x" aria-hidden="true"></i></button>' +
+            '<button class="button button--secondary button--icon button--small" type="button" data-action="food-sheet-close" aria-label="Kapat"><svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-cancel-01"></use></svg></button>' +
             "</div>" +
             '<div class="food-sheet-amount" data-food-sheet-amount-box hidden>' +
             '<div class="food-sheet-stepper">' +
-            '<button class="food-sheet-stepper-btn" type="button" data-action="food-sheet-amount-minus" aria-label="Azalt"><i class="button-icon ti ti-minus" aria-hidden="true"></i></button>' +
+            '<button class="food-sheet-stepper-btn" type="button" data-action="food-sheet-amount-minus" aria-label="Azalt"><svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-remove-01"></use></svg></button>' +
             '<div class="food-sheet-stepper-value"><input class="food-sheet-stepper-input" type="text" inputmode="decimal" autocomplete="off" data-food-sheet-amount aria-label="Miktar" /><span class="food-sheet-stepper-unit" data-food-sheet-unit></span></div>' +
-            '<button class="food-sheet-stepper-btn" type="button" data-action="food-sheet-amount-plus" aria-label="Artır"><i class="button-icon ti ti-plus" aria-hidden="true"></i></button>' +
+            '<button class="food-sheet-stepper-btn" type="button" data-action="food-sheet-amount-plus" aria-label="Artır"><svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-add-01"></use></svg></button>' +
             "</div>" +
             '<div class="food-sheet-chips" data-food-sheet-chips></div>' +
             '<div class="food-sheet-preview"><p class="food-sheet-preview-kcal"><span data-food-sheet-preview-kcal></span> <span class="food-sheet-preview-kcal-unit">kcal</span></p>' +
@@ -2080,13 +2094,13 @@
                           U.formatNumber(typeof p.sugar === "number" ? p.sugar : 0, 1) +
                           " g</span>"
                         : "") +
-                    '</span><i class="food-sheet-result-chevron ti ti-chevron-right" aria-hidden="true"></i></button></li>'
+                    '</span><svg class="food-sheet-result-chevron icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-arrow-right-01"></use></svg></button></li>'
                 );
             })
             .join("");
         manualBtn.hidden = false;
         manualBtn.innerHTML =
-            '<i class="button-icon ti ti-plus" aria-hidden="true"></i><span class="button-label">“' + esc(query) + "” yemeğini elle ekle</span>";
+            '<svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-add-01"></use></svg><span class="button-label">“' + esc(query) + "” yemeğini elle ekle</span>";
     }
 
     function showFoodSheetStep(name) {
@@ -2483,8 +2497,8 @@
         if (locked) {
             return "";
         }
-        var editIcon = '<i class="button-icon ti ti-edit" aria-hidden="true"></i>';
-        var deleteIcon = '<i class="button-icon button-icon--danger ti ti-trash" aria-hidden="true"></i>';
+        var editIcon = '<svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-edit-02"></use></svg>';
+        var deleteIcon = '<svg class="button-icon button-icon--danger icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-delete-02"></use></svg>';
         return (
             '<button class="button button--secondary button--icon button--small" type="button" data-action="' +
             kind +
@@ -2582,7 +2596,7 @@
     function setSubmitIcon(form, iconClass) {
         var icon = $('button[type="submit"] .button-icon', form);
         if (icon) {
-            icon.className = "button-icon ti " + iconClass;
+            setIcon(icon, "button-icon", iconClass);
         }
     }
 
@@ -2594,7 +2608,7 @@
         ui.edit[kind] = null;
         clearErrors(form);
         $("[data-submit-label]", form).textContent = "Ekle";
-        setSubmitIcon(form, "ti-plus");
+        setSubmitIcon(form, "hi-add-01");
         $('[data-action="' + kind + '-cancel"]', form).hidden = true;
     }
 
@@ -2616,7 +2630,7 @@
             form.elements[k].value = rec[k] || "";
         });
         $("[data-submit-label]", form).textContent = "Güncelle";
-        setSubmitIcon(form, "ti-refresh");
+        setSubmitIcon(form, "hi-refresh");
         $('[data-action="' + kind + '-cancel"]', form).hidden = false;
         // Düzenlemede asıl değişen alan kilo olduğu için odak doğrudan kilo alanına gelir.
         form.elements.weight.focus();
@@ -3918,14 +3932,14 @@
                     esc(opt.value) +
                     '"><span class="custom-select-option-text">' +
                     esc(opt.textContent) +
-                    '</span><i class="custom-select-option-icon ti ti-check" aria-hidden="true"></i></button></li>'
+                    '</span><svg class="custom-select-option-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-tick-02"></use></svg></button></li>'
                 );
             })
             .join("");
         var built = buildControl(
             select,
             "custom-select",
-            '<span class="custom-select-trigger-text"></span><i class="custom-select-trigger-icon ti ti-chevron-down" aria-hidden="true"></i>',
+            '<span class="custom-select-trigger-text"></span><svg class="custom-select-trigger-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-arrow-down-01"></use></svg>',
             menu,
         );
         var trigger = built.trigger;
@@ -3995,18 +4009,18 @@
                 step +
                 '" aria-label="' +
                 label +
-                '"><i class="button-icon ti ' +
-                icon +
-                '" aria-hidden="true"></i></button>'
+                '">' +
+                iconHtml("button-icon", icon) +
+                "</button>"
             );
         };
         popover.innerHTML =
             '<div class="custom-date-header">' +
-            navButton(-12, "ti-chevrons-left", "Önceki yıl") +
-            navButton(-1, "ti-chevron-left", "Önceki ay") +
+            navButton(-12, "hi-arrow-left-double", "Önceki yıl") +
+            navButton(-1, "hi-arrow-left-01", "Önceki ay") +
             '<span class="custom-date-title" aria-live="polite"></span>' +
-            navButton(1, "ti-chevron-right", "Sonraki ay") +
-            navButton(12, "ti-chevrons-right", "Sonraki yıl") +
+            navButton(1, "hi-arrow-right-01", "Sonraki ay") +
+            navButton(12, "hi-arrow-right-double", "Sonraki yıl") +
             "</div>" +
             '<div class="custom-date-weekdays">' +
             ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"]
@@ -4020,7 +4034,7 @@
         var built = buildControl(
             input,
             "custom-date",
-            '<i class="custom-date-trigger-icon ti ti-calendar" aria-hidden="true"></i><span class="custom-date-trigger-text"></span>',
+            '<svg class="custom-date-trigger-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-calendar-01"></use></svg><span class="custom-date-trigger-text"></span>',
             popover,
         );
         var trigger = built.trigger;
@@ -4187,31 +4201,31 @@
             page: "settings",
             steps: [
                 {
-                    icon: "ti-layout-dashboard",
+                    icon: "hi-dashboard-square-02",
                     target: '[data-nav="overview"]',
                     title: "Genel Bakış",
                     text: "Kalori durumun, hedefe ilerleyişin ve kilo tahminin tek bakışta burada.",
                 },
                 {
-                    icon: "ti-calendar-event",
+                    icon: "hi-calendar-03",
                     target: '[data-nav="daily"]',
                     title: "Günlük Kayıtlar",
                     text: "Her gün yediklerini, içtiğin suyu ve kahveni burada kaydedersin.",
                 },
                 {
-                    icon: "ti-scale",
+                    icon: "hi-weight-scale",
                     target: '[data-nav="weight"]',
                     title: "Kilo Takibi",
                     text: "Tarttığında kilonu burada tarihiyle birlikte kaydedersin.",
                 },
                 {
-                    icon: "ti-chart-bar",
+                    icon: "hi-chart",
                     target: '[data-nav="reports"]',
                     title: "Raporlar",
                     text: "Seçtiğin tarih aralığı için kilo, beslenme, su ve kahve grafikleri burada.",
                 },
                 {
-                    icon: "ti-settings",
+                    icon: "hi-settings-01",
                     target: '[data-nav="settings"]',
                     title: "Ayarlar",
                     text: "Her şey buradaki bilgilerinle başlar. Bu bölüm doldurulmadan diğer sayfalar açılmaz; şimdi hepsini sırayla gezeceğiz.",
@@ -4223,54 +4237,54 @@
             page: "overview",
             steps: [
                 {
-                    icon: "ti-calendar",
+                    icon: "hi-calendar-01",
                     target: '[data-page-section="overview"] .page-header-tools',
                     title: "Gün seçimi",
                     text: "Ok düğmeleriyle günü değiştir, 'Bugün' düğmesiyle bugüne dön. Sayfadaki günlük bilgiler seçtiğin güne göre gösterilir. Yanındaki etiket son kilo kaydının tarihini söyler.",
                 },
                 {
-                    icon: "ti-layout-cards",
+                    icon: "hi-layers-01",
                     target: ".overview-page-summary",
                     title: "Özet kartları",
                     text: "Mevcut kilon, hedef kilon, hedefe ulaşma oranın ve günlük kalorin dört kartta toplanır.",
                 },
                 {
-                    icon: "ti-chart-pie",
+                    icon: "hi-pie-chart",
                     target: "[data-macro-more-toggle]",
                     closest: ".summary-card",
                     title: "Makro detayı",
                     text: "Günlük Kalori kartındaki P · K · Y · Ş kısaltması protein, karbonhidrat, yağ ve şeker toplamlarını gösterir. 'Makro detayı' düğmesine basınca gram cinsinden ayrıntıyı görürsün. Veritabanında olmayıp kaloriyi kendi yazdığın yemekler bu hesaba katılmaz.",
                 },
                 {
-                    icon: "ti-chart-line",
+                    icon: "hi-chart-line-data-01",
                     target: '[data-segmented="overview"]',
                     closest: ".card",
                     title: "Kilo değişimi",
                     text: "Kilo grafiğini 1 hafta, 1 ay, 3 ay veya 6 ay aralığıyla görebilirsin. Üstte güncel, başlangıç ve hedef kilon yazar.",
                 },
                 {
-                    icon: "ti-list-details",
+                    icon: "hi-list-view",
                     target: '[data-html="overviewDaily"]',
                     closest: ".card",
                     title: "Günlük detaylar",
                     text: "Seçili günün öğünleri, kalorileri ve su tüketimin burada özetlenir. Kayıt yoksa Günlük Kayıtlar'a yönlendirir.",
                 },
                 {
-                    icon: "ti-flag",
+                    icon: "hi-flag-01",
                     target: ".overview-motivation-message",
                     closest: ".card",
                     title: "Hedefe doğru",
                     text: "Hedef kilona ne kadar kaldığını ve hangi aşamada olduğunu gösterir.",
                 },
                 {
-                    icon: "ti-trending-down",
+                    icon: "hi-trending-down",
                     target: '[data-bind="forecastValue"]',
                     closest: ".card",
                     title: "Kilo tahmini",
                     text: "Son kayıtlarına göre kilonun nasıl değişeceğini gösterir. Kilo verme ve almada ilerideki kilonu, kilo korumada ise korumak için günlük kalorini ve aylık değişimi yazar. Günlük harcadığın kalori, aldığın kalori ve aradaki fark da burada yer alır. Tahminler güvenli sınırlarda tutulur; ortalama alımın çok düşükse tahmin gösterilmez. Kartın sonunda tahminin ne kadar güvenilir olduğu da yazar.",
                 },
                 {
-                    icon: "ti-heartbeat",
+                    icon: "hi-heart-pulse",
                     target: '[data-bind="bmiValue"]',
                     closest: ".card",
                     title: "Vücut kitle endeksi",
@@ -4283,58 +4297,58 @@
             page: "daily",
             steps: [
                 {
-                    icon: "ti-calendar",
+                    icon: "hi-calendar-01",
                     target: '[data-page-section="daily"] .page-header-tools',
                     title: "Gün seçimi",
                     text: "Hangi gün için kayıt girdiğini buradan seç. Ok düğmeleri günü değiştirir, 'Bugün' düğmesi bugüne döner.",
                 },
                 {
-                    icon: "ti-device-floppy",
+                    icon: "hi-floppy-disk",
                     target: '[data-bind="saveStatus"]',
                     title: "Otomatik kayıt",
                     text: "Yazmayı bıraktıktan kısa süre sonra kaydın otomatik kaydedilir. Bu etiket kaydın durumunu gösterir, ayrıca kaydet düğmesine basman gerekmez.",
                 },
                 {
-                    icon: "ti-tools-kitchen-2",
+                    icon: "hi-restaurant-01",
                     target: '[data-page-section="daily"] .meal-card',
                     title: "Öğün kartları",
                     text: "Kahvaltı, Öğle Yemeği, Akşam Yemeği ve Ara Öğün için ayrı birer kart var. Yemediğin öğünü boş bırakabilirsin.",
                 },
                 {
-                    icon: "ti-plus",
+                    icon: "hi-add-01",
                     target: '[data-page-section="daily"] .meal-card-foods',
                     title: "Yemek ekleme",
                     text: "'Yemek ekle'ye bas ve yemek adını yazmaya başla; veritabanından öneriler çıkar. Önerilen yemeği seçip miktarı girince kalori, hem de veritabanında varsa protein, karbonhidrat, yağ ve şeker değerleri otomatik hesaplanır. Veritabanında olmayan bir şey yediysen kaloriyi kendin de yazabilirsin.",
                 },
                 {
-                    icon: "ti-chart-pie",
+                    icon: "hi-pie-chart",
                     target: '[data-page-section="daily"] .meal-card-macros',
                     closest: ".meal-card",
                     title: "Makro özeti",
                     text: "Yemeklerini ekledikçe öğünün altında o öğünün protein, karbonhidrat, yağ ve şeker toplamları görünür. Veritabanı dışı, kalorisini kendi yazdığın yemekler bu toplama katılmaz; kaç yemeğin hesaba katılmadığı altta not olarak yazılır.",
                 },
                 {
-                    icon: "ti-template",
+                    icon: "hi-layout-template",
                     target: '[data-page-section="daily"] .meal-card-template',
                     title: "Şablon",
                     text: "Sık yediğin bir öğünü şablon olarak kaydet, sonra aynı menüyü başka günlerde tek tıkla uygula. Kayıtlı şablonları Ayarlar'dan yönetebilirsin.",
                 },
                 {
-                    icon: "ti-droplet",
+                    icon: "hi-droplet",
                     target: '[data-page-section="daily"] .water',
                     closest: ".card",
                     title: "Su tüketimi",
                     text: "Artı ve eksi düğmeleri 250 ml değiştirir. Günlük su hedefin altında yazar.",
                 },
                 {
-                    icon: "ti-coffee",
+                    icon: "hi-coffee-02",
                     target: '[data-page-section="daily"] .coffee',
                     closest: ".card",
                     title: "Kahve tüketimi",
                     text: "Kahve düğmeleri 1 tatlı kaşığı, süt düğmeleri 50 ml değiştirir. Kahve ve sütün kalorisi otomatik hesaplanır.",
                 },
                 {
-                    icon: "ti-mood-smile",
+                    icon: "hi-smile",
                     target: '[data-page-section="daily"] .daily-other',
                     closest: ".card",
                     title: "Diğer bilgiler",
@@ -4347,19 +4361,19 @@
             page: "weight",
             steps: [
                 {
-                    icon: "ti-layout-cards",
+                    icon: "hi-layers-01",
                     target: ".weight-page-summary",
                     title: "Kilo özeti",
                     text: "Mevcut kilon, başlangıç ve hedef kilon, toplam verdiğin ve kalan kilo burada özetlenir.",
                 },
                 {
-                    icon: "ti-edit",
+                    icon: "hi-edit-02",
                     target: '[data-form="weight"]',
                     title: "Kilo kaydı ekleme",
                     text: "Tarihi ve kilonu gir, istersen bir not ekle ve kaydet.",
                 },
                 {
-                    icon: "ti-list",
+                    icon: "hi-list",
                     target: '[data-html="weightRows"]',
                     title: "Kayıtların",
                     text: "Girdiğin tüm kilo kayıtları burada listelenir. Düzenle veya sil düğmeleriyle hatalı bir kaydı düzeltebilirsin.",
@@ -4371,55 +4385,55 @@
             page: "reports",
             steps: [
                 {
-                    icon: "ti-calendar-stats",
+                    icon: "hi-calendar-clock",
                     target: '[data-segmented="reports"]',
                     title: "Tarih aralığı",
                     text: "Son 7 gün, 30 gün, 3 ay veya 6 ay arasından seç. 'Özel' seçersen kendi başlangıç ve bitiş tarihini yazarsın. Tüm grafikler bu aralığa göre değişir.",
                 },
                 {
-                    icon: "ti-scale",
+                    icon: "hi-weight-scale",
                     target: '[data-chart="rWeight"]',
                     closest: ".card",
                     title: "Kilo raporu",
                     text: "Seçtiğin aralıktaki kilo değişimini gösterir.",
                 },
                 {
-                    icon: "ti-chart-pie",
+                    icon: "hi-pie-chart",
                     target: '[data-chart="rMacros"]',
                     closest: ".card",
                     title: "Makro Raporu",
                     text: "Seçtiğin aralıktaki protein, karbonhidrat, yağ ve şeker tüketimini gösterir. Makrosu hesaba katılamayan (veritabanı dışı) yemek sayısı da ayrıca yazılır.",
                 },
                 {
-                    icon: "ti-flame",
+                    icon: "hi-fire-02",
                     target: '[data-chart="rCalories"]',
                     closest: ".card",
                     title: "Beslenme raporu",
                     text: "Günlük kalorilerini ve kalori hedefini tutturduğun günleri gösterir.",
                 },
                 {
-                    icon: "ti-calendar-week",
+                    icon: "hi-calendar-02",
                     target: '[data-html="calorieBalanceRows"]',
                     closest: ".card",
                     title: "Haftalık Kalori Dengesi",
                     text: "Pazartesi-Pazar haftalarına göre son 2 haftanın kalori dengesini gösterir; üstteki tarih aralığı seçiminden etkilenmez. Hiç kalori girilmemiş günler 0 kcal sayılır ve tabloda 'kayıtsız gün' olarak ayrıca işaretlenir. Hedef kalori, Ayarlar'daki güncel günlük hedefindir.",
                 },
                 {
-                    icon: "ti-droplet",
+                    icon: "hi-droplet",
                     target: '[data-chart="rWater"]',
                     closest: ".card",
                     title: "Su tüketimi",
                     text: "Günlük su tüketimini hedefinle karşılaştırır.",
                 },
                 {
-                    icon: "ti-mood-smile",
+                    icon: "hi-smile",
                     target: '[data-chart="rScores"]',
                     closest: ".card",
                     title: "Tatlı isteği ve açlık",
                     text: "Günlük kayıtlarda verdiğin tatlı isteği ve açlık puanlarının zaman içindeki seyrini gösterir.",
                 },
                 {
-                    icon: "ti-coffee",
+                    icon: "hi-coffee-02",
                     target: '[data-chart="rCoffee"]',
                     closest: ".card",
                     title: "Kahve tüketimi",
@@ -4432,55 +4446,55 @@
             page: "settings",
             steps: [
                 {
-                    icon: "ti-user",
+                    icon: "hi-user",
                     target: '[name="age"]',
                     closest: ".card",
                     title: "Kişisel Bilgiler",
                     text: "Ad, soyad, yaş, cinsiyet, aktivite seviyesi, boy, başlangıç kilosu ve hedef kilonu gir. Kalori ve su önerisi bu bilgilerden hesaplanır.",
                 },
                 {
-                    icon: "ti-target",
+                    icon: "hi-target-01",
                     target: '[name="goalMode"]',
                     closest: ".card",
                     title: "Kişisel Hedefler",
                     text: "Hedef türünü (kilo koruma, zayıflama, kilo alma) ve hedef süreni seç. Kalori ve su hedefini 'Otomatik' bırakırsan sistem önerir, 'Manuel' seçersen kendi değerini yazarsın. Hedef süre, Genel Bakış'taki kilo tahmininin kaç ay ileriye bakacağını da belirler.",
                 },
                 {
-                    icon: "ti-palette",
+                    icon: "hi-palette",
                     target: '[name="theme"]',
                     closest: ".card",
                     title: "Görünüm",
                     text: "Açık, koyu, pembe, mor veya mavi tema seç. Seçim, 'Ayarları Kaydet' düğmesine basınca uygulanır.",
                 },
                 {
-                    icon: "ti-home",
+                    icon: "hi-home-03",
                     target: '[name="startPage"]',
                     closest: ".card",
                     title: "Tercihler",
                     text: "Uygulamayı açtığında hangi sayfanın geleceğini seç.",
                 },
                 {
-                    icon: "ti-device-floppy",
+                    icon: "hi-floppy-disk",
                     target: ".settings-page-actions",
                     title: "Ayarları Kaydet",
                     text: "Bilgilerini girdikten sonra bu düğmeye bas. Kaydedince diğer sayfalar açılır. Tema seçimin de bu düğmeye basınca uygulanır.",
                 },
                 {
-                    icon: "ti-database",
+                    icon: "hi-database",
                     target: '[data-action="product-show"]',
                     closest: ".card",
                     title: "Yemek veritabanı",
                     text: "Günlük kayıtlarda öneri olarak çıkan yemeklerin listesi. Buradan listeyi inceleyebilirsin, ancak uygulamadan ekleme, değiştirme veya silme yapılamaz.",
                 },
                 {
-                    icon: "ti-template",
+                    icon: "hi-layout-template",
                     target: '[data-html="templateRows"]',
                     closest: ".card",
                     title: "Öğün şablonları",
                     text: "Günlük Kayıtlar'daki öğün kartlarından kaydettiğin şablonlar burada listelenir. En fazla 20 şablon saklanabilir.",
                 },
                 {
-                    icon: "ti-file-export",
+                    icon: "hi-file-export",
                     target: '[data-action="export-json"]',
                     closest: ".card",
                     title: "Veri yönetimi",
@@ -4492,7 +4506,7 @@
 
     var TOUR_STEPS = [
         {
-            icon: "ti-leaf",
+            icon: "hi-leaf-01",
             page: "settings",
             group: "",
             title: "Diyetistan'a hoş geldin",
@@ -4508,7 +4522,7 @@
         });
     });
     TOUR_STEPS.push({
-        icon: "ti-circle-check",
+        icon: "hi-checkmark-circle-02",
         page: "settings",
         group: "",
         title: "Hazırsın",
@@ -4628,7 +4642,7 @@
         if (step.page && ui.page !== step.page) {
             showPage(step.page);
         }
-        $(".tour-card-icon", card).className = "tour-card-icon ti " + step.icon;
+        setIcon($(".tour-card-icon", card), "tour-card-icon", step.icon);
         $(".tour-card-title", card).textContent = step.title;
         $(".tour-card-text", card).textContent = step.text;
         $(".tour-card-progress", card).textContent = step.target

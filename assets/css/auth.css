@@ -116,7 +116,7 @@ body.auth-locked .app {
     gap: 10px;
     color: rgba(255, 255, 255, 0.92);
 }
-.auth-panel-points i {
+.auth-panel-points .icon {
     font-size: 16px;
     flex: none;
 }
@@ -249,7 +249,7 @@ body.auth-locked .app {
     cursor: pointer;
     transition: background 0.15s ease, transform 0.15s ease;
 }
-.auth-button i {
+.auth-button .icon {
     font-size: 16px;
     transition: transform 0.15s ease;
 }
@@ -257,7 +257,7 @@ body.auth-locked .app {
     background: var(--color-primary-hover);
     transform: translateY(-1px);
 }
-.auth-button:hover i {
+.auth-button:hover .icon {
     transform: translateX(2px);
 }
 .auth-button:active {
@@ -379,7 +379,7 @@ body.auth-locked .app {
         background: var(--color-primary);
         transform: none;
     }
-    .auth-button:hover i {
+    .auth-button:hover .icon {
         transform: none;
     }
     .auth-button:active {

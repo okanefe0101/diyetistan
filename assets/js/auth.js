@@ -20,9 +20,9 @@
     function buildScripts(isAdmin) {
         var list = ["assets/js/storage.js?v=11", "assets/js/database.js?v=11", "assets/js/charts.js?v=3"];
         if (isAdmin) {
-            list.push("assets/js/admin.js?v=21");
+            list.push("assets/js/admin.js?v=22");
         }
-        list.push("assets/js/app.js?v=23", "assets/js/notifications.js?v=2", "assets/js/presence.js?v=4");
+        list.push("assets/js/app.js?v=24", "assets/js/notifications.js?v=2", "assets/js/presence.js?v=4");
         return list;
     }
 
@@ -520,7 +520,7 @@
             '<input class="field-input" type="text" data-pd-fullname disabled /></label>' +
             "</div>" +
             '<button type="button" class="button button--secondary profile-dialog-toggle" data-pd-toggle>' +
-            '<i class="button-icon ti ti-key" aria-hidden="true"></i><span class="button-label">Şifre değiştir</span></button>' +
+            '<svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-key-01"></use></svg><span class="button-label">Şifre değiştir</span></button>' +
             '<p class="profile-dialog-status" data-pd-status role="status" hidden></p>' +
             '<form class="profile-dialog-form" data-pd-form hidden novalidate>' +
             '<label class="field"><span class="field-label">Mevcut şifre</span>' +
@@ -701,7 +701,7 @@
             passInput.type = show ? "text" : "password";
             passToggle.setAttribute("aria-label", show ? "Şifreyi gizle" : "Şifreyi göster");
             passToggle.setAttribute("aria-pressed", show ? "true" : "false");
-            passToggle.querySelector("i").className = "ti " + (show ? "ti-eye-off" : "ti-eye");
+            passToggle.querySelector("use").setAttribute("href", "assets/icons/sprite.svg#" + (show ? "hi-view-off" : "hi-view"));
             passInput.focus();
         });
         var supportTip = $("auth-support-tip");

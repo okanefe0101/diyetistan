@@ -50,6 +50,26 @@
     var GENERIC_ERROR = "İşlem tamamlanamadı. Lütfen tekrar dene.";
 
     /* ---------- Yardımcılar ---------- */
+    // İkonlar: assets/icons/sprite.svg içindeki <symbol id="hi-..."> kayıtları (SVG ad alanıyla üretilir).
+    var SVG_NS = "http://www.w3.org/2000/svg";
+    var ICON_SPRITE = "assets/icons/sprite.svg";
+    function svgIcon(cls, id) {
+        var svg = document.createElementNS(SVG_NS, "svg");
+        svg.setAttribute("class", (cls ? cls + " " : "") + "icon");
+        svg.setAttribute("aria-hidden", "true");
+        var use = document.createElementNS(SVG_NS, "use");
+        use.setAttribute("href", ICON_SPRITE + "#" + id);
+        svg.appendChild(use);
+        return svg;
+    }
+    function setSvgIcon(svg, cls, id) {
+        svg.setAttribute("class", (cls ? cls + " " : "") + "icon");
+        var use = svg.querySelector("use");
+        if (use) {
+            use.setAttribute("href", ICON_SPRITE + "#" + id);
+        }
+    }
+
     function el(tag, cls, text) {
         var node = document.createElement(tag);
         if (cls) {
@@ -68,10 +88,10 @@
             return;
         }
         var kind = type || "success";
-        var icons = { success: "circle-check", error: "alert-circle", info: "info-circle", warning: "alert-triangle" };
+        var icons = { success: "hi-checkmark-circle-02", error: "hi-alert-circle", info: "hi-information-circle", warning: "hi-alert-01" };
         var node = el("div", "toast toast--" + kind);
         node.setAttribute("role", kind === "error" ? "alert" : "status");
-        var icon = el("i", "toast-icon ti ti-" + icons[kind]);
+        var icon = svgIcon("toast-icon", icons[kind]);
         icon.setAttribute("aria-hidden", "true");
         node.appendChild(icon);
         node.appendChild(el("p", "toast-message", message));
@@ -295,7 +315,7 @@
         input.setAttribute("aria-label", "Yeni şifre");
         var gen = el("button", "button button--secondary admin-secret-gen");
         gen.type = "button";
-        var genIcon = el("i", "button-icon ti ti-dice");
+        var genIcon = svgIcon("button-icon", "hi-dice");
         genIcon.setAttribute("aria-hidden", "true");
         gen.appendChild(genIcon);
         gen.appendChild(el("span", "button-label", "Üret"));
@@ -306,7 +326,7 @@
         });
         var copy = el("button", "button button--secondary admin-secret-copy");
         copy.type = "button";
-        var copyIcon = el("i", "button-icon ti ti-copy");
+        var copyIcon = svgIcon("button-icon", "hi-copy-01");
         copyIcon.setAttribute("aria-hidden", "true");
         copy.appendChild(copyIcon);
         copy.appendChild(el("span", "button-label", "Kopyala"));
@@ -725,7 +745,7 @@
         var actions = el("div", "admin-notify-actions");
         notifySendBtn = el("button", "button button--primary");
         notifySendBtn.type = "button";
-        var sendIcon = el("i", "button-icon ti ti-send");
+        var sendIcon = svgIcon("button-icon", "hi-sent");
         sendIcon.setAttribute("aria-hidden", "true");
         notifySendBtn.appendChild(sendIcon);
         notifySendBtn.appendChild(el("span", "button-label", "Gönder"));
@@ -760,7 +780,7 @@
                 var rm = el("button", "admin-notify-chip-remove");
                 rm.type = "button";
                 rm.setAttribute("aria-label", chipLabel(t) + " hedefini kaldır");
-                var x = el("i", "ti ti-x");
+                var x = svgIcon("", "hi-cancel-01");
                 x.setAttribute("aria-hidden", "true");
                 rm.appendChild(x);
                 rm.addEventListener("click", function () {
@@ -1219,7 +1239,7 @@
     function buildSheetItem(iconClass, label, extraClass, onClick) {
         var b = el("button", "admin-sheet-item admin-action" + (extraClass ? " " + extraClass : ""));
         b.type = "button";
-        var icon = el("i", "admin-sheet-item-icon ti " + iconClass);
+        var icon = svgIcon("admin-sheet-item-icon", iconClass);
         icon.setAttribute("aria-hidden", "true");
         b.appendChild(icon);
         var text = el("span", "admin-sheet-item-label", label);
@@ -1250,7 +1270,7 @@
         var back = el("button", "button button--secondary button--small button--icon admin-records-back");
         back.type = "button";
         back.setAttribute("aria-label", "Kullanıcı detayına dön");
-        var backIcon = el("i", "button-icon ti ti-arrow-left");
+        var backIcon = svgIcon("button-icon", "hi-arrow-left-01");
         backIcon.setAttribute("aria-hidden", "true");
         back.appendChild(backIcon);
         back.addEventListener("click", backFromRecords);
@@ -1677,7 +1697,7 @@
     function recordCard(icon, title, value, note) {
         var card = el("div", "summary-card");
         var head = el("div", "summary-card-header");
-        var i = el("i", "summary-card-header-icon ti " + icon);
+        var i = svgIcon("summary-card-header-icon", icon);
         i.setAttribute("aria-hidden", "true");
         head.appendChild(i);
         head.appendChild(el("span", "summary-card-header-title", title));
@@ -1742,11 +1762,11 @@
                     ? "Aralıkta tek kayıt"
                     : "Değişim " + util.formatSigned(last.weight - first.weight, 1, "kg") + " (" + st.weights.length + " kayıt)";
         }
-        cards.appendChild(recordCard("ti-scale", "Son kilo", weightValue, weightNote));
+        cards.appendChild(recordCard("hi-weight-scale", "Son kilo", weightValue, weightNote));
 
         cards.appendChild(
             recordCard(
-                "ti-flame",
+                "hi-fire-02",
                 "Ortalama kalori",
                 st.avgKcal === null ? "—" : util.formatNumber(st.avgKcal, 0) + " kcal",
                 st.avgKcal === null ? "Bu aralıkta kalori kaydı yok." : st.kcalDays + " günün ortalaması"
@@ -1755,7 +1775,7 @@
 
         cards.appendChild(
             recordCard(
-                "ti-droplet",
+                "hi-droplet",
                 "Ortalama su",
                 st.avgWater === null ? "—" : util.formatNumber(st.avgWater / 1000, 2) + " L",
                 st.avgWater === null ? "Bu aralıkta su kaydı yok." : st.waterDays + " günün ortalaması"
@@ -1763,7 +1783,7 @@
         );
 
         cards.appendChild(
-            recordCard("ti-calendar-check", "Kayıtlı gün", st.logged + " / " + total, "Seçili aralıkta kayıt girilen gün")
+            recordCard("hi-calendar-check-01", "Kayıtlı gün", st.logged + " / " + total, "Seçili aralıkta kayıt girilen gün")
         );
         wrap.appendChild(cards);
         wrap.appendChild(buildDayList(recordsData, recordsStart, recordsEnd));
@@ -1878,7 +1898,7 @@
         var close = el("button", "button button--secondary button--small button--icon admin-sheet-close");
         close.type = "button";
         close.setAttribute("aria-label", "Kapat");
-        var closeIcon = el("i", "button-icon ti ti-x");
+        var closeIcon = svgIcon("button-icon", "hi-cancel-01");
         closeIcon.setAttribute("aria-hidden", "true");
         close.appendChild(closeIcon);
         close.addEventListener("click", closeSheet);
@@ -1902,11 +1922,11 @@
         box.appendChild(info);
 
         var list = el("div", "admin-sheet-actions");
-        var records = buildSheetItem("ti-clipboard-list", "Kayıtları gör", "", openRecords);
-        var rename = buildSheetItem("ti-pencil", "Ad-soyad değiştir", "", renameUser);
-        var reset = buildSheetItem("ti-key", "Şifre değiştir", "", resetPassword);
-        var toggle = buildSheetItem("ti-ban", "Devre dışı bırak", "", toggleDisabled);
-        var del = buildSheetItem("ti-trash", "Sil", "admin-sheet-item--danger", deleteUser);
+        var records = buildSheetItem("hi-clipboard-list", "Kayıtları gör", "", openRecords);
+        var rename = buildSheetItem("hi-pencil-edit-01", "Ad-soyad değiştir", "", renameUser);
+        var reset = buildSheetItem("hi-key-01", "Şifre değiştir", "", resetPassword);
+        var toggle = buildSheetItem("hi-ban", "Devre dışı bırak", "", toggleDisabled);
+        var del = buildSheetItem("hi-delete-02", "Sil", "admin-sheet-item--danger", deleteUser);
         [records, rename, reset, toggle, del].forEach(function (it) {
             list.appendChild(it.button);
         });
@@ -1979,7 +1999,7 @@
         sheetRefs.opened.textContent = formatDateTime(r.last_opened_at);
 
         sheetRefs.toggle.label.textContent = disabledNow ? "Etkinleştir" : "Devre dışı bırak";
-        sheetRefs.toggle.icon.className = "admin-sheet-item-icon ti " + (disabledNow ? "ti-player-play" : "ti-ban");
+        setSvgIcon(sheetRefs.toggle.icon, "admin-sheet-item-icon", disabledNow ? "hi-play" : "hi-ban");
         applySheetState();
     }
 
@@ -2064,7 +2084,7 @@
         passInput.setAttribute("aria-label", "Şifre");
         var gen = el("button", "button button--secondary admin-secret-gen");
         gen.type = "button";
-        var genIcon = el("i", "button-icon ti ti-dice");
+        var genIcon = svgIcon("button-icon", "hi-dice");
         genIcon.setAttribute("aria-hidden", "true");
         gen.appendChild(genIcon);
         gen.appendChild(el("span", "button-label", "Üret"));
@@ -2075,7 +2095,7 @@
         });
         var copy = el("button", "button button--secondary admin-secret-copy");
         copy.type = "button";
-        var copyIcon = el("i", "button-icon ti ti-copy");
+        var copyIcon = svgIcon("button-icon", "hi-copy-01");
         copyIcon.setAttribute("aria-hidden", "true");
         copy.appendChild(copyIcon);
         copy.appendChild(el("span", "button-label", "Kopyala"));
@@ -2217,7 +2237,7 @@
         summaryEl.setAttribute("aria-live", "polite");
         refreshBtn = el("button", "button button--secondary");
         refreshBtn.type = "button";
-        var icon = el("i", "button-icon ti ti-refresh");
+        var icon = svgIcon("button-icon", "hi-refresh");
         icon.setAttribute("aria-hidden", "true");
         refreshBtn.appendChild(icon);
         refreshBtn.appendChild(el("span", "button-label", "Yenile"));
@@ -2226,7 +2246,7 @@
         });
         addUserBtn = el("button", "button button--primary");
         addUserBtn.type = "button";
-        var addIcon = el("i", "button-icon ti ti-user-plus");
+        var addIcon = svgIcon("button-icon", "hi-user-add-01");
         addIcon.setAttribute("aria-hidden", "true");
         addUserBtn.appendChild(addIcon);
         addUserBtn.appendChild(el("span", "button-label", "Kullanıcı ekle"));
@@ -2328,7 +2348,7 @@
         var a = el("a", "app-sidebar-nav-link");
         a.href = "#admin";
         a.setAttribute("data-nav", "admin");
-        var icon = el("i", "app-sidebar-nav-link-icon ti ti-settings-2");
+        var icon = svgIcon("app-sidebar-nav-link-icon", "hi-shield-user");
         icon.setAttribute("aria-hidden", "true");
         a.appendChild(icon);
         a.appendChild(el("span", "app-sidebar-nav-link-label", "Yönetim"));
@@ -2448,7 +2468,7 @@
             openBtn.setAttribute("aria-haspopup", "dialog");
             openBtn.setAttribute("aria-label", displayName(r) + " için işlemleri aç");
             openBtn.appendChild(el("span", "admin-row-open-name", displayName(r)));
-            var chevron = el("i", "admin-row-open-chevron ti ti-chevron-right");
+            var chevron = svgIcon("admin-row-open-chevron", "hi-arrow-right-01");
             chevron.setAttribute("aria-hidden", "true");
             openBtn.appendChild(chevron);
             tdName.appendChild(openBtn);

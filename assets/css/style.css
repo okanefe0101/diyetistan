@@ -4,6 +4,29 @@
 ========================================================================== */
 
 /* ==========================================================================
+   İKONLAR (Hugeicons SVG sprite: assets/icons/sprite.svg)
+   Boyut font-size ile, renk color ile yönetilir.
+========================================================================== */
+.icon {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.125em;
+    flex-shrink: 0;
+    stroke-width: 2; /* çizgi kalınlığı (24 birimlik ızgarada); tüm ikonlar buradan devralır */
+}
+
+.icon path,
+.icon circle,
+.icon ellipse,
+.icon rect,
+.icon line,
+.icon polyline,
+.icon polygon {
+    stroke: currentColor;
+}
+
+/* ==========================================================================
    TASARIM TOKENLARI
 ========================================================================== */
 :root {
@@ -1894,6 +1917,7 @@ body.app-loading {
                                     background: var(--color-surface);
                                     box-shadow: var(--shadow-popover);
                                     font-size: var(--font-size-28);
+                                    padding: calc((var(--space-56) - var(--font-size-28)) / 2); /* rozet kutusu 56px, ikon 28px: ikon kutuya ortalı oturur */
                                     animation: motivation-float 2.4s ease-in-out infinite;
                                 }
 
@@ -2001,6 +2025,7 @@ body.app-loading {
                                     background: var(--color-primary-soft);
                                     color: var(--color-primary-active);
                                     font-size: var(--font-size-28);
+                                    padding: calc((var(--space-56) - var(--font-size-28)) / 2); /* rozet kutusu 56px, ikon 28px: ikon kutuya ortalı oturur */
                                 }
 
                                 & .overview-forecast-hero-text {
@@ -2081,6 +2106,7 @@ body.app-loading {
                                     background: var(--color-primary-soft);
                                     color: var(--color-primary);
                                     font-size: var(--font-size-28);
+                                    padding: calc((var(--space-56) - var(--font-size-28)) / 2); /* rozet kutusu 56px, ikon 28px: ikon kutuya ortalı oturur */
                                 }
 
                                 & .overview-bmi-hero-text {
@@ -5906,12 +5932,12 @@ body.app-loading {
                 box-shadow: var(--focus-ring);
             }
 
-            & i {
+            & .icon {
                 font-size: var(--font-size-14);
                 transition: transform var(--transition-fast);
             }
 
-            &[aria-expanded="true"] i {
+            &[aria-expanded="true"] .icon {
                 transform: rotate(180deg);
             }
         }
