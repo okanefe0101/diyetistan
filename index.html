@@ -23,7 +23,7 @@
             ---- AYRINTI: SÜRÜM ZİNCİRİ (08.12.2026'da iki kez bu yüzden güncelleme kullanıcıya ulaşmadı) ----
             Tarayıcı dosyaları şu zincirle yükler; zincirin HER halkası değişirse KENDİ numarası da artmalıdır:
               index.html  ->  update.js?v / config.js?v / auth.js?v / sidebar.js?v / *.css?v   (bu dosyadaki satırlar)
-              auth.js     ->  buildScripts() listesi: storage.js, database.js, charts.js, admin.js, app.js, notifications.js, presence.js (?v)
+              auth.js     ->  buildScripts() listesi: storage.js, database.js, charts.js, admin.js, app.js, notifications.js, presence.js, feedback.js, assistant.js (?v)
             Örnek hata 1: Yalnızca app.js değişti, auth.js içindeki "app.js?v=N" artırıldı ama auth.js DOSYASININ kendisi değiştiği
               için bu dosyadaki "auth.js?v=N" artırılmadı. Tarayıcı eski auth.js'i önbellekten aldı, o da eski app.js'i yükledi.
               Sonuç: yeni sürüm yayında, ama ekranda eski kod.
@@ -39,7 +39,7 @@
             Yalnızca yorum satırı değişse bile yukarıdaki maddeler geçerlidir (dosya değişti sayılır).
             Tam anlatım: README.md ("SÜRÜM KURALI"). Otomatik kontrol: python3 tools/surum-kontrol.py <YENİ> <SON_YAYIN> (hata verirse YAYINLAMA).
         -->
-        <script>window.DIYETISTAN_BUILD = 38;</script>
+        <script>window.DIYETISTAN_BUILD = 39;</script>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
@@ -154,6 +154,10 @@
                     <a class="app-sidebar-nav-link" href="#daily" data-nav="daily" data-icon="daily">
                         <svg class="app-sidebar-nav-link-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-calendar-03"></use></svg>
                         <span class="app-sidebar-nav-link-label">Günlük Kayıtlar</span>
+                    </a>
+                    <a class="app-sidebar-nav-link" href="#assistant" data-nav="assistant" data-icon="assistant">
+                        <svg class="app-sidebar-nav-link-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-flash"></use></svg>
+                        <span class="app-sidebar-nav-link-label">Asistan</span>
                     </a>
                     <a class="app-sidebar-nav-link" href="#weight" data-nav="weight" data-icon="weight">
                         <svg class="app-sidebar-nav-link-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-weight-scale"></use></svg>
@@ -658,6 +662,20 @@
                             </section>
                         </div>
                     </form>
+                </section>
+
+                <!-- ================= YEMEK ASİSTANI ================= -->
+                <section class="assistant-page" data-page-section="assistant" hidden>
+                    <header class="page-header">
+                        <div class="page-header-text">
+                            <h1 class="page-header-title">Asistan</h1>
+                            <p class="page-header-description">Ne yediğini yaz, uygun ürünü bulup öğününe ekleyeyim.</p>
+                        </div>
+                    </header>
+                    <section class="card">
+                        <header class="card-header"><h2 class="card-header-title">Ne yedin?</h2></header>
+                        <div class="card-body" data-assistant></div>
+                    </section>
                 </section>
 
                 <!-- ================= 3. KİLO TAKİBİ ================= -->
@@ -1217,13 +1235,13 @@
 
         <!--
             ÖNEMLİ: Bir script dosyası değişirse ?v=N numarasını artır. Bu satırlar: update.js, config.js, auth.js, sidebar.js.
-            storage.js, database.js, charts.js, admin.js, app.js, notifications.js, presence.js numaraları assets/js/auth.js içindeki buildScripts listesindedir.
+            storage.js, database.js, charts.js, admin.js, app.js, notifications.js, presence.js, feedback.js, assistant.js numaraları assets/js/auth.js içindeki buildScripts listesindedir.
             Her değişiklikte ayrıca DIYETISTAN_BUILD (yukarıda) ve version.json "build" sayısını AYNI sayıya artır. Aksi halde kullanıcılar güncellemeyi göremez.
         -->
         <script src="assets/js/update.js?v=13"></script>
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
         <script src="assets/js/config.js?v=3"></script>
-        <script src="assets/js/auth.js?v=46"></script>
+        <script src="assets/js/auth.js?v=47"></script>
         <script src="assets/js/sidebar.js?v=3"></script>
     </body>
 </html>
