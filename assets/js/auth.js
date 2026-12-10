@@ -22,7 +22,7 @@
         if (isAdmin) {
             list.push("assets/js/admin.js?v=23");
         }
-        list.push("assets/js/app.js?v=27", "assets/js/notifications.js?v=2", "assets/js/presence.js?v=4", "assets/js/feedback.js?v=2", "assets/js/assistant.js?v=7");
+        list.push("assets/js/app.js?v=25", "assets/js/notifications.js?v=2", "assets/js/presence.js?v=4", "assets/js/feedback.js?v=2");
         return list;
     }
 
@@ -365,7 +365,7 @@
     // sayfa düzeni) hemen gösterir; veriye bağlı alanlar app.css'teki
     // "app-loading" sınıfı sayesinde skeleton (soluk/pulsing) görünür.
     // Böylece kullanıcı projeyi anında görür, sadece içerik birazdan dolar.
-    var PAGE_NAMES = ["overview", "daily", "assistant", "weight", "reports", "settings"];
+    var PAGE_NAMES = ["overview", "daily", "weight", "reports", "settings"];
 
     function revealShell() {
         var hash = String(global.location.hash || "").replace("#", "");

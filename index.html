@@ -23,7 +23,7 @@
             ---- AYRINTI: SÜRÜM ZİNCİRİ (08.12.2026'da iki kez bu yüzden güncelleme kullanıcıya ulaşmadı) ----
             Tarayıcı dosyaları şu zincirle yükler; zincirin HER halkası değişirse KENDİ numarası da artmalıdır:
               index.html  ->  update.js?v / config.js?v / auth.js?v / sidebar.js?v / *.css?v   (bu dosyadaki satırlar)
-              auth.js     ->  buildScripts() listesi: storage.js, database.js, charts.js, admin.js, app.js, notifications.js, presence.js, feedback.js, assistant.js (?v)
+              auth.js     ->  buildScripts() listesi: storage.js, database.js, charts.js, admin.js, app.js, notifications.js, presence.js (?v)
             Örnek hata 1: Yalnızca app.js değişti, auth.js içindeki "app.js?v=N" artırıldı ama auth.js DOSYASININ kendisi değiştiği
               için bu dosyadaki "auth.js?v=N" artırılmadı. Tarayıcı eski auth.js'i önbellekten aldı, o da eski app.js'i yükledi.
               Sonuç: yeni sürüm yayında, ama ekranda eski kod.
@@ -39,13 +39,13 @@
             Yalnızca yorum satırı değişse bile yukarıdaki maddeler geçerlidir (dosya değişti sayılır).
             Tam anlatım: README.md ("SÜRÜM KURALI"). Otomatik kontrol: python3 tools/surum-kontrol.py <YENİ> <SON_YAYIN> (hata verirse YAYINLAMA).
         -->
-        <script>window.DIYETISTAN_BUILD = 47;</script>
+        <script>window.DIYETISTAN_BUILD = 38;</script>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
         <!-- ÖNEMLİ: Bir CSS dosyası değişirse aşağıdaki ?v=N numarasını artır. Ardından DIYETISTAN_BUILD ve version.json "build" sayısını da artır (yukarıdaki kurala bak). -->
         <link rel="stylesheet" href="assets/css/reset.css?v=1" />
-        <link rel="stylesheet" href="assets/css/style.css?v=42" />
+        <link rel="stylesheet" href="assets/css/style.css?v=35" />
         <link rel="stylesheet" href="assets/css/auth.css?v=2" />
     </head>
     <body class="auth-locked">
@@ -154,10 +154,6 @@
                     <a class="app-sidebar-nav-link" href="#daily" data-nav="daily" data-icon="daily">
                         <svg class="app-sidebar-nav-link-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-calendar-03"></use></svg>
                         <span class="app-sidebar-nav-link-label">Günlük Kayıtlar</span>
-                    </a>
-                    <a class="app-sidebar-nav-link" href="#assistant" data-nav="assistant" data-icon="assistant">
-                        <svg class="app-sidebar-nav-link-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-wand-sparkles"></use></svg>
-                        <span class="app-sidebar-nav-link-label">Zigon AI</span>
                     </a>
                     <a class="app-sidebar-nav-link" href="#weight" data-nav="weight" data-icon="weight">
                         <svg class="app-sidebar-nav-link-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-weight-scale"></use></svg>
@@ -662,18 +658,6 @@
                             </section>
                         </div>
                     </form>
-                </section>
-
-                <!-- ================= YEMEK ASİSTANI ================= -->
-                <section class="assistant-page" data-page-section="assistant" hidden>
-                    <section class="card assistant-chat">
-                        <header class="assistant-chat-head">
-                            <span class="assistant-chat-avatar"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-robot-01"></use></svg></span>
-                            <h1 class="assistant-chat-name">Zigon AI</h1>
-                            <span class="assistant-chat-status"><span class="assistant-chat-dot" aria-hidden="true"></span>çevrimiçi</span>
-                        </header>
-                        <div class="assistant-chat-body" data-assistant></div>
-                    </section>
                 </section>
 
                 <!-- ================= 3. KİLO TAKİBİ ================= -->
@@ -1233,13 +1217,13 @@
 
         <!--
             ÖNEMLİ: Bir script dosyası değişirse ?v=N numarasını artır. Bu satırlar: update.js, config.js, auth.js, sidebar.js.
-            storage.js, database.js, charts.js, admin.js, app.js, notifications.js, presence.js, feedback.js, assistant.js numaraları assets/js/auth.js içindeki buildScripts listesindedir.
+            storage.js, database.js, charts.js, admin.js, app.js, notifications.js, presence.js numaraları assets/js/auth.js içindeki buildScripts listesindedir.
             Her değişiklikte ayrıca DIYETISTAN_BUILD (yukarıda) ve version.json "build" sayısını AYNI sayıya artır. Aksi halde kullanıcılar güncellemeyi göremez.
         -->
         <script src="assets/js/update.js?v=13"></script>
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
         <script src="assets/js/config.js?v=3"></script>
-        <script src="assets/js/auth.js?v=54"></script>
+        <script src="assets/js/auth.js?v=46"></script>
         <script src="assets/js/sidebar.js?v=3"></script>
     </body>
 </html>

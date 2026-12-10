@@ -16,7 +16,6 @@
     var PAGES = {
         overview: "Genel Bakış",
         daily: "Günlük Kayıtlar",
-        assistant: "Zigon AI",
         weight: "Kilo Takibi",
         reports: "Raporlar",
         settings: "Ayarlar",
@@ -437,7 +436,6 @@
         var fns = {
             overview: renderOverview,
             daily: renderDaily,
-            assistant: function () {}, // içerik assistant.js tarafından kurulur
             weight: renderWeightPage,
             reports: renderReports,
             settings: renderSettings,
@@ -4727,65 +4725,7 @@
         return !tab.guard || tab.owner;
     }
     // presence.js yönetici ad değişikliğini yalnızca yazabilen (sahip) sekmede uygular.
-    // assistant.js için köprü: iç fonksiyonlara (searchFoods, addFoodRow, onDailyEdit) yalnızca bu iki
-    // fonksiyon üzerinden erişilir. Yemek kaydı, mevcut yemek ekleme akışıyla (Günlük Kayıtlar formu ->
-    // otomatik kayıt) yapılır; doğrudan S.saveDay çağrılmaz.
-    function assistantSearchFoods(query, limit) {
-        var n = Math.max(1, Math.min(Number(limit) || 5, 20));
-        return searchFoods(String(query || ""), n).map(function (p) {
-            return { id: p.id, name: p.name, calories: p.calories, amount: p.amount, unit: p.unit };
-        });
-    }
-    // meal: sabah | ogle | aksam | ara_ogun. item: { productId, amount } (amount ürünün biriminde: g, ml ya da adet).
-    function assistantAddFoodToMeal(date, meal, item) {
-        var slots = { sabah: [0, false], ogle: [1, false], aksam: [2, false], ara_ogun: [0, true] };
-        var slot = Object.prototype.hasOwnProperty.call(slots, meal) ? slots[meal] : null;
-        if (!slot) {
-            return { ok: false, error: "Geçersiz öğün." };
-        }
-        if (!U.isDateString(date)) {
-            return { ok: false, error: "Geçersiz tarih." };
-        }
-        if (!tabCanWrite()) {
-            return { ok: false, error: "Bu sekme şu an kayıt yazamıyor." };
-        }
-        var p = item ? findProductById(item.productId) : null;
-        var amount = item ? Number(item.amount) : NaN;
-        if (!p) {
-            return { ok: false, error: "Ürün bulunamadı." };
-        }
-        if (!(amount > 0) || amount > SPEC.foodAmount[1]) {
-            return { ok: false, error: "Geçersiz miktar." };
-        }
-        // Günlük sayfasında kaydedilmemiş değişiklik varsa önce yazılır; yazılamazsa ekleme yapılmaz.
-        if (ui.page === "daily" && ui.dirty && !commitDaily(false)) {
-            return { ok: false, error: "Açık günlük kaydında hata var; önce onu düzelt." };
-        }
-        ui.date = date;
-        showPage("daily");
-        var cards = slot[1] ? snackCards() : mealCards();
-        var card = ui.page === "daily" ? cards[slot[0]] : null;
-        if (!card) {
-            return { ok: false, error: "Günlük sayfası açılamadı." };
-        }
-        addFoodRow(card, {
-            name: p.name,
-            calories: Math.round((p.calories * amount) / p.amount),
-            product: p.id,
-            amount: amount,
-            unit: p.unit,
-        });
-        onDailyEdit();
-        if (window.location.hash !== "#daily") {
-            window.location.hash = "daily";
-        }
-        return { ok: true };
-    }
-    window.DiyetistanApp = {
-        canWrite: tabCanWrite,
-        searchFoods: assistantSearchFoods,
-        addFoodToMeal: assistantAddFoodToMeal,
-    };
+    window.DiyetistanApp = { canWrite: tabCanWrite };
 
     function tabSend(type) {
         try {
