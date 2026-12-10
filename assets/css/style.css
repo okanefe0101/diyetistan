@@ -6341,6 +6341,9 @@ body.app-loading {
         }
 
         & .field-input {
+            height: var(--control-height);
+            padding: 8px var(--space-12);
+            line-height: 20px;
             resize: none;
         }
 

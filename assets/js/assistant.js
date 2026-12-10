@@ -114,9 +114,9 @@
     root.appendChild(note);
     var composer = el("div", "assistant-composer");
     var input = el("textarea", "field-input");
-    input.rows = 2;
+    input.rows = 1;
     input.maxLength = MSG_MAX;
-    input.placeholder = "Örn: öğlen 5 kaşık makarna yedim";
+    input.placeholder = "Bugün ne yediniz?";
     input.setAttribute("aria-label", "Ne yedin?");
     var inputBox = el("div", "field");
     inputBox.appendChild(input);
@@ -348,6 +348,20 @@
         say("bot", todo.length + " yemek eklendi.");
         setStatus("");
     }
+
+    // Enter gönderir, Shift+Enter alt satıra geçer; dokunmatik cihazda (telefon) Enter alt satıra geçer.
+    input.addEventListener("keydown", function (e) {
+        if (e.key !== "Enter" || e.shiftKey || e.isComposing || e.keyCode === 229) {
+            return;
+        }
+        if (global.matchMedia && global.matchMedia("(pointer: coarse)").matches) {
+            return;
+        }
+        e.preventDefault();
+        if (!busy) {
+            sendBtn.click();
+        }
+    });
 
     sendBtn.addEventListener("click", function () {
         if (busy) {
