@@ -99,24 +99,59 @@
 
     // Arayüz
     root.textContent = "";
-    root.appendChild(el("p", "field-hint", NOTICE));
-    var input = el("textarea", "field-input");
-    input.rows = 3;
-    input.maxLength = MSG_MAX;
-    input.placeholder = "Örn: öğlen 5 kaşık makarna yedim";
-    input.setAttribute("aria-label", "Ne yedin?");
-    root.appendChild(input);
-    var sendBtn = el("button", "button button--primary", "Gönder");
-    sendBtn.type = "button";
-    root.appendChild(sendBtn);
+    var log = el("div", "assistant-log");
+    log.setAttribute("role", "log");
+    log.setAttribute("aria-label", "Sohbet");
+    root.appendChild(log);
+    // Alt bölüm: uyarı mesajı, küçük not (Gemini uyarısı + kalan hak), yazma çubuğu.
     var statusEl = el("p", "field-hint", "");
     statusEl.setAttribute("role", "status");
     root.appendChild(statusEl);
-    var resultEl = el("div", "", "");
-    root.appendChild(resultEl);
+    var note = el("div", "assistant-note");
+    note.appendChild(el("p", "field-hint", NOTICE));
+    var countEl = el("p", "field-hint", "");
+    note.appendChild(countEl);
+    root.appendChild(note);
+    var composer = el("div", "assistant-composer");
+    var input = el("textarea", "field-input");
+    input.rows = 2;
+    input.maxLength = MSG_MAX;
+    input.placeholder = "Örn: öğlen 5 kaşık makarna yedim";
+    input.setAttribute("aria-label", "Ne yedin?");
+    composer.appendChild(input);
+    var sendBtn = el("button", "button button--primary", "Gönder");
+    sendBtn.type = "button";
+    composer.appendChild(sendBtn);
+    root.appendChild(composer);
+    var cardBubble = null; // onay kartını taşıyan asistan balonu
 
+    // Sohbet balonu: who = "user" (sağda) ya da "bot" (solda).
+    function say(who, text) {
+        var bubble = el("div", "assistant-msg assistant-msg--" + who, text);
+        log.appendChild(bubble);
+        log.scrollTop = log.scrollHeight;
+        return bubble;
+    }
+    function showTyping() {
+        var bubble = say("bot");
+        bubble.classList.add("assistant-typing");
+        bubble.setAttribute("aria-label", "Zigon AI yazıyor…");
+        for (var i = 0; i < 3; i++) {
+            bubble.appendChild(el("span"));
+        }
+        log.scrollTop = log.scrollHeight;
+        return bubble;
+    }
+    function clearCard() {
+        if (cardBubble) {
+            cardBubble.remove();
+            cardBubble = null;
+        }
+        pending = null;
+    }
     function setStatus(text) {
         statusEl.textContent = text || "";
+        countEl.textContent = remainingText();
     }
     function remainingText() {
         return "Bugün kalan mesaj hakkı: " + Math.max(0, DAILY_LIMIT - readCount()) + " / " + DAILY_LIMIT;
@@ -209,13 +244,13 @@
     }
 
     function renderResult(data) {
-        resultEl.textContent = "";
-        pending = null;
+        clearCard();
         if (!data.items.length) {
-            setStatus("Mesajda yemek bulamadım. Ne yediğini yazar mısın? " + remainingText());
+            say("bot", "Mesajda yemek bulamadım. Ne yediğini yazar mısın?");
+            setStatus("");
             return;
         }
-        var card = el("div", "");
+        var card = el("div", "assistant-card");
         var rows = [];
         data.items.forEach(function (item) {
             var b = buildRow(item);
@@ -252,16 +287,18 @@
         cancel.type = "button";
         card.appendChild(ok);
         card.appendChild(cancel);
-        resultEl.appendChild(card);
-
         pending = { rows: rows, mealSel: mealSel, dateInput: dateInput };
         ok.addEventListener("click", confirmAdd);
         cancel.addEventListener("click", function () {
-            resultEl.textContent = "";
-            pending = null;
-            setStatus(remainingText());
+            clearCard();
+            setStatus("");
         });
-        setStatus("Kontrol et, gerekirse değiştir. " + remainingText());
+        cardBubble = say("bot", "Kontrol et, gerekirse değiştir.");
+        cardBubble.classList.add("assistant-msg--card");
+        cardBubble.appendChild(card);
+        // Uzun kartın başı görünsün.
+        log.scrollTop += cardBubble.getBoundingClientRect().top - log.getBoundingClientRect().top;
+        setStatus("");
     }
 
     function confirmAdd() {
@@ -287,7 +324,7 @@
                 r.amount.focus();
                 return;
             }
-            todo.push({ productId: r.candidates[Number(r.select.value)].id, amount: amount });
+            todo.push({ productId: r.candidates[Number(r.select.value)].id, amount: amount, row: r });
         }
         if (!todo.length) {
             setStatus("Eklenecek yemek seçilmedi.");
@@ -296,14 +333,18 @@
         for (var k = 0; k < todo.length; k++) {
             var res = app().addFoodToMeal(date, meal, todo[k]);
             if (!res.ok) {
+                // Eklenenler tekrar onaylamada ikinci kez eklenmesin.
+                todo.slice(0, k).forEach(function (done) {
+                    done.row.include.checked = false;
+                    done.row.include.disabled = true;
+                });
                 setStatus((k ? k + " yemek eklendi, sonra durdu: " : "") + res.error);
                 return;
             }
         }
-        resultEl.textContent = "";
-        pending = null;
-        input.value = "";
-        setStatus(todo.length + " yemek eklendi.");
+        clearCard();
+        say("bot", todo.length + " yemek eklendi.");
+        setStatus("");
     }
 
     sendBtn.addEventListener("click", function () {
@@ -326,20 +367,27 @@
         }
         busy = true;
         sendBtn.disabled = true;
-        resultEl.textContent = "";
-        pending = null;
-        setStatus("Düşünüyorum…");
+        clearCard();
+        say("user", message);
+        input.value = "";
+        setStatus("");
+        var typing = showTyping();
         bumpCount();
+        setStatus("");
         callFoodChat(message).then(function (r) {
             busy = false;
             sendBtn.disabled = false;
+            typing.remove();
             if (!r.ok) {
-                setStatus(r.message);
+                say("bot", r.message);
+                // Tekrar denenebilsin diye mesajı geri koy (yeni bir şey yazılmadıysa).
+                input.value = input.value || message;
+                setStatus("");
                 return;
             }
             renderResult(r.data);
         });
     });
 
-    setStatus(remainingText());
+    setStatus("");
 })(window);

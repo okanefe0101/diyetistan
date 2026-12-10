@@ -16,7 +16,7 @@
     var PAGES = {
         overview: "Genel Bakış",
         daily: "Günlük Kayıtlar",
-        assistant: "Asistan",
+        assistant: "Zigon AI",
         weight: "Kilo Takibi",
         reports: "Raporlar",
         settings: "Ayarlar",

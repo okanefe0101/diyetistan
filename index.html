@@ -39,13 +39,13 @@
             Yalnızca yorum satırı değişse bile yukarıdaki maddeler geçerlidir (dosya değişti sayılır).
             Tam anlatım: README.md ("SÜRÜM KURALI"). Otomatik kontrol: python3 tools/surum-kontrol.py <YENİ> <SON_YAYIN> (hata verirse YAYINLAMA).
         -->
-        <script>window.DIYETISTAN_BUILD = 39;</script>
+        <script>window.DIYETISTAN_BUILD = 45;</script>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
         <!-- ÖNEMLİ: Bir CSS dosyası değişirse aşağıdaki ?v=N numarasını artır. Ardından DIYETISTAN_BUILD ve version.json "build" sayısını da artır (yukarıdaki kurala bak). -->
         <link rel="stylesheet" href="assets/css/reset.css?v=1" />
-        <link rel="stylesheet" href="assets/css/style.css?v=35" />
+        <link rel="stylesheet" href="assets/css/style.css?v=40" />
         <link rel="stylesheet" href="assets/css/auth.css?v=2" />
     </head>
     <body class="auth-locked">
@@ -156,8 +156,8 @@
                         <span class="app-sidebar-nav-link-label">Günlük Kayıtlar</span>
                     </a>
                     <a class="app-sidebar-nav-link" href="#assistant" data-nav="assistant" data-icon="assistant">
-                        <svg class="app-sidebar-nav-link-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-flash"></use></svg>
-                        <span class="app-sidebar-nav-link-label">Asistan</span>
+                        <svg class="app-sidebar-nav-link-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-wand-sparkles"></use></svg>
+                        <span class="app-sidebar-nav-link-label">Zigon AI</span>
                     </a>
                     <a class="app-sidebar-nav-link" href="#weight" data-nav="weight" data-icon="weight">
                         <svg class="app-sidebar-nav-link-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-weight-scale"></use></svg>
@@ -666,15 +666,13 @@
 
                 <!-- ================= YEMEK ASİSTANI ================= -->
                 <section class="assistant-page" data-page-section="assistant" hidden>
-                    <header class="page-header">
-                        <div class="page-header-text">
-                            <h1 class="page-header-title">Asistan</h1>
-                            <p class="page-header-description">Ne yediğini yaz, uygun ürünü bulup öğününe ekleyeyim.</p>
-                        </div>
-                    </header>
-                    <section class="card">
-                        <header class="card-header"><h2 class="card-header-title">Ne yedin?</h2></header>
-                        <div class="card-body" data-assistant></div>
+                    <section class="card assistant-chat">
+                        <header class="assistant-chat-head">
+                            <span class="assistant-chat-avatar"><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg#hi-robot-01"></use></svg></span>
+                            <h1 class="assistant-chat-name">Zigon AI</h1>
+                            <span class="assistant-chat-status"><span class="assistant-chat-dot" aria-hidden="true"></span>çevrimiçi</span>
+                        </header>
+                        <div class="assistant-chat-body" data-assistant></div>
                     </section>
                 </section>
 
@@ -1241,7 +1239,7 @@
         <script src="assets/js/update.js?v=13"></script>
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
         <script src="assets/js/config.js?v=3"></script>
-        <script src="assets/js/auth.js?v=47"></script>
+        <script src="assets/js/auth.js?v=52"></script>
         <script src="assets/js/sidebar.js?v=3"></script>
     </body>
 </html>
