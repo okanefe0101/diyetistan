@@ -3,6 +3,7 @@
    Ayarlar > "Öneri Gönder" kartı. Her kullanıcıda çalışır.
    Tabloya doğrudan erişmez: yalnızca rpc('submit_feedback', { p_kind, p_message }) çağrılır.
    Metinler textContent ile yazılır (HTML çalışmaz). Gönderirken düğme kilitlenir.
+   Başarı mesajı toast olarak çıkar; hatalar kart içinde (feedback-status) gösterilir.
 ========================================================================== */
 (function (global) {
     "use strict";
@@ -33,6 +34,33 @@
         statusEl.textContent = text || "";
         statusEl.hidden = !text;
         statusEl.classList.toggle("feedback-status--error", !!isError);
+    }
+
+    // Başarı bildirimi: uygulamadaki toast görünümüyle aynı işaretleme (app.js içindeki toast dışarıya açık değil).
+    function toast(message) {
+        var area = global.document.querySelector(".toast-area");
+        if (!area) {
+            return;
+        }
+        var SVG_NS = "http://www.w3.org/2000/svg";
+        var node = global.document.createElement("div");
+        node.className = "toast toast--success";
+        node.setAttribute("role", "status");
+        var svg = global.document.createElementNS(SVG_NS, "svg");
+        svg.setAttribute("class", "toast-icon icon");
+        svg.setAttribute("aria-hidden", "true");
+        var use = global.document.createElementNS(SVG_NS, "use");
+        use.setAttribute("href", "assets/icons/sprite.svg#hi-checkmark-circle-02");
+        svg.appendChild(use);
+        node.appendChild(svg);
+        var p = global.document.createElement("p");
+        p.className = "toast-message";
+        p.textContent = message;
+        node.appendChild(p);
+        area.appendChild(node);
+        global.setTimeout(function () {
+            node.remove();
+        }, 3500);
     }
 
     function lock(on) {
@@ -75,7 +103,13 @@
                 msgEl.value = "";
                 updateCount();
             }
-            setStatus(text, isError);
+            if (isError) {
+                setStatus(text, true);
+            } else {
+                // Başarıda kart içinde yazı kalmaz, mesaj toast olarak gösterilir.
+                setStatus("", false);
+                toast(text);
+            }
         }
         try {
             sb.client.rpc("submit_feedback", { p_kind: kindEl.value, p_message: message }).then(
