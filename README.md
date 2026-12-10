@@ -11,7 +11,7 @@ Uygulama mobilde **webview / ana ekran uygulaması** olarak kullanılır ve orad
 | `index.html` | Tek sayfa. Sürüm sayısı (`DIYETISTAN_BUILD`), CSS ve ilk script satırları burada. |
 | `version.json` | Sunucudaki yayın numarası (`build`). Kullanıcıların cihazı buna bakar. |
 | `assets/css/` | `reset.css`, `style.css`, `auth.css` |
-| `assets/js/` | `update.js`, `config.js`, `auth.js`, `sidebar.js` (index.html yükler); `storage.js`, `database.js`, `charts.js`, `admin.js`, `app.js`, `notifications.js`, `presence.js` (auth.js yükler) |
+| `assets/js/` | `update.js`, `config.js`, `auth.js`, `sidebar.js` (index.html yükler); `storage.js`, `database.js`, `charts.js`, `admin.js`, `app.js`, `notifications.js`, `presence.js`, `feedback.js` (auth.js yükler) |
 | `supabase/functions/` | Edge Function kaynakları |
 | `tools/surum-kontrol.py` | Sürüm kuralını otomatik denetleyen betik (bölüm 12). Tarayıcıya yüklenmez. |
 | `manifest.json`, `assets/icons`, `assets/logo` | Ana ekrana ekleme, simgeler |
@@ -82,7 +82,7 @@ index.html
       └─ buildScripts() listesi (auth.js içinde):
            storage.js?v=N, database.js?v=N, charts.js?v=N,
            admin.js?v=N (yalnızca admin), app.js?v=N,
-           notifications.js?v=N, presence.js?v=N
+           notifications.js?v=N, presence.js?v=N, feedback.js?v=N
 
 version.json  →  { "build": N }   (DIYETISTAN_BUILD ile AYNI olmalı)
 ```
@@ -96,7 +96,7 @@ artırılmalıdır. Artırılmazsa tarayıcı eski `auth.js`'i önbellekten alı
 | Değişen dosya | Artırılacaklar |
 | --- | --- |
 | `assets/css/style.css` (ya da `reset.css`, `auth.css`) | `index.html` içindeki ilgili `?v` + **build** |
-| `assets/js/app.js` (ya da `storage.js`, `database.js`, `charts.js`, `admin.js`, `notifications.js`, `presence.js`) | `auth.js` içindeki listede ilgili `?v` **+ `index.html` içindeki `auth.js?v`** + **build** |
+| `assets/js/app.js` (ya da `storage.js`, `database.js`, `charts.js`, `admin.js`, `notifications.js`, `presence.js`, `feedback.js`) | `auth.js` içindeki listede ilgili `?v` **+ `index.html` içindeki `auth.js?v`** + **build** |
 | `assets/js/auth.js` | `index.html` içindeki `auth.js?v` + **build** |
 | `assets/js/update.js`, `config.js`, `sidebar.js` | `index.html` içindeki ilgili `?v` + **build** |
 | `index.html` ya da `manifest.json` | **build** |

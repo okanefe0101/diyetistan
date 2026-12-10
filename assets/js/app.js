@@ -2718,7 +2718,7 @@
     function renderProducts() {
         if (!Fd.length) {
             setText("productCount", "");
-            setHtml("productRows", emptyState("Henüz ürün yok", "database.js dosyasına ürün ekleyebilirsin."));
+            setHtml("productRows", emptyState("Henüz ürün yok", "Yemek listesi şu an boş."));
             return;
         }
         var plan = searchPlan(ui.productFilter.query);
