@@ -6335,9 +6335,12 @@ body.app-loading {
         align-items: flex-end;
         gap: var(--space-12);
 
-        & .field-input {
+        & > .field {
             flex: 1;
             min-width: 0;
+        }
+
+        & .field-input {
             resize: none;
         }
 

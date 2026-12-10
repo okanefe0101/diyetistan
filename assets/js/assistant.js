@@ -118,7 +118,9 @@
     input.maxLength = MSG_MAX;
     input.placeholder = "Örn: öğlen 5 kaşık makarna yedim";
     input.setAttribute("aria-label", "Ne yedin?");
-    composer.appendChild(input);
+    var inputBox = el("div", "field");
+    inputBox.appendChild(input);
+    composer.appendChild(inputBox);
     var sendBtn = el("button", "button button--primary", "Gönder");
     sendBtn.type = "button";
     composer.appendChild(sendBtn);
