@@ -6015,3 +6015,153 @@ body.app-loading {
         }
     }
 }
+
+/* ==========================================================================
+   Yönetim: Öneriler kartı (kullanıcıdan admine). Yalnızca admin.js ekler.
+========================================================================== */
+.admin-feedback-card {
+    margin-top: var(--space-24);
+
+    & .admin-filters {
+        margin-bottom: var(--space-16);
+    }
+
+    & .admin-feedback-list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-8);
+    }
+
+    & .admin-feedback-row {
+        display: flex;
+        align-items: center;
+        gap: var(--space-12);
+        padding: var(--space-12) var(--space-16);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-medium);
+        background: var(--color-surface);
+
+        &.admin-feedback-row--new {
+            border-color: var(--color-warning);
+            background: var(--color-warning-background);
+        }
+    }
+
+    & .admin-feedback-open {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-6);
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    & .admin-feedback-top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-8);
+    }
+
+    & .admin-feedback-date {
+        color: var(--color-text-muted);
+        font-size: var(--font-size-12);
+    }
+
+    & .admin-feedback-who {
+        font-size: var(--font-size-14);
+        font-weight: var(--font-weight-semibold);
+        overflow-wrap: anywhere;
+    }
+
+    & .admin-feedback-preview {
+        max-width: 100%;
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-14);
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+    }
+
+    & .admin-feedback-reply {
+        flex: none;
+    }
+
+    & .admin-feedback-note {
+        margin-top: var(--space-12);
+        color: var(--color-text-muted);
+        font-size: var(--font-size-12);
+    }
+}
+
+.admin-dialog.admin-feedback-dialog {
+    width: 520px;
+    max-width: calc(100% - var(--space-32));
+    max-height: calc(100dvh - var(--space-32));
+    overflow-y: auto;
+
+    & .admin-feedback-meta {
+        color: var(--color-text-muted);
+        font-size: var(--font-size-13);
+        overflow-wrap: anywhere;
+    }
+
+    & .admin-feedback-message {
+        padding: var(--space-12) var(--space-16);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-medium);
+        background: var(--color-surface-secondary);
+        line-height: 1.6;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        max-height: 40dvh;
+        overflow-y: auto;
+    }
+
+    & .admin-feedback-status-seg {
+        display: flex;
+        align-self: stretch;
+
+        & .segmented-button {
+            flex: 1 1 0;
+        }
+    }
+
+    & .admin-feedback-actions {
+        flex-wrap: wrap;
+
+        & .admin-feedback-delete {
+            margin-right: auto;
+        }
+    }
+}
+
+@media (max-width: 880px) {
+    .admin-feedback-card {
+        & .admin-feedback-row {
+            flex-direction: column;
+            align-items: stretch;
+            padding: var(--space-12);
+        }
+
+        & .admin-feedback-reply {
+            height: 44px;
+        }
+    }
+
+    .admin-dialog.admin-feedback-dialog {
+        & .admin-feedback-status-seg .segmented-button {
+            height: 40px;
+        }
+
+        & .admin-feedback-actions .admin-feedback-delete {
+            margin-right: 0;
+        }
+    }
+}

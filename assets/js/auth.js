@@ -20,7 +20,7 @@
     function buildScripts(isAdmin) {
         var list = ["assets/js/storage.js?v=11", "assets/js/database.js?v=16", "assets/js/charts.js?v=3"];
         if (isAdmin) {
-            list.push("assets/js/admin.js?v=22");
+            list.push("assets/js/admin.js?v=23");
         }
         list.push("assets/js/app.js?v=24", "assets/js/notifications.js?v=2", "assets/js/presence.js?v=4", "assets/js/feedback.js?v=1");
         return list;

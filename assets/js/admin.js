@@ -5,6 +5,7 @@
    Veri: yalnızca profile_status görünümünden select (asıl güvenlik RLS'tedir).
    Kullanıcı işlemleri (ad-soyad, şifre, devre dışı bırak, sil) satıra tıklayınca açılan
    pencerede (masaüstü: ortada modal, mobil: alttan kayan panel) yer alır; tabloda işlem sütunu yoktur.
+   Öneriler: Bildirim Merkezi'nin altındaki "Öneriler" kartı (list_feedback / update_feedback / delete_feedback; "Yanıtla" Bildirim Merkezi'ni o kullanıcı seçili hazırlar).
    Pop-up bildirim: kullanıcı listesinin altındaki "Bildirim Merkezi" kartı (hedef: @herkes ya da bir/daha fazla @kullanıcı).
    Kullanıcıdan gelen metinler textContent ile yazılır, innerHTML kullanılmaz.
 ========================================================================== */
@@ -39,6 +40,7 @@
     var userDlg = null; // kullanıcı ekleme penceresi (<dialog>), ilk kullanımda kurulur
     var addUserBtn = null;
     var notifySendBtn = null; // Bildirim Merkezi'ndeki "Gönder" düğmesi
+    var notifyApi = null; // Bildirim Merkezi'nin dışarıya açtığı küçük giriş (Öneriler kartındaki "Yanıtla" kullanır)
     var states = null; // user_id -> devre dışı mı (true/false); null: henüz alınamadı
     var statesLoading = false;
     var reloadQueued = false;
@@ -239,6 +241,7 @@
             notifySendBtn.disabled = on;
         }
         applySheetState();
+        applyFeedbackState();
     }
 
     // Edge Function'ı çağırır; her zaman { ok, data, message } ile çözülür, hata fırlatmaz.
@@ -1050,8 +1053,537 @@
         }
         notifySendBtn.addEventListener("click", submit);
 
+        // Öneriler kartındaki "Yanıtla": hedefi o kullanıcıya ayarlar (tek hedef), kartı görünür kılar, başlığa odaklanır.
+        notifyApi = {
+            setTarget: function (t) {
+                if (!t || !t.user_id) {
+                    return;
+                }
+                targets = [{ user_id: t.user_id, name: t.name, username: t.username }];
+                input.value = "";
+                showError("");
+                drawChips();
+                setOpen(false);
+                if (typeof card.scrollIntoView === "function") {
+                    card.scrollIntoView({ block: "start" });
+                }
+                titleInput.focus({ preventScroll: true });
+            },
+        };
+
         drawChips();
         updateCounts();
+        return card;
+    }
+
+    /* ---------- Öneriler (kullanıcıdan admine) ---------- */
+    // Veri yalnızca Edge Function'dan gelir (list_feedback / update_feedback / delete_feedback); tablo tarayıcıdan okunmaz.
+    // Kullanıcı metinleri her yerde textContent ile basılır, HTML olarak yorumlanmaz.
+    var FEEDBACK_KINDS = [
+        ["oneri", "Öneri"],
+        ["hata", "Hata bildirimi"],
+        ["urun", "Ürün isteği"],
+    ];
+    var FEEDBACK_STATUSES = [
+        ["yeni", "Yeni"],
+        ["okundu", "Okundu"],
+        ["tamamlandi", "Tamamlandı"],
+    ];
+    var FEEDBACK_STATUS_BADGE = { yeni: "warning", okundu: "neutral", tamamlandi: "success" };
+    var FEEDBACK_PREVIEW_MAX = 140;
+    var feedbackItems = null; // null: henüz yüklenmedi
+    var feedbackNewCount = 0;
+    var feedbackTruncated = false;
+    var feedbackLoading = false;
+    var feedbackFailed = false;
+    var feedbackErrorShown = false;
+    var feedbackKindFilter = "all";
+    var feedbackStatusFilter = "all";
+    var feedbackListEl = null;
+    var feedbackSummaryEl = null;
+    var feedbackRefreshBtn = null;
+    var feedbackKindSeg = null;
+    var feedbackStatusSeg = null;
+    var feedbackDlg = null; // öneri ayrıntı penceresi (<dialog>), ilk kullanımda kurulur
+    var feedbackRefs = null;
+    var feedbackOpenId = null;
+
+    function labelOf(list, value) {
+        for (var i = 0; i < list.length; i++) {
+            if (list[i][0] === value) {
+                return list[i][1];
+            }
+        }
+        return String(value || "—");
+    }
+
+    function userRowFor(userId) {
+        if (!rows) {
+            return null;
+        }
+        for (var i = 0; i < rows.length; i++) {
+            if (rows[i] && rows[i].user_id === userId) {
+                return rows[i];
+            }
+        }
+        return null;
+    }
+
+    function feedbackWho(item) {
+        var full = String(item.full_name || "").trim();
+        if (full) {
+            return full;
+        }
+        var r = userRowFor(item.user_id);
+        var uname = r ? String(r.username || "").trim() : "";
+        return uname || "Bilinmeyen kullanıcı";
+    }
+
+    function feedbackUsername(item) {
+        var r = userRowFor(item.user_id);
+        return r ? String(r.username || "").trim() : "";
+    }
+
+    function feedbackPreview(message) {
+        var flat = String(message || "")
+            .replace(/\s+/g, " ")
+            .trim();
+        var chars = Array.from(flat);
+        return chars.length > FEEDBACK_PREVIEW_MAX ? chars.slice(0, FEEDBACK_PREVIEW_MAX).join("") + "…" : flat;
+    }
+
+    function findFeedback(id) {
+        if (!feedbackItems) {
+            return null;
+        }
+        for (var i = 0; i < feedbackItems.length; i++) {
+            if (feedbackItems[i].id === id) {
+                return feedbackItems[i];
+            }
+        }
+        return null;
+    }
+
+    function applyFeedbackState() {
+        if (feedbackRefreshBtn) {
+            feedbackRefreshBtn.disabled = busy || feedbackLoading;
+        }
+        if (feedbackRefs) {
+            var statusButtons = feedbackRefs.statusSeg.querySelectorAll(".segmented-button");
+            Array.prototype.forEach.call(statusButtons, function (b) {
+                b.disabled = busy;
+            });
+            feedbackRefs.del.disabled = busy;
+            feedbackRefs.reply.disabled = busy;
+        }
+    }
+
+    // Filtre düğmeleri: app.js belge düzeyinde .segmented-button tıklamalarını dinler,
+    // buradaki tıklamalar ona ulaşıp başka ayarları değiştirmesin.
+    function buildFeedbackSeg(ariaLabel, options, getValue, setValue) {
+        var seg = el("div", "segmented admin-segmented");
+        seg.setAttribute("role", "group");
+        seg.setAttribute("aria-label", ariaLabel);
+        options.forEach(function (o) {
+            var b = el("button", "segmented-button", o[1]);
+            b.type = "button";
+            b.setAttribute("data-value", o[0]);
+            seg.appendChild(b);
+        });
+        function sync() {
+            Array.prototype.forEach.call(seg.querySelectorAll(".segmented-button"), function (b) {
+                var on = b.getAttribute("data-value") === getValue();
+                b.classList.toggle("segmented-button--active", on);
+                b.setAttribute("aria-pressed", on ? "true" : "false");
+            });
+        }
+        seg.addEventListener("click", function (e) {
+            e.stopPropagation();
+            var b = e.target.closest(".segmented-button");
+            if (!b || b.disabled) {
+                return;
+            }
+            setValue(b.getAttribute("data-value"));
+            sync();
+        });
+        sync();
+        return { el: seg, sync: sync };
+    }
+
+    function resetFeedbackFilters() {
+        feedbackKindFilter = "all";
+        feedbackStatusFilter = "all";
+        if (feedbackKindSeg) {
+            feedbackKindSeg.sync();
+        }
+        if (feedbackStatusSeg) {
+            feedbackStatusSeg.sync();
+        }
+    }
+
+    function loadFeedback(manual) {
+        if (feedbackLoading) {
+            return;
+        }
+        feedbackLoading = true;
+        applyFeedbackState();
+        if (feedbackItems === null) {
+            drawFeedback();
+        }
+        callFunction({ action: "list_feedback" }).then(function (res) {
+            feedbackLoading = false;
+            applyFeedbackState();
+            if (!res.ok || !res.data || !Array.isArray(res.data.items)) {
+                feedbackFailed = feedbackItems === null;
+                if (active && (manual === true || !feedbackErrorShown)) {
+                    feedbackErrorShown = true;
+                    toast(res.message || GENERIC_ERROR, "error");
+                }
+                drawFeedback();
+                return;
+            }
+            feedbackFailed = false;
+            feedbackErrorShown = false;
+            feedbackItems = res.data.items;
+            feedbackNewCount = Number(res.data.new_count) || 0;
+            feedbackTruncated = res.data.truncated === true;
+            drawFeedback();
+            syncFeedbackDialog();
+        });
+    }
+
+    function feedbackVisible() {
+        var list = (feedbackItems || []).filter(function (it) {
+            return (
+                (feedbackKindFilter === "all" || it.kind === feedbackKindFilter) &&
+                (feedbackStatusFilter === "all" || it.status === feedbackStatusFilter)
+            );
+        });
+        // Yeniler üstte; kendi içinde sunucudan gelen sıra (yeniden eskiye) korunur.
+        var fresh = list.filter(function (it) {
+            return it.status === "yeni";
+        });
+        var rest = list.filter(function (it) {
+            return it.status !== "yeni";
+        });
+        return fresh.concat(rest);
+    }
+
+    function buildFeedbackRow(item) {
+        var row = el("div", "admin-feedback-row" + (item.status === "yeni" ? " admin-feedback-row--new" : ""));
+
+        var open = el("button", "admin-feedback-open");
+        open.type = "button";
+        var top = el("span", "admin-feedback-top");
+        top.appendChild(el("span", "status-badge status-badge--neutral", labelOf(FEEDBACK_KINDS, item.kind)));
+        top.appendChild(
+            el(
+                "span",
+                "status-badge status-badge--" + (FEEDBACK_STATUS_BADGE[item.status] || "neutral"),
+                labelOf(FEEDBACK_STATUSES, item.status)
+            )
+        );
+        top.appendChild(el("span", "admin-feedback-date", formatDateTime(item.created_at)));
+        open.appendChild(top);
+        open.appendChild(el("span", "admin-feedback-who", feedbackWho(item)));
+        open.appendChild(el("span", "admin-feedback-preview", feedbackPreview(item.message)));
+        open.addEventListener("click", function () {
+            openFeedbackDialog(item.id);
+        });
+        row.appendChild(open);
+
+        var reply = el("button", "button button--secondary button--small admin-feedback-reply");
+        reply.type = "button";
+        var icon = svgIcon("button-icon", "hi-sent");
+        icon.setAttribute("aria-hidden", "true");
+        reply.appendChild(icon);
+        reply.appendChild(el("span", "button-label", "Yanıtla"));
+        reply.setAttribute("aria-label", feedbackWho(item) + " kullanıcısına yanıtla");
+        reply.addEventListener("click", function () {
+            replyToFeedback(item);
+        });
+        row.appendChild(reply);
+        return row;
+    }
+
+    function drawFeedback() {
+        if (!feedbackListEl) {
+            return;
+        }
+        feedbackListEl.textContent = "";
+        feedbackSummaryEl.textContent = "";
+        if (feedbackItems === null) {
+            feedbackListEl.appendChild(
+                feedbackFailed
+                    ? emptyState("Öneriler yüklenemedi", "Yenile düğmesiyle tekrar dene.")
+                    : emptyState("Yükleniyor…")
+            );
+            return;
+        }
+        feedbackSummaryEl.textContent = feedbackNewCount + " yeni / " + feedbackItems.length + " öneri";
+        var list = feedbackVisible();
+        if (!list.length) {
+            feedbackListEl.appendChild(
+                feedbackItems.length
+                    ? emptyState("Eşleşen öneri yok", "Filtreleri değiştirmeyi dene.")
+                    : emptyState("Henüz öneri yok", "Kullanıcılar Ayarlar sayfasından öneri gönderdiğinde burada görünür.")
+            );
+        } else {
+            var wrap = el("div", "admin-feedback-list");
+            list.forEach(function (item) {
+                wrap.appendChild(buildFeedbackRow(item));
+            });
+            feedbackListEl.appendChild(wrap);
+        }
+        if (feedbackTruncated) {
+            feedbackListEl.appendChild(el("p", "admin-feedback-note", "En yeni " + feedbackItems.length + " öneri gösteriliyor."));
+        }
+    }
+
+    /* --- Ayrıntı penceresi --- */
+    function buildFeedbackDialog() {
+        feedbackDlg = el("dialog", "admin-dialog admin-feedback-dialog");
+        feedbackDlg.setAttribute("aria-labelledby", "admin-feedback-title");
+        var box = el("div", "admin-dialog-form");
+        var title = el("h2", "admin-dialog-title");
+        title.id = "admin-feedback-title";
+        var meta = el("p", "admin-feedback-meta");
+        var message = el("p", "admin-feedback-message");
+
+        var statusField = el("div", "field admin-feedback-status-field");
+        statusField.appendChild(el("span", "field-label", "Durum"));
+        var statusSeg = el("div", "segmented admin-feedback-status-seg");
+        statusSeg.setAttribute("role", "group");
+        statusSeg.setAttribute("aria-label", "Öneri durumu");
+        FEEDBACK_STATUSES.forEach(function (o) {
+            var b = el("button", "segmented-button", o[1]);
+            b.type = "button";
+            b.setAttribute("data-value", o[0]);
+            statusSeg.appendChild(b);
+        });
+        statusSeg.addEventListener("click", function (e) {
+            e.stopPropagation();
+            var b = e.target.closest(".segmented-button");
+            if (!b || b.disabled) {
+                return;
+            }
+            setFeedbackStatus(feedbackOpenId, b.getAttribute("data-value"));
+        });
+        statusField.appendChild(statusSeg);
+
+        var actions = el("div", "admin-dialog-actions admin-feedback-actions");
+        var del = el("button", "button button--danger admin-feedback-delete");
+        del.type = "button";
+        var delIcon = svgIcon("button-icon", "hi-delete-02");
+        delIcon.setAttribute("aria-hidden", "true");
+        del.appendChild(delIcon);
+        del.appendChild(el("span", "button-label", "Sil"));
+        del.addEventListener("click", function () {
+            deleteFeedbackItem(feedbackOpenId);
+        });
+        var reply = el("button", "button button--primary");
+        reply.type = "button";
+        var replyIcon = svgIcon("button-icon", "hi-sent");
+        replyIcon.setAttribute("aria-hidden", "true");
+        reply.appendChild(replyIcon);
+        reply.appendChild(el("span", "button-label", "Yanıtla"));
+        reply.addEventListener("click", function () {
+            var item = findFeedback(feedbackOpenId);
+            if (item) {
+                replyToFeedback(item);
+            }
+        });
+        var close = el("button", "button button--secondary");
+        close.type = "button";
+        close.appendChild(el("span", "button-label", "Kapat"));
+        close.addEventListener("click", closeFeedbackDialog);
+        actions.appendChild(del);
+        actions.appendChild(close);
+        actions.appendChild(reply);
+
+        box.appendChild(title);
+        box.appendChild(meta);
+        box.appendChild(message);
+        box.appendChild(statusField);
+        box.appendChild(actions);
+        feedbackDlg.appendChild(box);
+        feedbackDlg.addEventListener("close", function () {
+            feedbackOpenId = null;
+        });
+        document.body.appendChild(feedbackDlg);
+        feedbackRefs = { title: title, meta: meta, message: message, statusSeg: statusSeg, del: del, reply: reply };
+    }
+
+    function syncFeedbackDialog() {
+        if (!feedbackDlg || !feedbackDlg.open) {
+            return;
+        }
+        var item = findFeedback(feedbackOpenId);
+        if (!item) {
+            closeFeedbackDialog();
+            return;
+        }
+        feedbackRefs.title.textContent = labelOf(FEEDBACK_KINDS, item.kind);
+        var who = feedbackWho(item);
+        var uname = feedbackUsername(item);
+        feedbackRefs.meta.textContent = who + (uname && uname !== who ? " (@" + uname + ")" : "") + " · " + formatDateTime(item.created_at);
+        feedbackRefs.message.textContent = String(item.message || "");
+        Array.prototype.forEach.call(feedbackRefs.statusSeg.querySelectorAll(".segmented-button"), function (b) {
+            var on = b.getAttribute("data-value") === item.status;
+            b.classList.toggle("segmented-button--active", on);
+            b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        applyFeedbackState();
+    }
+
+    function openFeedbackDialog(id) {
+        if (!findFeedback(id)) {
+            return;
+        }
+        if (!feedbackDlg) {
+            buildFeedbackDialog();
+        }
+        feedbackOpenId = id;
+        if (!feedbackDlg.open) {
+            feedbackDlg.showModal();
+        }
+        syncFeedbackDialog();
+    }
+
+    function closeFeedbackDialog() {
+        if (feedbackDlg && feedbackDlg.open) {
+            feedbackDlg.close();
+        }
+        feedbackOpenId = null;
+    }
+
+    function setFeedbackStatus(id, status) {
+        var item = findFeedback(id);
+        if (busy || !item || item.status === status) {
+            return;
+        }
+        setBusy(true);
+        callFunction({ action: "update_feedback", id: id, status: status }).then(function (res) {
+            setBusy(false);
+            if (!res.ok) {
+                toast(res.message, "error");
+                loadFeedback(false);
+                return;
+            }
+            if (item.status === "yeni" && status !== "yeni") {
+                feedbackNewCount = Math.max(0, feedbackNewCount - 1);
+            } else if (item.status !== "yeni" && status === "yeni") {
+                feedbackNewCount += 1;
+            }
+            item.status = status;
+            toast("Durum güncellendi.", "success");
+            drawFeedback();
+            syncFeedbackDialog();
+        });
+    }
+
+    function deleteFeedbackItem(id) {
+        var item = findFeedback(id);
+        if (busy || !item) {
+            return;
+        }
+        openDialog({
+            title: "Öneriyi sil",
+            message: "Bu öneri kalıcı olarak silinecek ve geri alınamaz.",
+            confirmLabel: "Sil",
+            cancelLabel: "Vazgeç",
+        }).then(function (ok) {
+            if (!ok) {
+                return;
+            }
+            setBusy(true);
+            callFunction({ action: "delete_feedback", id: id }).then(function (res) {
+                setBusy(false);
+                if (!res.ok) {
+                    toast(res.message, "error");
+                    loadFeedback(false);
+                    return;
+                }
+                feedbackItems = feedbackItems.filter(function (it) {
+                    return it.id !== id;
+                });
+                if (item.status === "yeni") {
+                    feedbackNewCount = Math.max(0, feedbackNewCount - 1);
+                }
+                closeFeedbackDialog();
+                toast("Öneri silindi.", "success");
+                drawFeedback();
+            });
+        });
+    }
+
+    // Yeni bir yanıt mekanizması yoktur: Bildirim Merkezi o kullanıcı seçili olarak hazırlanır, admin yazıp gönderir.
+    function replyToFeedback(item) {
+        if (!notifyApi) {
+            return;
+        }
+        closeFeedbackDialog();
+        notifyApi.setTarget({
+            user_id: item.user_id,
+            name: feedbackWho(item),
+            username: feedbackUsername(item),
+        });
+    }
+
+    function buildFeedbackCard() {
+        var card = el("section", "card admin-feedback-card");
+        var head = el("header", "card-header admin-card-header");
+        head.appendChild(el("h2", "card-header-title", "Öneriler"));
+        var tools = el("div", "admin-toolbar");
+        feedbackSummaryEl = el("span", "admin-summary", "");
+        feedbackSummaryEl.setAttribute("role", "status");
+        feedbackSummaryEl.setAttribute("aria-live", "polite");
+        feedbackRefreshBtn = el("button", "button button--secondary");
+        feedbackRefreshBtn.type = "button";
+        var icon = svgIcon("button-icon", "hi-refresh");
+        icon.setAttribute("aria-hidden", "true");
+        feedbackRefreshBtn.appendChild(icon);
+        feedbackRefreshBtn.appendChild(el("span", "button-label", "Yenile"));
+        feedbackRefreshBtn.addEventListener("click", function () {
+            loadFeedback(true);
+        });
+        tools.appendChild(feedbackSummaryEl);
+        tools.appendChild(feedbackRefreshBtn);
+        head.appendChild(tools);
+        card.appendChild(head);
+
+        var body = el("div", "card-body");
+        var filters = el("div", "admin-filters");
+        feedbackKindSeg = buildFeedbackSeg(
+            "Tür filtresi",
+            [["all", "Tüm türler"]].concat(FEEDBACK_KINDS),
+            function () {
+                return feedbackKindFilter;
+            },
+            function (v) {
+                feedbackKindFilter = v;
+                drawFeedback();
+            }
+        );
+        feedbackStatusSeg = buildFeedbackSeg(
+            "Durum filtresi",
+            [["all", "Tüm durumlar"]].concat(FEEDBACK_STATUSES),
+            function () {
+                return feedbackStatusFilter;
+            },
+            function (v) {
+                feedbackStatusFilter = v;
+                drawFeedback();
+            }
+        );
+        filters.appendChild(feedbackKindSeg.el);
+        filters.appendChild(feedbackStatusSeg.el);
+        body.appendChild(filters);
+
+        feedbackListEl = el("div", "admin-feedback-wrap");
+        body.appendChild(feedbackListEl);
+        card.appendChild(body);
+        drawFeedback();
         return card;
     }
 
@@ -2328,6 +2860,7 @@
         card.appendChild(body);
         section.appendChild(card);
         section.appendChild(buildNotifyCard());
+        section.appendChild(buildFeedbackCard());
 
         main.appendChild(section);
 
@@ -2609,6 +3142,7 @@
         active = true;
         errorShown = false;
         load(true);
+        loadFeedback(false);
         startTimer();
     }
 
@@ -2617,7 +3151,9 @@
         stopTimer();
         closeSheet();
         closeRecords();
+        closeFeedbackDialog();
         resetFilters();
+        resetFeedbackFilters();
     }
 
     document.addEventListener("visibilitychange", function () {
