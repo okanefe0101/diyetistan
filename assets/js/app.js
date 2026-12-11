@@ -670,10 +670,14 @@
         var meters = p.height / 100;
         var bmi = Math.round((weight / (meters * meters)) * 10) / 10;
         var adult = p.age >= 18;
+        var missing = !(p.age > 0 && p.height > 0 && weight > 0);
         var group = "",
             status,
             tone;
-        if (!adult) {
+        if (missing) {
+            status = "Bilgiler eksik";
+            tone = "information";
+        } else if (!adult) {
             status = "Yaşa özel değerlendirme gerekir";
             tone = "information";
         } else if (bmi < 18.5) {
@@ -693,16 +697,18 @@
             status = bmi < 35 ? "1. derece obez" : bmi < 40 ? "2. derece obez" : "3. derece obez";
             tone = "danger";
         }
-        setText("bmiValue", U.formatFixed(bmi, 1));
+        setText("bmiValue", missing ? "—" : U.formatFixed(bmi, 1));
         setText("bmiStatus", status);
         bindTone("bmiStatus", "overview-bmi-status", tone);
         $$(".overview-bmi-scale-item").forEach(function (item) {
             item.classList.toggle("overview-bmi-scale-item--active", item.getAttribute("data-bmi-range") === group);
         });
-        setText("bmiDetails", U.formatNumber(p.height, 0) + " cm · " + kg(weight) + " · " + U.formatNumber(p.age, 0) + " yaş");
+        setText("bmiDetails", missing ? "" : U.formatNumber(p.height, 0) + " cm · " + kg(weight) + " · " + U.formatNumber(p.age, 0) + " yaş");
         setText(
             "bmiNote",
-            adult
+            missing
+                ? "BKİ için Ayarlar'dan bilgilerini tamamla."
+                : adult
                 ? "Boyuna göre sağlıklı kilo aralığı: " + U.formatNumber(18.5 * meters * meters, 1) + " – " + kg(24.9 * meters * meters)
                 : "18 yaş altında BKİ, yaş ve cinsiyete göre yüzdelik dilimle değerlendirilir. Hekiminle konuşabilirsin.",
         );
@@ -775,7 +781,12 @@
             intake = "—",
             deficit = "—";
         var deficitLabel = mode === "gain" ? "Günlük fazla" : mode === "maintain" ? "Günlük fark" : "Günlük açık";
-        if (f.status === "minor") {
+        // Boş yaş "18 yaş altı" sayılmasın; bilgiler eksikse yalnızca tamamlama uyarısı gösterilir.
+        var ageKnown = data.profile.age > 0;
+        var incomplete = !(ageKnown && f.status === "minor") && !S.isSetupComplete();
+        if (incomplete) {
+            message = "Tahmin için Ayarlar'dan bilgilerini tamamla.";
+        } else if (f.status === "minor") {
             message = "18 yaş altında kilo tahmini gösterilmez. Hekiminle konuşabilirsin.";
         } else if (f.status === "reached") {
             value = kg(f.weight);
@@ -874,7 +885,7 @@
                           : "Bu gidişle " + months + " ay sonraki tahmini kilon.";
             }
         }
-        if (f.confidence) {
+        if (f.confidence && !incomplete) {
             var confLabel = f.confidence === "high" ? "yüksek" : f.confidence === "mid" ? "orta" : "düşük";
             message +=
                 " Tahmin güveni: " +
@@ -886,7 +897,7 @@
                 ")." +
                 (f.confidence === "high" ? "" : " Daha çok gün kaydet ve kilonu güncel tut.");
         }
-        setText("forecastTitle", mode === "maintain" ? "Kilo Koruma Özeti" : months + " Aylık Kilo Tahmini");
+        setText("forecastTitle", mode === "maintain" ? "Kilo Koruma Özeti" : months > 0 ? months + " Aylık Kilo Tahmini" : "Kilo Tahmini");
         setText("forecastDeficitLabel", deficitLabel);
         setText("forecastValue", value);
         setText("forecastChange", change);
@@ -4195,7 +4206,8 @@
     }
 
     /* ---- Tanıtım turu: kurulum bitmeden tüm sayfaları sırayla gezdirir, sonunda Ayarlar'a döndürür ---- */
-    var TOUR_KEY = "diyetistan.tour";
+    // Tur kaydı hesap bazlıdır: aynı cihazda açılan yeni hesap da turu görür.
+    var TOUR_KEY = "diyetistan.tour" + (window.__DIYETISTAN_USER ? "." + window.__DIYETISTAN_USER : "");
 
     var TOUR_GROUPS = [
         {
