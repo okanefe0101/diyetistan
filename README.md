@@ -103,6 +103,8 @@ artırılmalıdır. Artırılmazsa tarayıcı eski `auth.js`'i önbellekten alı
 | `version.json` | Yalnızca build'in kendisi |
 | `README.md`, `tools/`, `supabase/` | Hiçbiri (tarayıcıya yüklenmez) |
 
+**İkon dosyası (`assets/icons/sprite.svg`)** değişirse tüm `sprite.svg?v=N` bağlantılarındaki sayı (index.html ve JS dosyaları) birlikte artırılır; değişen JS dosyalarının `?v` numarası ve **build** de artar.
+
 "**build**" demek: `index.html` içindeki `DIYETISTAN_BUILD` **ve** `version.json` içindeki `build`, ikisi de **aynı sayıya** artar
 (son yayındakinden en az 1 büyük). Yalnızca yorum satırı değişse bile dosya değişmiş sayılır; yukarıdaki tablo geçerlidir.
 

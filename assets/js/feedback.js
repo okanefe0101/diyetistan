@@ -50,7 +50,7 @@
         svg.setAttribute("class", "toast-icon icon");
         svg.setAttribute("aria-hidden", "true");
         var use = global.document.createElementNS(SVG_NS, "use");
-        use.setAttribute("href", "assets/icons/sprite.svg#hi-checkmark-circle-02");
+        use.setAttribute("href", "assets/icons/sprite.svg?v=2#hi-checkmark-circle-02");
         svg.appendChild(use);
         node.appendChild(svg);
         var p = global.document.createElement("p");
