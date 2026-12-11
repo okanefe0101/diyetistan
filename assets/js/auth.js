@@ -22,7 +22,7 @@
         if (isAdmin) {
             list.push("assets/js/admin.js?v=26");
         }
-        list.push("assets/js/app.js?v=30", "assets/js/notifications.js?v=2", "assets/js/presence.js?v=4", "assets/js/feedback.js?v=4");
+        list.push("assets/js/app.js?v=31", "assets/js/notifications.js?v=2", "assets/js/presence.js?v=4", "assets/js/feedback.js?v=4");
         return list;
     }
 

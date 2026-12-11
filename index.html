@@ -39,13 +39,13 @@
             Yalnızca yorum satırı değişse bile yukarıdaki maddeler geçerlidir (dosya değişti sayılır).
             Tam anlatım: README.md ("SÜRÜM KURALI"). Otomatik kontrol: python3 tools/surum-kontrol.py <YENİ> <SON_YAYIN> (hata verirse YAYINLAMA).
         -->
-        <script>window.DIYETISTAN_BUILD = 53;</script>
+        <script>window.DIYETISTAN_BUILD = 56;</script>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
         <!-- ÖNEMLİ: Bir CSS dosyası değişirse aşağıdaki ?v=N numarasını artır. Ardından DIYETISTAN_BUILD ve version.json "build" sayısını da artır (yukarıdaki kurala bak). -->
         <link rel="stylesheet" href="assets/css/reset.css?v=1" />
-        <link rel="stylesheet" href="assets/css/style.css?v=37" />
+        <link rel="stylesheet" href="assets/css/style.css?v=40" />
         <link rel="stylesheet" href="assets/css/auth.css?v=2" />
     </head>
     <body class="auth-locked">
@@ -172,12 +172,6 @@
                         <span class="app-sidebar-nav-link-label">Ayarlar</span>
                     </a>
                 </nav>
-                <div class="app-sidebar-streak">
-                    <button class="streak-badge" type="button" data-streak aria-haspopup="true" aria-expanded="false" hidden>
-                        <svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-fire"></use></svg>
-                        <span data-streak-count>0</span><span>gün seri</span>
-                    </button>
-                </div>
             </aside>
             <div class="streak-pop" data-streak-pop role="dialog" aria-label="Seri ayrıntısı" hidden>
                 <div class="streak-pop-row"><span>Güncel seri</span><strong data-streak-current>0 gün</strong></div>
@@ -196,7 +190,13 @@
                 <section class="overview-page" data-page-section="overview" hidden>
                     <header class="page-header">
                         <div class="page-header-text">
-                            <h1 class="page-header-title" data-bind="greeting">Merhaba</h1>
+                            <div class="page-header-titlerow">
+                                <h1 class="page-header-title" data-bind="greeting">Merhaba</h1>
+                                <button class="streak-badge streak-badge--title" type="button" data-streak aria-haspopup="true" aria-expanded="false" hidden>
+                                    <svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-fire"></use></svg>
+                                    <span data-streak-count>0</span><span>gün seri</span>
+                                </button>
+                            </div>
                             <p class="page-header-description" data-bind="overviewDescription"></p>
                         </div>
                         <div class="page-header-tools">
@@ -445,7 +445,13 @@
                 <section class="daily-page" data-page-section="daily" hidden>
                     <header class="page-header">
                         <div class="page-header-text">
-                            <h1 class="page-header-title">Günlük Kayıtlar</h1>
+                            <div class="page-header-titlerow">
+                                <h1 class="page-header-title">Günlük Kayıtlar</h1>
+                                <button class="streak-badge streak-badge--title" type="button" data-streak aria-haspopup="true" aria-expanded="false" hidden>
+                                    <svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-fire"></use></svg>
+                                    <span data-streak-count>0</span><span>gün seri</span>
+                                </button>
+                            </div>
                             <p class="page-header-description">Günlük beslenme ve kişisel kayıtlar.</p>
                         </div>
                         <div class="page-header-tools">
@@ -680,7 +686,13 @@
                 <section class="weight-page" data-page-section="weight" hidden>
                     <header class="page-header">
                         <div class="page-header-text">
-                            <h1 class="page-header-title">Kilo Takibi</h1>
+                            <div class="page-header-titlerow">
+                                <h1 class="page-header-title">Kilo Takibi</h1>
+                                <button class="streak-badge streak-badge--title" type="button" data-streak aria-haspopup="true" aria-expanded="false" hidden>
+                                    <svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-fire"></use></svg>
+                                    <span data-streak-count>0</span><span>gün seri</span>
+                                </button>
+                            </div>
                             <p class="page-header-description">Kilo kayıtların.</p>
                         </div>
                     </header>
@@ -754,7 +766,13 @@
                 <section class="reports-page" data-page-section="reports" hidden>
                     <header class="page-header">
                         <div class="page-header-text">
-                            <h1 class="page-header-title">Raporlar</h1>
+                            <div class="page-header-titlerow">
+                                <h1 class="page-header-title">Raporlar</h1>
+                                <button class="streak-badge streak-badge--title" type="button" data-streak aria-haspopup="true" aria-expanded="false" hidden>
+                                    <svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-fire"></use></svg>
+                                    <span data-streak-count>0</span><span>gün seri</span>
+                                </button>
+                            </div>
                             <p class="page-header-description" data-bind="reportRangeText">Geçmiş kayıtlarının analizi.</p>
                         </div>
                         <div class="page-header-tools">
@@ -1239,7 +1257,7 @@
         <script src="assets/js/update.js?v=13"></script>
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
         <script src="assets/js/config.js?v=3"></script>
-        <script src="assets/js/auth.js?v=52"></script>
+        <script src="assets/js/auth.js?v=54"></script>
         <script src="assets/js/sidebar.js?v=3"></script>
     </body>
 </html>

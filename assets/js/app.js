@@ -430,6 +430,10 @@
 
     // Seri rozeti: Ayarlar ve Yönetim sayfalarında ve hiç sayılan gün yokken gizlidir.
     function renderStreak() {
+        var appEl = $(".app");
+        if (appEl) {
+            appEl.setAttribute("data-page", ui.page);
+        }
         var st = C.streak(S.get().days, U.today(), S.get().weights);
         var visible = ui.page !== "settings" && ui.page !== "admin" && st.total > 0;
         $$("[data-streak]").forEach(function (btn) {
