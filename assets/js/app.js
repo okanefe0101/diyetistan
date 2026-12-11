@@ -1923,6 +1923,8 @@
         ui.dirty = false;
         ui.errorNotified = false;
         refreshDailyStatus();
+        // Günlük kayıt depo bildirimini bastırır (ui.suppress); seri rozeti burada elle tazelenir.
+        renderStreak();
         if (explicit) {
             toast(res.empty ? "Kaydedilecek bir veri girilmedi." : "Günlük kayıt kaydedildi.", res.empty ? "info" : "success");
         }
