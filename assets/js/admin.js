@@ -1102,6 +1102,7 @@
     var feedbackListEl = null;
     var feedbackSummaryEl = null;
     var feedbackRefreshBtn = null;
+    var feedbackClearBtn = null;
     var feedbackKindSeg = null;
     var feedbackStatusSeg = null;
     var feedbackDlg = null; // öneri ayrıntı penceresi (<dialog>), ilk kullanımda kurulur
@@ -1168,6 +1169,9 @@
         if (feedbackRefreshBtn) {
             feedbackRefreshBtn.disabled = busy || feedbackLoading;
         }
+        if (feedbackClearBtn) {
+            feedbackClearBtn.disabled = busy || feedbackLoading || completedFeedbackCount() === 0;
+        }
         if (feedbackRefs) {
             var statusButtons = feedbackRefs.statusSeg.querySelectorAll(".segmented-button");
             Array.prototype.forEach.call(statusButtons, function (b) {
@@ -1219,6 +1223,12 @@
         if (feedbackStatusSeg) {
             feedbackStatusSeg.sync();
         }
+    }
+
+    function completedFeedbackCount() {
+        return (feedbackItems || []).filter(function (it) {
+            return it.status === "tamamlandi";
+        }).length;
     }
 
     function loadFeedback(manual) {
@@ -1312,6 +1322,7 @@
         }
         feedbackListEl.textContent = "";
         feedbackSummaryEl.textContent = "";
+        applyFeedbackState();
         if (feedbackItems === null) {
             feedbackListEl.appendChild(
                 feedbackFailed
@@ -1517,6 +1528,39 @@
         });
     }
 
+    // Durumu "Tamamlandı" olan tüm önerileri sunucuda tek işlemle siler (liste 500 kayıtla sınırlı olsa da hepsini kapsar).
+    function clearCompletedFeedback() {
+        if (busy || completedFeedbackCount() === 0) {
+            return;
+        }
+        openDialog({
+            title: "Tamamlananları sil",
+            message: "Durumu Tamamlandı olan tüm öneriler kalıcı olarak silinecek ve geri alınamaz.",
+            confirmLabel: "Sil",
+            cancelLabel: "Vazgeç",
+        }).then(function (ok) {
+            if (!ok) {
+                return;
+            }
+            setBusy(true);
+            callFunction({ action: "delete_completed_feedback" }).then(function (res) {
+                setBusy(false);
+                if (!res.ok) {
+                    toast(res.message, "error");
+                    loadFeedback(false);
+                    return;
+                }
+                var deleted = res.data && Number(res.data.deleted) >= 0 ? Number(res.data.deleted) : 0;
+                feedbackItems = (feedbackItems || []).filter(function (it) {
+                    return it.status !== "tamamlandi";
+                });
+                toast(deleted + " öneri silindi.", "success");
+                drawFeedback();
+                loadFeedback(false);
+            });
+        });
+    }
+
     // Yeni bir yanıt mekanizması yoktur: Bildirim Merkezi o kullanıcı seçili olarak hazırlanır, admin yazıp gönderir.
     function replyToFeedback(item) {
         if (!notifyApi) {
@@ -1538,6 +1582,15 @@
         feedbackSummaryEl = el("span", "admin-summary", "");
         feedbackSummaryEl.setAttribute("role", "status");
         feedbackSummaryEl.setAttribute("aria-live", "polite");
+        feedbackClearBtn = el("button", "button button--secondary");
+        feedbackClearBtn.type = "button";
+        var clearIcon = svgIcon("button-icon", "hi-delete-02");
+        clearIcon.setAttribute("aria-hidden", "true");
+        feedbackClearBtn.appendChild(clearIcon);
+        feedbackClearBtn.appendChild(el("span", "button-label", "Tamamlananları sil"));
+        feedbackClearBtn.addEventListener("click", function () {
+            clearCompletedFeedback();
+        });
         feedbackRefreshBtn = el("button", "button button--secondary");
         feedbackRefreshBtn.type = "button";
         var icon = svgIcon("button-icon", "hi-refresh");
@@ -1548,6 +1601,7 @@
             loadFeedback(true);
         });
         tools.appendChild(feedbackSummaryEl);
+        tools.appendChild(feedbackClearBtn);
         tools.appendChild(feedbackRefreshBtn);
         head.appendChild(tools);
         card.appendChild(head);
@@ -1579,6 +1633,23 @@
         filters.appendChild(feedbackKindSeg.el);
         filters.appendChild(feedbackStatusSeg.el);
         body.appendChild(filters);
+
+        // Kullanıcılar kartıyla aynı düzen: masaüstünde "x yeni / y öneri" filtre satırının sağında (dikeyde ortalı),
+        // mobilde kart başlığındaki araç çubuğunda (Yenile'nin yanında/üstünde) durur.
+        var feedbackDesktopMq = global.matchMedia("(min-width: 881px)");
+        function placeFeedbackSummary() {
+            if (feedbackDesktopMq.matches) {
+                filters.appendChild(feedbackSummaryEl);
+            } else {
+                tools.insertBefore(feedbackSummaryEl, tools.firstChild);
+            }
+        }
+        placeFeedbackSummary();
+        if (feedbackDesktopMq.addEventListener) {
+            feedbackDesktopMq.addEventListener("change", placeFeedbackSummary);
+        } else if (feedbackDesktopMq.addListener) {
+            feedbackDesktopMq.addListener(placeFeedbackSummary);
+        }
 
         feedbackListEl = el("div", "admin-feedback-wrap");
         body.appendChild(feedbackListEl);

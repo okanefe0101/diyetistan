@@ -39,6 +39,9 @@
 //   Önerinin yalnızca durumunu değiştirir. Kayıt yoksa 404.
 // - { action: "delete_feedback", id: "<uuid>" }
 //   Öneriyi kalıcı siler (geri alınamaz). Kayıt yoksa 404.
+// - { action: "delete_completed_feedback" }
+//   Durumu "tamamlandi" olan TÜM önerileri tek sorguyla kalıcı siler (geri alınamaz): { ok: true, deleted: <sayı> }.
+//   Tamamlanan öneri yoksa deleted: 0 döner (hata değildir). Başka duruma dokunmaz.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "*";
@@ -644,6 +647,15 @@ async function deleteFeedback(_caller: Caller, body: Record<string, unknown>): P
     return json(200, { ok: true });
 }
 
+async function deleteCompletedFeedback(_caller: Caller, _body: Record<string, unknown>): Promise<Response> {
+    const { data, error } = await admin().from("feedback").delete().eq("status", "tamamlandi").select("id");
+    if (error) {
+        console.error("delete_completed_feedback: silinemedi:", error.message);
+        throw new HttpError(500, GENERIC_ERROR);
+    }
+    return json(200, { ok: true, deleted: Array.isArray(data) ? data.length : 0 });
+}
+
 const actions: Record<string, (caller: Caller, body: Record<string, unknown>) => Promise<Response>> = {
     reset_password: resetPassword,
     create_user: createUser,
@@ -656,6 +668,7 @@ const actions: Record<string, (caller: Caller, body: Record<string, unknown>) =>
     list_feedback: listFeedback,
     update_feedback: updateFeedback,
     delete_feedback: deleteFeedback,
+    delete_completed_feedback: deleteCompletedFeedback,
 };
 
 Deno.serve(async (req: Request): Promise<Response> => {
