@@ -54,7 +54,7 @@
     /* ---------- Yardımcılar ---------- */
     // İkonlar: assets/icons/sprite.svg içindeki <symbol id="hi-..."> kayıtları (SVG ad alanıyla üretilir).
     var SVG_NS = "http://www.w3.org/2000/svg";
-    var ICON_SPRITE = "assets/icons/sprite.svg?v=2";
+    var ICON_SPRITE = "assets/icons/sprite.svg?v=3";
     function svgIcon(cls, id) {
         var svg = document.createElementNS(SVG_NS, "svg");
         svg.setAttribute("class", (cls ? cls + " " : "") + "icon");

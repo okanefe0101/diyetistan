@@ -18,11 +18,11 @@
     // !!! ZİNCİR: Bu dosyanın (auth.js) KENDİSİ değişirse index.html'deki "auth.js?v=N" numarası da artmalıdır; yoksa tarayıcı eski auth.js'i
     // önbellekten alır, eski listeyi çalıştırır ve yeni app.js hiç yüklenmez. Ayrıntı ve kontrol listesi: index.html başındaki yorum.
     function buildScripts(isAdmin) {
-        var list = ["assets/js/storage.js?v=11", "assets/js/database.js?v=17", "assets/js/charts.js?v=3"];
+        var list = ["assets/js/storage.js?v=13", "assets/js/database.js?v=17", "assets/js/charts.js?v=3"];
         if (isAdmin) {
-            list.push("assets/js/admin.js?v=25");
+            list.push("assets/js/admin.js?v=26");
         }
-        list.push("assets/js/app.js?v=27", "assets/js/notifications.js?v=2", "assets/js/presence.js?v=4", "assets/js/feedback.js?v=3");
+        list.push("assets/js/app.js?v=30", "assets/js/notifications.js?v=2", "assets/js/presence.js?v=4", "assets/js/feedback.js?v=4");
         return list;
     }
 
@@ -520,7 +520,7 @@
             '<input class="field-input" type="text" data-pd-fullname disabled /></label>' +
             "</div>" +
             '<button type="button" class="button button--secondary profile-dialog-toggle" data-pd-toggle>' +
-            '<svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=2#hi-key-01"></use></svg><span class="button-label">Şifre değiştir</span></button>' +
+            '<svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-key-01"></use></svg><span class="button-label">Şifre değiştir</span></button>' +
             '<p class="profile-dialog-status" data-pd-status role="status" hidden></p>' +
             '<form class="profile-dialog-form" data-pd-form hidden novalidate>' +
             '<label class="field"><span class="field-label">Mevcut şifre</span>' +
@@ -701,7 +701,7 @@
             passInput.type = show ? "text" : "password";
             passToggle.setAttribute("aria-label", show ? "Şifreyi gizle" : "Şifreyi göster");
             passToggle.setAttribute("aria-pressed", show ? "true" : "false");
-            passToggle.querySelector("use").setAttribute("href", "assets/icons/sprite.svg?v=2#" + (show ? "hi-view-off" : "hi-view"));
+            passToggle.querySelector("use").setAttribute("href", "assets/icons/sprite.svg?v=3#" + (show ? "hi-view-off" : "hi-view"));
             passInput.focus();
         });
         var supportTip = $("auth-support-tip");

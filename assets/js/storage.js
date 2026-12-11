@@ -737,6 +737,59 @@
         }
         return day.meals.some(Calc.mealHasData) || day.snacks.some(Calc.mealHasData);
     };
+    // Seri (streak): bir gün öğün, ara öğün, su, kahve ya da kilo girilmişse sayılır (kilo ayrı "weights" listesindedir).
+    // Tatlı isteği / açlık puanı, süt ve Ayarlar'daki bilgiler sayılmaz (Calc.dayHasData'dan bilerek ayrıdır).
+    Calc.streakDay = function (day) {
+        if (!day) {
+            return false;
+        }
+        if (day.waterMl > 0 || day.coffeeSpoons > 0) {
+            return true;
+        }
+        return day.meals.some(Calc.mealHasData) || day.snacks.some(Calc.mealHasData);
+    };
+    // Bugün henüz kayıt yoksa seri bozulmaz (dünden geriye sayılır). Bugünden sonraki tarihler yok sayılır.
+    // Dönüş: { current, longest, total, todayDone, week: [{ date, label, done }] } (week: bugün dahil son 7 gün).
+    Calc.streak = function (days, today, weights) {
+        var set = {};
+        var keys = [];
+        function mark(k) {
+            if (Util.isDateString(k) && k <= today && !set[k]) {
+                set[k] = true;
+                keys.push(k);
+            }
+        }
+        Object.keys(days || {}).forEach(function (k) {
+            if (Calc.streakDay(days[k])) {
+                mark(k);
+            }
+        });
+        (weights || []).forEach(function (w) {
+            if (w && typeof w.weight === "number" && w.weight > 0) {
+                mark(w.date);
+            }
+        });
+        keys.sort();
+        var longest = 0;
+        var run = 0;
+        keys.forEach(function (k, i) {
+            run = i > 0 && Util.addDays(keys[i - 1], 1) === k ? run + 1 : 1;
+            longest = Math.max(longest, run);
+        });
+        var cur = 0;
+        var d = set[today] ? today : Util.addDays(today, -1);
+        while (set[d]) {
+            cur++;
+            d = Util.addDays(d, -1);
+        }
+        var labels = ["Pz", "Pt", "Sa", "Ça", "Pe", "Cu", "Ct"];
+        var week = [];
+        for (var i = 6; i >= 0; i--) {
+            var wd = Util.addDays(today, -i);
+            week.push({ date: wd, label: labels[Util.parseDate(wd).getDay()], done: !!set[wd] });
+        }
+        return { current: cur, longest: longest, total: keys.length, todayDone: !!set[today], week: week };
+    };
     // Sabit öğün adları: Kahvaltı, Öğle Yemeği, Akşam Yemeği ve Ara Öğün. Eski kayıtlardan gelen fazla öğünler "Ek" adıyla görünür.
     Calc.mealName = function (index) {
         return index < MEAL_NAMES.length ? MEAL_NAMES[index] : "Ek Öğün " + (index - MEAL_NAMES.length + 1);

@@ -59,7 +59,7 @@
        Genel yardımcılar
     ---------------------------------------------------------------------- */
     // İkonlar: assets/icons/sprite.svg içindeki <symbol id="hi-..."> kayıtları.
-    var ICON_SPRITE = "assets/icons/sprite.svg?v=2";
+    var ICON_SPRITE = "assets/icons/sprite.svg?v=3";
     function iconHtml(cls, id) {
         return '<svg class="' + (cls ? cls + " " : "") + 'icon" aria-hidden="true"><use href="' + ICON_SPRITE + "#" + id + '"></use></svg>';
     }
@@ -428,9 +428,110 @@
         }
     }
 
+    // Seri rozeti: Ayarlar ve Yönetim sayfalarında ve hiç sayılan gün yokken gizlidir.
+    function renderStreak() {
+        var st = C.streak(S.get().days, U.today(), S.get().weights);
+        var visible = ui.page !== "settings" && ui.page !== "admin" && st.total > 0;
+        $$("[data-streak]").forEach(function (btn) {
+            btn.hidden = !visible;
+            btn.classList.toggle("streak-badge--done", st.todayDone);
+            btn.setAttribute("aria-label", "Seri: " + st.current + " gün");
+        });
+        $$("[data-streak-count]").forEach(function (el) {
+            el.textContent = String(st.current);
+        });
+        var pop = $("[data-streak-pop]");
+        if (!visible) {
+            setStreakOpen(false);
+            return;
+        }
+        $("[data-streak-current]").textContent = st.current + " gün";
+        $("[data-streak-longest]").textContent = st.longest + " gün";
+        var week = $("[data-streak-week]");
+        week.textContent = "";
+        st.week.forEach(function (d) {
+            var cell = document.createElement("div");
+            cell.className = "streak-pop-day";
+            var dot = document.createElement("span");
+            dot.className = "streak-pop-dot" + (d.done ? " streak-pop-dot--done" : "");
+            var lab = document.createElement("span");
+            lab.textContent = d.label;
+            cell.appendChild(dot);
+            cell.appendChild(lab);
+            week.appendChild(cell);
+        });
+        $("[data-streak-note]").textContent = st.todayDone
+            ? "Bugün kaydın var, seri devam ediyor."
+            : "Bugün henüz kayıt yok. Öğün, su, kahve ya da kilo girince seri sürer.";
+        if (pop && !pop.hidden) {
+            placeStreakPop();
+        }
+    }
+
+    function visibleStreakBadge() {
+        var found = null;
+        $$("[data-streak]").forEach(function (b) {
+            if (!found && b.offsetParent !== null) {
+                found = b;
+            }
+        });
+        return found;
+    }
+
+    function placeStreakPop() {
+        var pop = $("[data-streak-pop]");
+        var badge = visibleStreakBadge();
+        if (!pop || !badge) {
+            return;
+        }
+        var r = badge.getBoundingClientRect();
+        pop.style.top = Math.round(r.bottom + 8) + "px";
+        pop.style.left = Math.max(8, Math.min(Math.round(r.left), window.innerWidth - 240 - 8)) + "px";
+    }
+
+    function setStreakOpen(open) {
+        var pop = $("[data-streak-pop]");
+        if (!pop) {
+            return;
+        }
+        if (open && !visibleStreakBadge()) {
+            open = false;
+        }
+        pop.hidden = !open;
+        $$("[data-streak]").forEach(function (b) {
+            b.setAttribute("aria-expanded", open ? "true" : "false");
+        });
+        if (open) {
+            placeStreakPop();
+        }
+    }
+
+    function bindStreak() {
+        document.addEventListener("click", function (e) {
+            var pop = $("[data-streak-pop]");
+            if (!pop) {
+                return;
+            }
+            if (e.target.closest("[data-streak]")) {
+                setStreakOpen(pop.hidden);
+            } else if (!pop.hidden && !e.target.closest("[data-streak-pop]")) {
+                setStreakOpen(false);
+            }
+        });
+        document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape") {
+                setStreakOpen(false);
+            }
+        });
+        window.addEventListener("resize", function () {
+            setStreakOpen(false);
+        });
+    }
+
     function render() {
         applyTheme();
         renderNav();
+        renderStreak();
         renderBanner();
         renderDatePickers();
         var fns = {
@@ -960,7 +1061,7 @@
             '" /><span class="meal-card-foods-item-calories-unit">kcal</span></label>' +
             '<button class="button button--secondary button--icon" type="button" data-action="food-remove" aria-label="Yemeği sil"' +
             (fixed ? ' tabindex="-1" aria-hidden="true"' : "") +
-            '><svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=2#hi-cancel-01"></use></svg></button>' +
+            '><svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-cancel-01"></use></svg></button>' +
             // Mobilde satırın tamamını kaplayan görünmez düğme: dokununca "Yemek ekle" paneli düzenleme modunda açılır.
             '<button class="meal-card-foods-item-row-open" type="button" data-action="food-row-open" aria-label="' +
             esc(foodLabelText(linked ? linked.name : food.name, qty, linked ? linked.unit : "", food.calories)) +
@@ -1134,7 +1235,7 @@
     }
     function templateMenuHtml() {
         var html =
-            '<li><button class="meal-card-template-menu-item meal-card-template-menu-item--save" type="button" role="menuitem" data-action="template-save"><svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=2#hi-floppy-disk"></use></svg><span class="meal-card-template-menu-item-name">Bu öğünü şablon olarak kaydet</span></button></li>';
+            '<li><button class="meal-card-template-menu-item meal-card-template-menu-item--save" type="button" role="menuitem" data-action="template-save"><svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-floppy-disk"></use></svg><span class="meal-card-template-menu-item-name">Bu öğünü şablon olarak kaydet</span></button></li>';
         var list = S.get().templates;
         if (!list.length) {
             html += '<li class="meal-card-template-menu-empty">Henüz kayıtlı şablon yok</li>';
@@ -1735,7 +1836,7 @@
                 var cardTitle = $(".meal-card-title", card).textContent;
                 toggle.innerHTML =
                     esc(cardTitle) +
-                    '<span class="meal-card-collapse-toggle-status">Boş<svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=2#hi-arrow-right-01"></use></svg></span>';
+                    '<span class="meal-card-collapse-toggle-status">Boş<svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-arrow-right-01"></use></svg></span>';
                 toggle.setAttribute("aria-label", cardTitle + ", boş, açmak için dokun");
                 syncRowOverlayLabels(card);
                 // Öğünün makroları: protein, karbonhidrat ve yağ ayrı kutularda; veritabanı dışı yemekler için not.
@@ -1860,7 +1961,7 @@
             kind +
             '" data-id="' +
             esc(id) +
-            '" aria-label="Seçenekler" aria-haspopup="menu" aria-expanded="false"><svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=2#hi-more-vertical"></use></svg></button>'
+            '" aria-label="Seçenekler" aria-haspopup="menu" aria-expanded="false"><svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-more-vertical"></use></svg></button>'
         );
     }
 
@@ -1874,8 +1975,8 @@
         el.innerHTML =
             '<div class="row-menu-panel" role="menu">' +
             '<p class="row-menu-title"></p>' +
-            '<button class="row-menu-item" type="button" role="menuitem" data-row-menu-item="edit"><svg class="row-menu-item-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=2#hi-edit-02"></use></svg><span>Düzenle</span></button>' +
-            '<button class="row-menu-item row-menu-item--danger" type="button" role="menuitem" data-row-menu-item="delete"><svg class="row-menu-item-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=2#hi-delete-02"></use></svg><span>Sil</span></button>' +
+            '<button class="row-menu-item" type="button" role="menuitem" data-row-menu-item="edit"><svg class="row-menu-item-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-edit-02"></use></svg><span>Düzenle</span></button>' +
+            '<button class="row-menu-item row-menu-item--danger" type="button" role="menuitem" data-row-menu-item="delete"><svg class="row-menu-item-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-delete-02"></use></svg><span>Sil</span></button>' +
             '<button class="row-menu-item row-menu-item--cancel" type="button" data-row-menu-item="cancel"><span>Vazgeç</span></button>' +
             "</div>";
         document.body.appendChild(el);
@@ -1963,8 +2064,8 @@
             '<div class="row-menu-panel food-sheet-panel" role="dialog" aria-modal="true" aria-label="Yemek ekle" tabindex="-1">' +
             '<div class="food-sheet-step" data-food-sheet-step="search">' +
             '<div class="food-sheet-header"><p class="row-menu-title">Yemek ekle</p>' +
-            '<button class="button button--secondary button--icon button--small" type="button" data-action="food-sheet-close" aria-label="Kapat"><svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=2#hi-cancel-01"></use></svg></button></div>' +
-            '<label class="food-sheet-search"><svg class="food-sheet-search-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=2#hi-search-01"></use></svg>' +
+            '<button class="button button--secondary button--icon button--small" type="button" data-action="food-sheet-close" aria-label="Kapat"><svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-cancel-01"></use></svg></button></div>' +
+            '<label class="food-sheet-search"><svg class="food-sheet-search-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-search-01"></use></svg>' +
             '<input class="field-input" type="text" maxlength="200" autocomplete="off" placeholder="Yemek ara" data-food-sheet-search aria-label="Yemek ara" /></label>' +
             '<p class="food-sheet-count" data-food-sheet-count aria-live="polite"></p>' +
             '<ul class="food-sheet-results" data-food-sheet-results></ul>' +
@@ -1972,15 +2073,15 @@
             "</div>" +
             '<div class="food-sheet-step" data-food-sheet-step="amount" hidden>' +
             '<div class="food-sheet-header">' +
-            '<button class="button button--secondary button--icon button--small" type="button" data-action="food-sheet-back" aria-label="Geri"><svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=2#hi-arrow-left-01"></use></svg></button>' +
+            '<button class="button button--secondary button--icon button--small" type="button" data-action="food-sheet-back" aria-label="Geri"><svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-arrow-left-01"></use></svg></button>' +
             '<div class="food-sheet-header-text"><p class="food-sheet-item-name" data-food-sheet-item-name></p><p class="food-sheet-item-sub" data-food-sheet-item-sub></p></div>' +
-            '<button class="button button--secondary button--icon button--small" type="button" data-action="food-sheet-close" aria-label="Kapat"><svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=2#hi-cancel-01"></use></svg></button>' +
+            '<button class="button button--secondary button--icon button--small" type="button" data-action="food-sheet-close" aria-label="Kapat"><svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-cancel-01"></use></svg></button>' +
             "</div>" +
             '<div class="food-sheet-amount" data-food-sheet-amount-box hidden>' +
             '<div class="food-sheet-stepper">' +
-            '<button class="food-sheet-stepper-btn" type="button" data-action="food-sheet-amount-minus" aria-label="Azalt"><svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=2#hi-remove-01"></use></svg></button>' +
+            '<button class="food-sheet-stepper-btn" type="button" data-action="food-sheet-amount-minus" aria-label="Azalt"><svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-remove-01"></use></svg></button>' +
             '<div class="food-sheet-stepper-value"><input class="food-sheet-stepper-input" type="text" inputmode="decimal" autocomplete="off" data-food-sheet-amount aria-label="Miktar" /><span class="food-sheet-stepper-unit" data-food-sheet-unit></span></div>' +
-            '<button class="food-sheet-stepper-btn" type="button" data-action="food-sheet-amount-plus" aria-label="Artır"><svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=2#hi-add-01"></use></svg></button>' +
+            '<button class="food-sheet-stepper-btn" type="button" data-action="food-sheet-amount-plus" aria-label="Artır"><svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-add-01"></use></svg></button>' +
             "</div>" +
             '<div class="food-sheet-chips" data-food-sheet-chips></div>' +
             '<div class="food-sheet-preview"><p class="food-sheet-preview-kcal"><span data-food-sheet-preview-kcal></span> <span class="food-sheet-preview-kcal-unit">kcal</span></p>' +
@@ -2105,13 +2206,13 @@
                           U.formatNumber(typeof p.sugar === "number" ? p.sugar : 0, 1) +
                           " g</span>"
                         : "") +
-                    '</span><svg class="food-sheet-result-chevron icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=2#hi-arrow-right-01"></use></svg></button></li>'
+                    '</span><svg class="food-sheet-result-chevron icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-arrow-right-01"></use></svg></button></li>'
                 );
             })
             .join("");
         manualBtn.hidden = false;
         manualBtn.innerHTML =
-            '<svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=2#hi-add-01"></use></svg><span class="button-label">“' + esc(query) + "” yemeğini elle ekle</span>";
+            '<svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-add-01"></use></svg><span class="button-label">“' + esc(query) + "” yemeğini elle ekle</span>";
     }
 
     function showFoodSheetStep(name) {
@@ -2508,8 +2609,8 @@
         if (locked) {
             return "";
         }
-        var editIcon = '<svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=2#hi-edit-02"></use></svg>';
-        var deleteIcon = '<svg class="button-icon button-icon--danger icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=2#hi-delete-02"></use></svg>';
+        var editIcon = '<svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-edit-02"></use></svg>';
+        var deleteIcon = '<svg class="button-icon button-icon--danger icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-delete-02"></use></svg>';
         return (
             '<button class="button button--secondary button--icon button--small" type="button" data-action="' +
             kind +
@@ -3943,14 +4044,14 @@
                     esc(opt.value) +
                     '"><span class="custom-select-option-text">' +
                     esc(opt.textContent) +
-                    '</span><svg class="custom-select-option-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=2#hi-tick-02"></use></svg></button></li>'
+                    '</span><svg class="custom-select-option-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-tick-02"></use></svg></button></li>'
                 );
             })
             .join("");
         var built = buildControl(
             select,
             "custom-select",
-            '<span class="custom-select-trigger-text"></span><svg class="custom-select-trigger-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=2#hi-arrow-down-01"></use></svg>',
+            '<span class="custom-select-trigger-text"></span><svg class="custom-select-trigger-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-arrow-down-01"></use></svg>',
             menu,
         );
         var trigger = built.trigger;
@@ -4045,7 +4146,7 @@
         var built = buildControl(
             input,
             "custom-date",
-            '<svg class="custom-date-trigger-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=2#' +
+            '<svg class="custom-date-trigger-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#' +
                 (input.hasAttribute("data-date-input") ? "hi-calendar-02" : "hi-calendar-01") +
                 '"></use></svg><span class="custom-date-trigger-text"></span>',
             popover,
@@ -4912,6 +5013,7 @@
         buildScorePickers();
         ["weight"].forEach(resetEntryForm);
         bindEvents();
+        bindStreak();
         S.subscribe(function () {
             if (!ui.suppress) {
                 render();
