@@ -6144,6 +6144,23 @@ body.app-loading {
 
 @media (max-width: 880px) {
     .admin-feedback-card {
+        /* Tür ve Durum filtreleri dar ekranda kartın dışına taşmasın: grup kart içinde kalır, içinde yatay kayar. */
+        & .admin-segmented {
+            max-width: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+
+            &::-webkit-scrollbar {
+                display: none;
+            }
+
+            & .segmented-button {
+                flex: 1 0 auto;
+            }
+        }
+
         & .admin-feedback-row {
             flex-direction: column;
             align-items: stretch;
