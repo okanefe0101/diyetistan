@@ -206,6 +206,9 @@
 html {
     font-size: var(--font-size-16);
 
+    /* Kaydırma çubuğunun yeri her sayfada baştan ayrılır: kısa sayfada (Kilo Takibi) içerik 15 px sağa kaymaz. */
+    scrollbar-gutter: stable;
+
     /* Açık bir dropdown (özel select, tarih seçici, şablon menüsü, yemek önerileri) veya modal varken sayfa kaydırması kilitlenir. */
     &:has([aria-expanded="true"], dialog[open]) {
         overflow: hidden;
