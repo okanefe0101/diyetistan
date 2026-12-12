@@ -8438,6 +8438,18 @@
             sugar: 2,
             category: "Pilav, makarna ve baklagil",
         },
+        {
+            id: "f725",
+            name: "Smash burger",
+            unit: "g",
+            amount: 100,
+            calories: 265,
+            protein: 13,
+            carbs: 22,
+            fat: 14,
+            sugar: 4,
+            category: "Fast food ve spor takviyesi",
+        },
     ];
 
     foods.forEach(Object.freeze);
