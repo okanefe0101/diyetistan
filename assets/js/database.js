@@ -2136,6 +2136,18 @@
             category: "Sebzeler ve salatalar",
         },
 
+        {
+            id: "f961",
+            name: "Havuç",
+            unit: "g",
+            amount: 100,
+            calories: 41,
+            protein: 0.9,
+            carbs: 9.6,
+            fat: 0.2,
+            sugar: 4.7,
+            category: "Sebzeler ve salatalar",
+        },
         // Çorbalar
         {
             id: "f079",
