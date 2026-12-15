@@ -6352,7 +6352,7 @@ body.app-loading {
 .a2hs::backdrop{background:rgba(16,28,22,.5)}
 .a2hs-grab{width:40px;height:4px;border-radius:2px;background:var(--color-border-strong);margin:0 auto 14px}
 .a2hs .a2-scene{width:342px;max-width:100%;margin:0 auto;color:#14231c;line-height:normal;text-align:left}
-.a2hs .a2-app-ic{background:url(../icons/icon-192.png) center/cover;font-size:0!important}
+.a2hs .a2-app-ic{background:url(../icons/icon-192.png) center/cover!important;font-size:0!important}
 .a2hs h2{margin:16px 14px 0;font-size:22px;line-height:28px;font-weight:700}
 .a2hs p{margin:8px 14px 0;font-size:14px;line-height:21px;color:var(--color-text-secondary)}
 .a2hs-actions{display:grid;gap:8px;margin:18px 14px 0}
