@@ -1,0 +1,1328 @@
+<!doctype html>
+<html lang="tr">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <title>Diyetistan</title>
+        <link rel="icon" type="image/svg+xml" href="assets/logo/logo-green.svg" />
+        <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+        <link rel="manifest" href="manifest.json" />
+        <meta name="theme-color" content="#179b62" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="Diyetistan" />
+        <!--
+            !!! ÖNEMLİ – YAPAY ZEKA VE GELİŞTİRİCİ İÇİN ZORUNLU KURAL !!!
+            Bu projede YAPILAN HER DEĞİŞİKLİKTE (küçük de olsa, yalnızca yorum da olsa) aşağıdakiler yapılmalıdır:
+              1) Değişen her dosyanın ?v=N numarası 1 artırılır (index.html'deki CSS/script satırları ve auth.js içindeki buildScripts listesi).
+              2) Aşağıdaki DIYETISTAN_BUILD sayısı 1 artırılır VE version.json içindeki "build" AYNI sayıya getirilir. İkisi her zaman aynı olmalıdır.
+            Neden: Ana ekran kısayolunda sayfayı yenilemenin yolu yoktur. Kullanıcı yeni sürüme yalnızca "Yeni sürüm hazır" penceresiyle geçer
+            (assets/js/update.js). Bu sayılar artmazsa pencere çıkmaz ve kullanıcılar sonsuza kadar eski sürümde kalır.
+            Yalnızca version.json'u artırıp buradaki sayıyı artırmazsan herkese pencere çıkar ama yenileme sorunu çözmez; tersini yaparsan kimseye çıkmaz.
+
+            ---- AYRINTI: SÜRÜM ZİNCİRİ (08.12.2026'da iki kez bu yüzden güncelleme kullanıcıya ulaşmadı) ----
+            Tarayıcı dosyaları şu zincirle yükler; zincirin HER halkası değişirse KENDİ numarası da artmalıdır:
+              index.html  ->  update.js?v / config.js?v / auth.js?v / sidebar.js?v / *.css?v   (bu dosyadaki satırlar)
+              auth.js     ->  buildScripts() listesi: storage.js, database.js, charts.js, admin.js, app.js, notifications.js, presence.js (?v)
+            Örnek hata 1: Yalnızca app.js değişti, auth.js içindeki "app.js?v=N" artırıldı ama auth.js DOSYASININ kendisi değiştiği
+              için bu dosyadaki "auth.js?v=N" artırılmadı. Tarayıcı eski auth.js'i önbellekten aldı, o da eski app.js'i yükledi.
+              Sonuç: yeni sürüm yayında, ama ekranda eski kod.
+            Örnek hata 2: Dosyalar düzeltilip yeniden yayınlandı ama DIYETISTAN_BUILD / version.json aynı kaldı. Bu cihazda o build zaten
+              açık olduğu için update.js "güncelsin" der ve "Yeni sürüm hazır" penceresi HİÇ ÇIKMAZ. Aynı build ile ikinci kez yayın YAPILMAZ.
+            Pencere yalnızca şu durumda çıkar: sunucudaki version.json "build" > bu sayfadaki DIYETISTAN_BUILD.
+            ZORUNLU KONTROL LİSTESİ (her yayından önce, paketi teslim etmeden):
+              [ ] İçeriği değişen her dosyanın ?v=N numarası arttı mı? (index.html'de görünenler VE auth.js listesindekiler)
+              [ ] auth.js değiştiyse index.html'deki auth.js?v=N de arttı mı? (zincirin en sık unutulan halkası)
+              [ ] index.html ya da herhangi bir dosya değiştiyse DIYETISTAN_BUILD son yayındakinden BÜYÜK mü?
+              [ ] version.json "build" ile DIYETISTAN_BUILD AYNI mı?
+              [ ] Yayından sonra https://okanefe0101.github.io/diyetistan/version.json açılıp build sayısı doğrulandı mı?
+            Yalnızca yorum satırı değişse bile yukarıdaki maddeler geçerlidir (dosya değişti sayılır).
+            Tam anlatım: README.md ("SÜRÜM KURALI"). Otomatik kontrol: python3 tools/surum-kontrol.py <YENİ> <SON_YAYIN> (hata verirse YAYINLAMA).
+        -->
+        <script>window.DIYETISTAN_BUILD = 75;</script>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
+        <!-- ÖNEMLİ: Bir CSS dosyası değişirse aşağıdaki ?v=N numarasını artır. Ardından DIYETISTAN_BUILD ve version.json "build" sayısını da artır (yukarıdaki kurala bak). -->
+        <link rel="stylesheet" href="assets/css/reset.css?v=1" />
+        <link rel="stylesheet" href="assets/css/style.css?v=43" />
+        <link rel="stylesheet" href="assets/css/auth.css?v=2" />
+    </head>
+    <body class="auth-locked">
+        <div class="auth" id="auth" role="dialog" aria-labelledby="auth-title">
+            <div class="auth-shell">
+                <div class="auth-panel" aria-hidden="true">
+                    <img class="auth-panel-logo" src="assets/logo/logo-white.svg" alt="" />
+                    <div class="auth-panel-text">
+                        <h2 class="auth-panel-title">Diyetistan</h2>
+                        <p class="auth-panel-tagline">Kilonu, öğünlerini ve hedeflerini tek yerden takip et.</p>
+                    </div>
+                    <ul class="auth-panel-points">
+                        <li><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-chart-line-data-01"></use></svg>Günlük kalori ve kilo takibi</li>
+                        <li><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-chart"></use></svg>Grafikler ve ilerleme raporları</li>
+                        <li><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-cloud-check"></use></svg>Bulutla otomatik yedekleme</li>
+                    </ul>
+                </div>
+                <div class="auth-card">
+                    <img class="auth-logo" src="assets/logo/logo-green.svg" alt="" />
+                    <h1 class="auth-title" id="auth-title">Tekrar hoş geldin</h1>
+                    <p class="auth-subtitle">Hesabına giriş yap, kaldığın yerden devam et.</p>
+                    <p class="auth-text" id="auth-loading">Yükleniyor…</p>
+                    <form class="auth-form" id="auth-form" hidden novalidate>
+                        <label class="auth-field">
+                            <span class="auth-label">Kullanıcı Adı</span>
+                            <span class="auth-input-wrap">
+                                <svg class="auth-input-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-user"></use></svg>
+                                <input
+                                    class="auth-input"
+                                    id="auth-user"
+                                    type="text"
+                                    placeholder="Kullanıcı adınızı yazın"
+                                    autocomplete="username"
+                                    autocapitalize="none"
+                                    spellcheck="false"
+                                    required />
+                            </span>
+                        </label>
+                        <label class="auth-field">
+                            <span class="auth-label">Şifre</span>
+                            <span class="auth-input-wrap">
+                                <svg class="auth-input-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-lock"></use></svg>
+                                <input
+                                    class="auth-input"
+                                    id="auth-pass"
+                                    type="password"
+                                    placeholder="Şifrenizi yazın"
+                                    autocomplete="current-password"
+                                    required />
+                                <button
+                                    class="auth-input-toggle"
+                                    id="auth-pass-toggle"
+                                    type="button"
+                                    aria-label="Şifreyi göster"
+                                    aria-pressed="false">
+                                    <svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-view"></use></svg>
+                                </button>
+                            </span>
+                        </label>
+                        <p class="auth-error" id="auth-error" role="alert" hidden></p>
+                        <button class="auth-button" id="auth-submit" type="submit">
+                            <span class="auth-button-label">Giriş yap</span>
+                            <svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-arrow-right-01"></use></svg>
+                        </button>
+                        <div class="auth-support">
+                            <span>Destek:</span>
+                            <button type="button" class="auth-support-copy" id="auth-support-copy" aria-label="Destek e-postasını kopyala">okan.yilmaz@acibadem.com</button>
+                            <span class="auth-support-tip" id="auth-support-tip" role="status" aria-live="polite">Kopyalandı!</span>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="app">
+            <header class="app-topbar">
+                <button
+                    class="button button--secondary button--icon app-topbar-toggle"
+                    type="button"
+                    data-sidebar-toggle
+                    aria-controls="app-sidebar"
+                    aria-expanded="false"
+                    aria-label="Menüyü aç">
+                    <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-menu-01"></use></svg>
+                </button>
+                <img class="app-topbar-logo" src="assets/logo/logo-green.svg" alt="" />
+                <span class="app-topbar-title">Diyetistan</span>
+                <button class="streak-badge" type="button" data-streak aria-haspopup="true" aria-expanded="false" hidden>
+                    <svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-fire"></use></svg>
+                    <span data-streak-count>0</span>
+                </button>
+            </header>
+            <div class="app-sidebar-backdrop" data-sidebar-close aria-hidden="true"></div>
+            <aside class="app-sidebar" id="app-sidebar">
+                <div class="app-sidebar-brand">
+                    <img class="app-sidebar-brand-logo" src="assets/logo/logo-green.svg" alt="" />
+                    <span class="app-sidebar-brand-name">Diyetistan</span>
+                    <button
+                        class="button button--secondary button--icon app-sidebar-close"
+                        type="button"
+                        data-sidebar-close
+                        aria-label="Menüyü kapat">
+                        <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-cancel-01"></use></svg>
+                    </button>
+                </div>
+                <nav class="app-sidebar-nav" aria-label="Ana menü">
+                    <a class="app-sidebar-nav-link" href="#overview" data-nav="overview" data-icon="overview">
+                        <svg class="app-sidebar-nav-link-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-dashboard-square-02"></use></svg>
+                        <span class="app-sidebar-nav-link-label">Genel Bakış</span>
+                    </a>
+                    <a class="app-sidebar-nav-link" href="#daily" data-nav="daily" data-icon="daily">
+                        <svg class="app-sidebar-nav-link-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-calendar-03"></use></svg>
+                        <span class="app-sidebar-nav-link-label">Günlük Kayıtlar</span>
+                    </a>
+                    <a class="app-sidebar-nav-link" href="#weight" data-nav="weight" data-icon="weight">
+                        <svg class="app-sidebar-nav-link-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-weight-scale"></use></svg>
+                        <span class="app-sidebar-nav-link-label">Kilo Takibi</span>
+                    </a>
+                    <a class="app-sidebar-nav-link" href="#reports" data-nav="reports" data-icon="reports">
+                        <svg class="app-sidebar-nav-link-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-chart"></use></svg>
+                        <span class="app-sidebar-nav-link-label">Raporlar</span>
+                    </a>
+                    <a class="app-sidebar-nav-link" href="#settings" data-nav="settings" data-icon="settings">
+                        <svg class="app-sidebar-nav-link-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-settings-01"></use></svg>
+                        <span class="app-sidebar-nav-link-label">Ayarlar</span>
+                    </a>
+                </nav>
+            </aside>
+            <div class="streak-pop" data-streak-pop role="dialog" aria-label="Seri ayrıntısı" hidden>
+                <div class="streak-pop-row"><span>Güncel seri</span><strong data-streak-current>0 gün</strong></div>
+                <div class="streak-pop-row"><span>En uzun seri</span><strong data-streak-longest>0 gün</strong></div>
+                <div class="streak-pop-week" data-streak-week></div>
+                <p class="streak-pop-note" data-streak-note></p>
+            </div>
+
+            <main class="app-main">
+                <div class="alert-banner" data-alert hidden role="alert">
+                    <svg class="alert-banner-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-alert-circle"></use></svg>
+                    <p class="alert-banner-message" data-alert-message></p>
+                </div>
+
+                <!-- ================= 1. GENEL BAKIŞ ================= -->
+                <section class="overview-page" data-page-section="overview" hidden>
+                    <header class="page-header">
+                        <div class="page-header-text">
+                            <div class="page-header-titlerow">
+                                <h1 class="page-header-title" data-bind="greeting">Merhaba</h1>
+                                <button class="streak-badge streak-badge--title" type="button" data-streak aria-haspopup="true" aria-expanded="false" hidden>
+                                    <svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-fire"></use></svg>
+                                    <span data-streak-count>0</span><span>gün seri</span>
+                                </button>
+                            </div>
+                            <p class="page-header-description" data-bind="overviewDescription"></p>
+                        </div>
+                        <div class="page-header-tools">
+                            <div class="date-picker">
+                                <button
+                                    class="button button--secondary button--icon"
+                                    type="button"
+                                    data-action="date-prev"
+                                    aria-label="Önceki gün">
+                                    <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-arrow-left-01"></use></svg>
+                                </button>
+                                <input class="date-picker-input" type="date" data-date-input aria-label="Tarih" />
+                                <button
+                                    class="button button--secondary button--icon"
+                                    type="button"
+                                    data-action="date-next"
+                                    aria-label="Sonraki gün">
+                                    <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-arrow-right-01"></use></svg>
+                                </button>
+                                <button class="button button--secondary" type="button" data-action="date-today">
+                                    <span class="button-label">Bugün</span>
+                                </button>
+                            </div>
+                            <span class="status-badge" data-bind="lastRecord">Son kayıt: —</span>
+                        </div>
+                    </header>
+
+                    <div class="overview-page-summary">
+                        <article class="summary-card">
+                            <header class="summary-card-header">
+                                <svg class="summary-card-header-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-weight-scale"></use></svg>
+                                <h2 class="summary-card-header-title">Mevcut Kilo</h2>
+                            </header>
+                            <p class="summary-card-value" data-bind="currentWeight">—</p>
+                            <p class="summary-card-note" data-bind="currentWeightNote"></p>
+                        </article>
+                        <article class="summary-card">
+                            <header class="summary-card-header">
+                                <svg class="summary-card-header-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-target-01"></use></svg>
+                                <h2 class="summary-card-header-title">Hedef Kilo</h2>
+                            </header>
+                            <p class="summary-card-value" data-bind="targetWeight">—</p>
+                            <p class="summary-card-note summary-card-note--muted" data-bind="targetWeightNote"></p>
+                        </article>
+                        <article class="summary-card">
+                            <header class="summary-card-header">
+                                <svg class="summary-card-header-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-limitation"></use></svg>
+                                <h2 class="summary-card-header-title">Hedefe Ulaşma Oranı</h2>
+                            </header>
+                            <div class="summary-card-donut">
+                                <div class="donut" data-donut="goal"><span class="donut-value" data-bind="goalPercent">0%</span></div>
+                                <p class="summary-card-note" data-bind="goalRemaining"></p>
+                            </div>
+                        </article>
+                        <article class="summary-card">
+                            <header class="summary-card-header">
+                                <svg class="summary-card-header-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-fire-02"></use></svg>
+                                <h2 class="summary-card-header-title">Günlük Kalori</h2>
+                            </header>
+                            <p class="summary-card-value">
+                                <span data-bind="calorieValue">—</span
+                                ><span class="summary-card-macros" data-macros="overview" tabindex="0" hidden
+                                    >P · K · Y · Ş<span class="summary-card-macros-tooltip" role="tooltip" data-bind="macroTooltip"></span
+                                ></span>
+                            </p>
+                            <div class="progress" data-progress="overviewCalories"><div class="progress-fill"></div></div>
+                            <p class="summary-card-note" data-bind="calorieNote"></p>
+                            <div class="summary-card-macro-more" data-macro-more hidden>
+                                <button
+                                    class="summary-card-macro-more-button"
+                                    type="button"
+                                    data-macro-more-toggle
+                                    aria-expanded="false"
+                                    aria-controls="macroMorePopover"
+                                >
+                                    <span>Makro detayı</span><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-arrow-down-01"></use></svg>
+                                </button>
+                                <div
+                                    class="summary-card-macro-more-popover"
+                                    id="macroMorePopover"
+                                    role="dialog"
+                                    aria-label="Günlük makrolar"
+                                    data-macro-more-popover
+                                    data-bind="macroPopover"
+                                    hidden
+                                ></div>
+                            </div>
+                        </article>
+                    </div>
+
+                    <div class="overview-page-main">
+                        <div class="overview-page-main-left">
+                            <section class="card">
+                                <header class="card-header">
+                                    <h2 class="card-header-title">Kilo Değişimi</h2>
+                                    <div class="segmented" data-segmented="overview" role="group" aria-label="Zaman aralığı">
+                                        <button class="segmented-button" type="button" data-value="1w">1 Hafta</button>
+                                        <button class="segmented-button" type="button" data-value="1m">1 Ay</button>
+                                        <button class="segmented-button" type="button" data-value="3m">3 Ay</button>
+                                        <button class="segmented-button" type="button" data-value="6m">6 Ay</button>
+                                    </div>
+                                </header>
+                                <div class="card-body">
+                                    <div class="overview-chart-stats">
+                                        <div class="overview-chart-stats-item">
+                                            <span class="overview-chart-stats-label">Güncel ölçüm</span
+                                            ><span class="overview-chart-stats-value" data-bind="chartCurrent">—</span>
+                                        </div>
+                                        <div class="overview-chart-stats-item">
+                                            <span class="overview-chart-stats-label">Başlangıç</span
+                                            ><span class="overview-chart-stats-value" data-bind="chartStart">—</span>
+                                        </div>
+                                        <div class="overview-chart-stats-item">
+                                            <span class="overview-chart-stats-label">Hedef</span
+                                            ><span class="overview-chart-stats-value" data-bind="chartTarget">—</span>
+                                        </div>
+                                    </div>
+                                    <div class="chart" data-chart="overviewWeight"></div>
+                                    <ul class="legend">
+                                        <li class="legend-item">
+                                            <span class="legend-item-swatch legend-item-swatch--weight"></span
+                                            ><span class="legend-item-label">Kilo</span>
+                                        </li>
+                                        <li class="legend-item">
+                                            <span class="legend-item-swatch legend-item-swatch--start"></span
+                                            ><span class="legend-item-label">Başlangıç kilosu</span>
+                                        </li>
+                                        <li class="legend-item">
+                                            <span class="legend-item-swatch legend-item-swatch--target"></span
+                                            ><span class="legend-item-label">Hedef kilo</span>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </section>
+
+                            <section class="card">
+                                <header class="card-header">
+                                    <h2 class="card-header-title">Günlük Detaylar</h2>
+                                    <a class="button button--secondary" href="#daily"><span class="button-label">Günlük kayda git</span></a>
+                                </header>
+                                <div class="card-body" data-html="overviewDaily"></div>
+                            </section>
+                        </div>
+
+                        <div class="overview-page-main-right">
+                            <section class="card card--soft">
+                                <header class="card-header"><h2 class="card-header-title">Hedefe Doğru</h2></header>
+                                <div class="card-body">
+                                    <div class="overview-motivation">
+                                        <div class="overview-motivation-hero">
+                                            <svg
+                                                class="overview-motivation-hero-badge icon"
+                                                data-bind-icon="motivationIcon"
+                                                aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-rocket-01"></use></svg>
+                                            <div class="overview-motivation-hero-text">
+                                                <p class="overview-motivation-remaining" data-bind="motivationRemaining">—</p>
+                                                <p class="overview-motivation-stage" data-bind="motivationStage"></p>
+                                            </div>
+                                        </div>
+                                        <div class="progress" data-progress="motivation"><div class="progress-fill"></div></div>
+                                        <ol class="overview-motivation-steps">
+                                            <li class="overview-motivation-steps-item" data-step="25">%25</li>
+                                            <li class="overview-motivation-steps-item" data-step="50">%50</li>
+                                            <li class="overview-motivation-steps-item" data-step="75">%75</li>
+                                            <li class="overview-motivation-steps-item" data-step="100">Hedef</li>
+                                        </ol>
+                                        <p class="overview-motivation-message" data-bind="motivationMessage"></p>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <section class="card card--forecast">
+                                <header class="card-header">
+                                    <h2 class="card-header-title" data-bind="forecastTitle">Kilo Tahmini</h2>
+                                </header>
+                                <div class="card-body">
+                                    <div class="overview-forecast">
+                                        <div class="overview-forecast-hero">
+                                            <svg class="overview-forecast-hero-badge icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-calendar-clock"></use></svg>
+                                            <div class="overview-forecast-hero-text">
+                                                <p class="overview-forecast-value" data-bind="forecastValue">—</p>
+                                                <p class="overview-forecast-change" data-bind="forecastChange"></p>
+                                            </div>
+                                        </div>
+                                        <dl class="overview-forecast-stats">
+                                            <div class="overview-forecast-stats-item">
+                                                <dt class="overview-forecast-stats-label">Günlük harcama</dt>
+                                                <dd class="overview-forecast-stats-value" data-bind="forecastTdee">—</dd>
+                                            </div>
+                                            <div class="overview-forecast-stats-item">
+                                                <dt class="overview-forecast-stats-label">Ortalama alım</dt>
+                                                <dd class="overview-forecast-stats-value" data-bind="forecastIntake">—</dd>
+                                            </div>
+                                            <div class="overview-forecast-stats-item">
+                                                <dt class="overview-forecast-stats-label" data-bind="forecastDeficitLabel">Günlük açık</dt>
+                                                <dd class="overview-forecast-stats-value" data-bind="forecastDeficit">—</dd>
+                                            </div>
+                                        </dl>
+                                        <p class="overview-forecast-message" data-bind="forecastMessage"></p>
+                                        <p class="overview-forecast-note">
+                                            14 günlük geçmişine göre tahmin edilmektedir, garanti sunmaz. Hekim önerisinin yerine geçmez.
+                                        </p>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <section class="card card--bmi">
+                                <header class="card-header"><h2 class="card-header-title">Vücut Kitle Endeksi</h2></header>
+                                <div class="card-body">
+                                    <div class="overview-bmi">
+                                        <div class="overview-bmi-hero">
+                                            <svg class="overview-bmi-hero-badge icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-heart-pulse"></use></svg>
+                                            <div class="overview-bmi-hero-text">
+                                                <p class="overview-bmi-value" data-bind="bmiValue">—</p>
+                                                <p class="overview-bmi-status" data-bind="bmiStatus"></p>
+                                            </div>
+                                        </div>
+                                        <ol class="overview-bmi-scale">
+                                            <li class="overview-bmi-scale-item" data-bmi-range="underweight">
+                                                <span class="overview-bmi-scale-item-label">Zayıf</span>
+                                                <span class="overview-bmi-scale-item-range">&lt; 18,5</span>
+                                            </li>
+                                            <li class="overview-bmi-scale-item" data-bmi-range="normal">
+                                                <span class="overview-bmi-scale-item-label">Normal</span>
+                                                <span class="overview-bmi-scale-item-range">18,5 – 24,9</span>
+                                            </li>
+                                            <li class="overview-bmi-scale-item" data-bmi-range="overweight">
+                                                <span class="overview-bmi-scale-item-label">Fazla kilolu</span>
+                                                <span class="overview-bmi-scale-item-range">25 – 29,9</span>
+                                            </li>
+                                            <li class="overview-bmi-scale-item" data-bmi-range="obese">
+                                                <span class="overview-bmi-scale-item-label">Obez</span>
+                                                <span class="overview-bmi-scale-item-range">≥ 30</span>
+                                            </li>
+                                        </ol>
+                                        <p class="overview-bmi-details" data-bind="bmiDetails"></p>
+                                        <p class="overview-bmi-note" data-bind="bmiNote"></p>
+                                    </div>
+                                </div>
+                            </section>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================= 2. GÜNLÜK KAYITLAR ================= -->
+                <section class="daily-page" data-page-section="daily" hidden>
+                    <header class="page-header">
+                        <div class="page-header-text">
+                            <div class="page-header-titlerow">
+                                <h1 class="page-header-title">Günlük Kayıtlar</h1>
+                                <button class="streak-badge streak-badge--title" type="button" data-streak aria-haspopup="true" aria-expanded="false" hidden>
+                                    <svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-fire"></use></svg>
+                                    <span data-streak-count>0</span><span>gün seri</span>
+                                </button>
+                            </div>
+                            <p class="page-header-description">Günlük beslenme ve kişisel kayıtlar.</p>
+                        </div>
+                        <div class="page-header-tools">
+                            <div class="date-picker">
+                                <button
+                                    class="button button--secondary button--icon"
+                                    type="button"
+                                    data-action="date-prev"
+                                    aria-label="Önceki gün">
+                                    <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-arrow-left-01"></use></svg>
+                                </button>
+                                <input class="date-picker-input" type="date" data-date-input aria-label="Tarih" />
+                                <button
+                                    class="button button--secondary button--icon"
+                                    type="button"
+                                    data-action="date-next"
+                                    aria-label="Sonraki gün">
+                                    <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-arrow-right-01"></use></svg>
+                                </button>
+                                <button class="button button--secondary" type="button" data-action="date-today">
+                                    <span class="button-label">Bugün</span>
+                                </button>
+                            </div>
+                            <span class="status-badge" data-bind="saveStatus">—</span>
+                        </div>
+                    </header>
+
+                    <p class="daily-page-total" data-day-total hidden>
+                        <span class="daily-page-total-text" data-day-total-text></span>
+                        <span class="daily-page-total-goal" data-day-total-goal hidden></span>
+                    </p>
+
+                    <form class="daily-page-form" data-form="daily" novalidate>
+                        <div class="daily-page-meals">
+                            <template data-meal-template>
+                                <article class="meal-card">
+                                    <button
+                                        class="meal-card-collapse-toggle"
+                                        type="button"
+                                        data-action="meal-collapse-toggle"
+                                        hidden></button>
+                                    <header class="meal-card-header">
+                                        <div class="meal-card-header-text">
+                                            <h2 class="meal-card-title"></h2>
+                                            <p class="meal-card-header-total" data-meal-header-total hidden></p>
+                                        </div>
+                                        <div class="meal-card-template">
+                                            <button
+                                                class="button button--secondary button--small"
+                                                type="button"
+                                                data-action="template-menu"
+                                                aria-haspopup="menu"
+                                                aria-expanded="false">
+                                                <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-layout-template"></use></svg
+                                                ><span class="button-label">Şablon</span
+                                                ><svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-arrow-down-01"></use></svg>
+                                            </button>
+                                            <ul class="meal-card-template-menu" role="menu" hidden></ul>
+                                        </div>
+                                    </header>
+                                    <div class="meal-card-body">
+                                        <div class="field field--wide meal-card-foods" data-foods>
+                                            <span class="field-label">Yediklerin</span>
+                                            <ul class="meal-card-foods-list" data-foods-list></ul>
+                                            <button class="button button--secondary" type="button" data-action="food-add">
+                                                <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-add-01"></use></svg
+                                                ><span class="button-label">Yemek ekle</span>
+                                            </button>
+                                        </div>
+                                        <div class="meal-card-summary">
+                                            <p class="meal-card-total" data-meal-total hidden></p>
+                                            <ul class="meal-card-macros" data-meal-macros hidden>
+                                                <li class="meal-card-macros-item meal-card-macros-item--protein">
+                                                    <span class="meal-card-macros-item-label">Protein</span>
+                                                    <span class="meal-card-macros-item-value" data-macro="protein"></span>
+                                                </li>
+                                                <li class="meal-card-macros-item meal-card-macros-item--carbs">
+                                                    <span class="meal-card-macros-item-label">Karbonhidrat</span>
+                                                    <span class="meal-card-macros-item-value" data-macro="carbs"></span>
+                                                </li>
+                                                <li class="meal-card-macros-item meal-card-macros-item--fat">
+                                                    <span class="meal-card-macros-item-label">Yağ</span>
+                                                    <span class="meal-card-macros-item-value" data-macro="fat"></span>
+                                                </li>
+                                                <li class="meal-card-macros-item meal-card-macros-item--sugar">
+                                                    <span class="meal-card-macros-item-label">Şeker</span>
+                                                    <span class="meal-card-macros-item-value" data-macro="sugar"></span>
+                                                </li>
+                                                <li class="meal-card-macros-note" data-macro-note hidden></li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </article>
+                            </template>
+                        </div>
+
+                        <div class="daily-page-details">
+                            <section class="card">
+                                <header class="card-header"><h2 class="card-header-title">Su Tüketimi</h2></header>
+                                <div class="card-body">
+                                    <div class="water">
+                                        <p class="water-value">
+                                            <svg class="water-value-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-glass-water"></use></svg
+                                            ><span data-bind="waterValue">0 L</span>
+                                        </p>
+                                        <p class="water-target" data-bind="waterTarget"></p>
+                                        <div class="progress progress--water" data-progress="water"><div class="progress-fill"></div></div>
+                                        <div class="water-controls">
+                                            <button
+                                                class="button button--secondary button--icon"
+                                                type="button"
+                                                data-action="water-minus"
+                                                aria-label="250 ml azalt">
+                                                <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-remove-01"></use></svg>
+                                            </button>
+                                            <label class="field water-controls-field"
+                                                ><span class="field-label">Manuel giriş (ml)</span
+                                                ><input
+                                                    class="field-input"
+                                                    type="number"
+                                                    min="0"
+                                                    max="10000"
+                                                    step="50"
+                                                    inputmode="numeric"
+                                                    data-field="waterMl"
+                                            /></label>
+                                            <button
+                                                class="button button--secondary button--icon"
+                                                type="button"
+                                                data-action="water-plus"
+                                                aria-label="250 ml ekle">
+                                                <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-add-01"></use></svg>
+                                            </button>
+                                        </div>
+                                        <p class="water-hint">Artı ve eksi düğmeleri 250 ml değiştirir.</p>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <section class="card">
+                                <header class="card-header"><h2 class="card-header-title">Kahve Tüketimi</h2></header>
+                                <div class="card-body">
+                                    <div class="coffee">
+                                        <p class="coffee-value">
+                                            <svg class="coffee-value-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-coffee-02"></use></svg
+                                            ><span data-bind="coffeeValue">0 tatlı kaşığı</span>
+                                        </p>
+                                        <p class="coffee-calories" data-bind="coffeeCalories">0 kcal</p>
+                                        <div class="coffee-controls">
+                                            <button
+                                                class="button button--secondary button--icon"
+                                                type="button"
+                                                data-action="coffee-minus"
+                                                aria-label="1 tatlı kaşığı azalt">
+                                                <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-remove-01"></use></svg>
+                                            </button>
+                                            <label class="field coffee-controls-field"
+                                                ><span class="field-label">Kahve (tatlı kaşığı)</span
+                                                ><input
+                                                    class="field-input"
+                                                    type="number"
+                                                    min="0"
+                                                    max="50"
+                                                    step="0.5"
+                                                    inputmode="decimal"
+                                                    data-field="coffeeSpoons"
+                                            /></label>
+                                            <button
+                                                class="button button--secondary button--icon"
+                                                type="button"
+                                                data-action="coffee-plus"
+                                                aria-label="1 tatlı kaşığı ekle">
+                                                <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-add-01"></use></svg>
+                                            </button>
+                                        </div>
+                                        <div class="coffee-controls">
+                                            <button
+                                                class="button button--secondary button--icon"
+                                                type="button"
+                                                data-action="milk-minus"
+                                                aria-label="50 ml süt azalt">
+                                                <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-remove-01"></use></svg>
+                                            </button>
+                                            <label class="field coffee-controls-field"
+                                                ><span class="field-label">Laktozsuz süt (ml)</span
+                                                ><input
+                                                    class="field-input"
+                                                    type="number"
+                                                    min="0"
+                                                    max="5000"
+                                                    step="10"
+                                                    inputmode="numeric"
+                                                    data-field="milkMl"
+                                            /></label>
+                                            <button
+                                                class="button button--secondary button--icon"
+                                                type="button"
+                                                data-action="milk-plus"
+                                                aria-label="50 ml süt ekle">
+                                                <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-add-01"></use></svg>
+                                            </button>
+                                        </div>
+                                        <p class="coffee-hint">Kahve düğmeleri 1 tatlı kaşığı, süt düğmeleri 50 ml değiştirir.</p>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <section class="card">
+                                <header class="card-header"><h2 class="card-header-title">Diğer Bilgiler</h2></header>
+                                <div class="card-body">
+                                    <div class="daily-other">
+                                        <div class="daily-other-score">
+                                            <p class="daily-other-score-label">
+                                                Tatlı isteği <span class="daily-other-score-hint">1 çok az, 10 çok yüksek</span>
+                                            </p>
+                                            <div class="score-picker" data-score="sweet" role="group" aria-label="Tatlı isteği"></div>
+                                        </div>
+                                        <div class="daily-other-score">
+                                            <p class="daily-other-score-label">
+                                                Açlık hissi <span class="daily-other-score-hint">1 çok az, 10 çok yüksek</span>
+                                            </p>
+                                            <div class="score-picker" data-score="hunger" role="group" aria-label="Açlık hissi"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </section>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- ================= 3. KİLO TAKİBİ ================= -->
+                <section class="weight-page" data-page-section="weight" hidden>
+                    <header class="page-header">
+                        <div class="page-header-text">
+                            <div class="page-header-titlerow">
+                                <h1 class="page-header-title">Kilo Takibi</h1>
+                                <button class="streak-badge streak-badge--title" type="button" data-streak aria-haspopup="true" aria-expanded="false" hidden>
+                                    <svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-fire"></use></svg>
+                                    <span data-streak-count>0</span><span>gün seri</span>
+                                </button>
+                            </div>
+                            <p class="page-header-description">Kilo kayıtların.</p>
+                        </div>
+                    </header>
+
+                    <div class="weight-page-summary">
+                        <article class="summary-card">
+                            <header class="summary-card-header"><h2 class="summary-card-header-title">Mevcut Kilo</h2></header>
+                            <p class="summary-card-value" data-bind="wCurrent">—</p>
+                        </article>
+                        <article class="summary-card">
+                            <header class="summary-card-header"><h2 class="summary-card-header-title">Başlangıç Kilosu</h2></header>
+                            <p class="summary-card-value" data-bind="wStart">—</p>
+                        </article>
+                        <article class="summary-card">
+                            <header class="summary-card-header"><h2 class="summary-card-header-title">Hedef Kilo</h2></header>
+                            <p class="summary-card-value" data-bind="wTarget">—</p>
+                        </article>
+                        <article class="summary-card">
+                            <header class="summary-card-header">
+                                <h2 class="summary-card-header-title" data-bind="wLostLabel">Toplam Verilen</h2>
+                            </header>
+                            <p class="summary-card-value" data-bind="wLost">—</p>
+                        </article>
+                        <article class="summary-card">
+                            <header class="summary-card-header"><h2 class="summary-card-header-title">Kalan Kilo</h2></header>
+                            <p class="summary-card-value" data-bind="wRemaining">—</p>
+                        </article>
+                    </div>
+
+                    <div class="weight-page-records">
+                        <section class="card">
+                            <header class="card-header"><h2 class="card-header-title">Kilo Kayıtları</h2></header>
+                            <div class="card-body">
+                                <form class="entry-form entry-form--weight" data-form="weight" novalidate>
+                                    <label class="field"
+                                        ><span class="field-label">Tarih</span><input class="field-input" type="date" name="date"
+                                    /></label>
+                                    <label class="field"
+                                        ><span class="field-label">Kilo (kg)</span
+                                        ><input
+                                            class="field-input"
+                                            type="number"
+                                            name="weight"
+                                            min="30"
+                                            max="400"
+                                            step="0.1"
+                                            inputmode="decimal"
+                                            placeholder="0,0"
+                                    /></label>
+                                    <label class="field field--wide"
+                                        ><span class="field-label">Not</span
+                                        ><input class="field-input" type="text" name="note" maxlength="500" placeholder="İsteğe bağlı"
+                                    /></label>
+                                    <div class="entry-form-actions">
+                                        <button class="button button--primary" type="submit">
+                                            <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-add-01"></use></svg
+                                            ><span class="button-label" data-submit-label>Ekle</span>
+                                        </button>
+                                        <button class="button button--secondary" type="button" data-action="weight-cancel" hidden>
+                                            <span class="button-label">Vazgeç</span>
+                                        </button>
+                                    </div>
+                                </form>
+                                <div class="data-table-wrap" data-html="weightRows"></div>
+                            </div>
+                        </section>
+                    </div>
+                </section>
+
+                <!-- ================= 4. RAPORLAR ================= -->
+                <section class="reports-page" data-page-section="reports" hidden>
+                    <header class="page-header">
+                        <div class="page-header-text">
+                            <div class="page-header-titlerow">
+                                <h1 class="page-header-title">Raporlar</h1>
+                                <button class="streak-badge streak-badge--title" type="button" data-streak aria-haspopup="true" aria-expanded="false" hidden>
+                                    <svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-fire"></use></svg>
+                                    <span data-streak-count>0</span><span>gün seri</span>
+                                </button>
+                            </div>
+                            <p class="page-header-description" data-bind="reportRangeText">Geçmiş kayıtlarının analizi.</p>
+                        </div>
+                        <div class="page-header-tools">
+                            <div class="reports-page-filter">
+                                <div class="segmented" data-segmented="reports" role="group" aria-label="Tarih aralığı">
+                                    <button class="segmented-button" type="button" data-value="7d">Son 7 gün</button>
+                                    <button class="segmented-button" type="button" data-value="30d">Son 1 ay</button>
+                                    <button class="segmented-button" type="button" data-value="3m">Son 3 ay</button>
+                                    <button class="segmented-button" type="button" data-value="6m">Son 6 ay</button>
+                                    <button class="segmented-button" type="button" data-value="custom">Özel</button>
+                                </div>
+                                <div class="reports-page-filter-custom" data-custom-range hidden>
+                                    <input class="date-picker-input" type="date" data-report-start aria-label="Başlangıç tarihi" />
+                                    <span class="reports-page-filter-separator">–</span>
+                                    <input class="date-picker-input" type="date" data-report-end aria-label="Bitiş tarihi" />
+                                </div>
+                            </div>
+                        </div>
+                    </header>
+
+                    <div class="reports-page-grid">
+                        <div class="reports-page-col">
+                            <section class="card" data-report="weight">
+                                <header class="card-header"><h2 class="card-header-title">Kilo Raporu</h2></header>
+                                <div class="card-body">
+                                    <dl class="stat-list" data-stats="rWeight"></dl>
+                                    <div class="chart" data-chart="rWeight"></div>
+                                </div>
+                            </section>
+                            <section class="card" data-report="macros">
+                                <header class="card-header"><h2 class="card-header-title">Makro Raporu</h2></header>
+                                <div class="card-body">
+                                    <dl class="stat-list" data-stats="rMacros"></dl>
+                                    <div class="chart" data-chart="rMacros"></div>
+                                    <ul class="legend">
+                                        <li class="legend-item">
+                                            <span class="legend-item-swatch legend-item-swatch--protein"></span
+                                            ><span class="legend-item-label">Protein</span>
+                                        </li>
+                                        <li class="legend-item">
+                                            <span class="legend-item-swatch legend-item-swatch--carbs"></span
+                                            ><span class="legend-item-label">Karbonhidrat</span>
+                                        </li>
+                                        <li class="legend-item">
+                                            <span class="legend-item-swatch legend-item-swatch--fat"></span
+                                            ><span class="legend-item-label">Yağ</span>
+                                        </li>
+                                        <li class="legend-item">
+                                            <span class="legend-item-swatch legend-item-swatch--sugar"></span
+                                            ><span class="legend-item-label">Şeker</span>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </section>
+                            <section class="card" data-report="coffee">
+                                <header class="card-header"><h2 class="card-header-title">Kahve Tüketimi</h2></header>
+                                <div class="card-body">
+                                    <dl class="stat-list" data-stats="rCoffee"></dl>
+                                    <div class="chart" data-chart="rCoffee"></div>
+                                    <div class="chart" data-chart="rMilk"></div>
+                                </div>
+                            </section>
+                        </div>
+                        <div class="reports-page-col">
+                            <section class="card" data-report="nutrition">
+                                <header class="card-header"><h2 class="card-header-title">Beslenme Raporu</h2></header>
+                                <div class="card-body">
+                                    <dl class="stat-list" data-stats="rNutrition"></dl>
+                                    <div class="chart" data-chart="rCalories"></div>
+                                </div>
+                            </section>
+                            <section class="card" data-report="calorieBalance">
+                                <header class="card-header">
+                                    <h2 class="card-header-title">Haftalık Kalori Dengesi</h2>
+                                    <span class="status-badge status-badge--neutral" title="Bu kart, yukarıda seçtiğin rapor aralığından bağımsızdır.">Sadece Son 2 Hafta</span>
+                                </header>
+                                <div class="card-body">
+                                    <dl class="stat-list" data-stats="rCalorieBalance"></dl>
+                                    <div class="data-table-wrap" data-html="calorieBalanceRows"></div>
+                                    <p class="card-note">
+                                        Pazartesi–Pazar haftalarına göre hesaplanır, bugün dahil (o ana kadar girilen kalori sayılır). Hiç kalori girilmemiş
+                                        günler 0 kcal alınmış kabul edilip hesaba katılır ve tabloda "kayıtsız gün" olarak ayrıca gösterilir — belki hiç
+                                        yenmedi, belki girmeyi unuttunuz, ayırt edilemez. Yalnızca en son 2 hafta gösterilir ve seçili rapor aralığından etkilenmez; yeni hafta
+                                        başlayınca en eski hafta tablodan düşer. Hedef kalori, Ayarlar sayfasındaki güncel günlük hedeftir.
+                                    </p>
+                                </div>
+                            </section>
+                            <section class="card" data-report="water">
+                                <header class="card-header"><h2 class="card-header-title">Su Tüketimi</h2></header>
+                                <div class="card-body">
+                                    <dl class="stat-list" data-stats="rWater"></dl>
+                                    <div class="chart" data-chart="rWater"></div>
+                                </div>
+                            </section>
+                            <section class="card" data-report="scores">
+                                <header class="card-header"><h2 class="card-header-title">Tatlı İsteği ve Açlık</h2></header>
+                                <div class="card-body">
+                                    <dl class="stat-list" data-stats="rScores"></dl>
+                                    <div class="chart" data-chart="rScores"></div>
+                                    <ul class="legend">
+                                        <li class="legend-item">
+                                            <span class="legend-item-swatch legend-item-swatch--sweet"></span
+                                            ><span class="legend-item-label">Tatlı isteği</span>
+                                        </li>
+                                        <li class="legend-item">
+                                            <span class="legend-item-swatch legend-item-swatch--weight"></span
+                                            ><span class="legend-item-label">Açlık hissi</span>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </section>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================= 5. AYARLAR ================= -->
+                <section class="settings-page" data-page-section="settings" hidden>
+                    <header class="page-header">
+                        <div class="page-header-text">
+                            <h1 class="page-header-title">Ayarlar</h1>
+                            <p class="page-header-description">Kişisel bilgilerini, hedeflerini ve verilerini yönet.</p>
+                        </div>
+                    </header>
+
+                    <form class="settings-page-form" data-form="settings" novalidate>
+                        <section class="card">
+                            <header class="card-header"><h2 class="card-header-title">Kişisel Bilgiler</h2></header>
+                            <div class="card-body">
+                                <div class="settings-grid">
+                                    <label class="field"
+                                        ><span class="field-label">Ad</span
+                                        ><input class="field-input" type="text" name="name" maxlength="40" autocomplete="given-name"
+                                    /></label>
+                                    <label class="field"
+                                        ><span class="field-label">Soyad</span
+                                        ><input class="field-input" type="text" name="surname" maxlength="40" autocomplete="family-name"
+                                    /></label>
+                                    <label class="field"
+                                        ><span class="field-label">Yaş</span
+                                        ><input class="field-input" type="number" name="age" min="10" max="120" step="1"
+                                    /></label>
+                                    <label class="field"
+                                        ><span class="field-label">Cinsiyet</span>
+                                        <select class="field-input" name="gender">
+                                            <option value="" disabled selected>Seçiniz</option>
+                                            <option value="Erkek">Erkek</option>
+                                            <option value="Kadın">Kadın</option>
+                                            <option value="Belirtmek istemiyorum">Belirtmek istemiyorum</option>
+                                        </select>
+                                    </label>
+                                    <label class="field"
+                                        ><span class="field-label">Aktivite seviyesi</span>
+                                        <select class="field-input" name="activity">
+                                            <option value="" disabled selected>Seçiniz</option>
+                                            <option value="sedentary">Hareketsiz (masa başı, az egzersiz)</option>
+                                            <option value="light">Hafif aktif (haftada 1–3 gün egzersiz)</option>
+                                            <option value="moderate">Orta aktif (haftada 3–5 gün egzersiz)</option>
+                                            <option value="active">Çok aktif (haftada 6–7 gün egzersiz)</option>
+                                            <option value="very-active">Aşırı aktif (ağır fiziksel iş veya günde iki antrenman)</option>
+                                        </select>
+                                    </label>
+                                    <label class="field"
+                                        ><span class="field-label">Boy (cm)</span
+                                        ><input class="field-input" type="number" name="height" min="100" max="250" step="0.1"
+                                    /></label>
+                                    <label class="field"
+                                        ><span class="field-label">Başlangıç kilosu (kg)</span
+                                        ><input class="field-input" type="number" name="startWeight" min="30" max="400" step="0.1"
+                                    /></label>
+                                    <label class="field"
+                                        ><span class="field-label">Hedef kilo (kg)</span
+                                        ><input class="field-input" type="number" name="targetWeight" min="30" max="400" step="0.1"
+                                    /></label>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="card">
+                            <header class="card-header"><h2 class="card-header-title">Kişisel Hedefler</h2></header>
+                            <div class="card-body">
+                                <div class="settings-grid settings-grid--two-columns">
+                                    <label class="field"
+                                        ><span class="field-label">Hedef türü</span>
+                                        <select class="field-input" name="goalMode">
+                                            <option value="" disabled selected>Seçiniz</option>
+                                            <option value="maintain">Kilo Koruma</option>
+                                            <option value="lose">Zayıflama</option>
+                                            <option value="gain">Kilo Alma</option>
+                                        </select>
+                                    </label>
+                                    <label class="field"
+                                        ><span class="field-label">Hedef süre (ay)</span
+                                        ><input class="field-input" type="number" name="months" min="1" max="60" step="1"
+                                    /></label>
+                                    <label class="field"
+                                        ><span class="field-label">Günlük kalori hedefi</span>
+                                        <select class="field-input" name="calorieSource">
+                                            <option value="auto">Otomatik (önerilen)</option>
+                                            <option value="manual">Manuel</option>
+                                        </select>
+                                    </label>
+                                    <label class="field"
+                                        ><span class="field-label">Günlük kalori (kcal)</span
+                                        ><input class="field-input" type="number" name="calories" min="800" max="6000" step="10"
+                                    /></label>
+                                    <p class="card-note" data-bind="calorieSuggestion"></p>
+                                    <label class="field"
+                                        ><span class="field-label">Günlük su hedefi</span>
+                                        <select class="field-input" name="waterSource">
+                                            <option value="auto">Otomatik (önerilen)</option>
+                                            <option value="manual">Manuel</option>
+                                        </select>
+                                    </label>
+                                    <label class="field"
+                                        ><span class="field-label">Günlük su (litre)</span
+                                        ><input class="field-input" type="number" name="waterLiters" min="0.5" max="10" step="0.25"
+                                    /></label>
+                                    <p class="card-note" data-bind="waterSuggestion"></p>
+                                </div>
+                                <p class="card-note">
+                                    Bu değerler senin kendi hedeflerindir. Önerilen kalori genel bir formüle dayanan tahmindir; belirli bir
+                                    sonucu garanti etmez ve hekim ya da diyetisyen önerisinin yerine geçmez. Hedef süre bugünden itibaren
+                                    sayılır ve Genel Bakış'taki kilo tahmininin kaç ay ileriye bakacağını da belirler.
+                                </p>
+                            </div>
+                        </section>
+
+                        <div class="settings-page-row">
+                            <section class="card">
+                                <header class="card-header"><h2 class="card-header-title">Görünüm</h2></header>
+                                <div class="card-body">
+                                    <div class="settings-grid">
+                                        <label class="field"
+                                            ><span class="field-label">Tema</span>
+                                            <select class="field-input" name="theme">
+                                                <option value="light">Açık</option>
+                                                <option value="dark">Koyu</option>
+                                                <option value="pink">Pembe</option>
+                                                <option value="purple">Mor</option>
+                                                <option value="blue">Mavi</option>
+                                            </select>
+                                        </label>
+                                    </div>
+                                    <p class="card-note">Tema seçimi, Ayarları Kaydet düğmesine basınca uygulanır.</p>
+                                </div>
+                            </section>
+
+                            <section class="card">
+                                <header class="card-header"><h2 class="card-header-title">Tercihler</h2></header>
+                                <div class="card-body">
+                                    <div class="settings-grid">
+                                        <label class="field"
+                                            ><span class="field-label">Açılış sayfası</span>
+                                            <select class="field-input" name="startPage">
+                                                <option value="overview">Genel Bakış</option>
+                                                <option value="daily">Günlük Kayıtlar</option>
+                                                <option value="weight">Kilo Takibi</option>
+                                                <option value="reports">Raporlar</option>
+                                                <option value="settings">Ayarlar</option>
+                                            </select>
+                                        </label>
+                                    </div>
+                                    <p class="card-note">Uygulama belirli bir sayfa adresi olmadan açıldığında bu sayfa gelir.</p>
+                                </div>
+                            </section>
+                        </div>
+
+                        <div class="settings-page-actions">
+                            <button class="button button--primary" type="submit">
+                                <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-floppy-disk"></use></svg
+                                ><span class="button-label">Ayarları Kaydet</span>
+                            </button>
+                        </div>
+                    </form>
+
+                    <section class="card">
+                        <header class="card-header"><h2 class="card-header-title">Yemek Veritabanı</h2></header>
+                        <div class="card-body">
+                            <div class="settings-data">
+                                <div class="settings-data-group settings-data-group--row">
+                                    <p class="settings-data-text">
+                                        Uygulamadaki yemeklerin besin değerlerini buradan inceleyebilirsin.
+                                    </p>
+                                    <div class="settings-data-buttons">
+                                        <button class="button button--secondary" type="button" data-action="product-show">
+                                            <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-list"></use></svg
+                                            ><span class="button-label">Yemekleri Göster</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="card">
+                        <header class="card-header"><h2 class="card-header-title">Öğün Şablonları</h2></header>
+                        <div class="card-body">
+                            <p class="card-note">
+                                Şablonlar Günlük Kayıtlar sayfasındaki öğün kartlarından kaydedilir. En fazla 20 şablon saklanabilir.
+                            </p>
+                            <div class="data-table-wrap" data-html="templateRows"></div>
+                        </div>
+                    </section>
+
+                    <section class="card feedback-card" data-feedback>
+                        <header class="card-header"><h2 class="card-header-title">Öneri Gönder</h2></header>
+                        <div class="card-body">
+                            <p class="card-note">
+                                Önerini, karşılaştığın hatayı ya da eklenmesini istediğin bir ürünü yöneticiye iletebilirsin. Gönderdiklerin
+                                burada gösterilmez. Günde en fazla 10 mesaj gönderebilirsin.
+                            </p>
+                            <div class="feedback-form">
+                                <label class="field"
+                                    ><span class="field-label">Tür</span>
+                                    <select class="field-input" data-feedback-kind>
+                                        <option value="oneri">Öneri</option>
+                                        <option value="hata">Hata bildirimi</option>
+                                        <option value="urun">Ürün isteği</option>
+                                    </select>
+                                </label>
+                                <label class="field"
+                                    ><span class="field-label">Mesaj</span>
+                                    <textarea class="field-input" rows="5" maxlength="1000" autocomplete="off" data-feedback-message></textarea>
+                                    <span class="feedback-count" data-feedback-count>0 / 1000</span>
+                                </label>
+                                <p class="feedback-status" data-feedback-status role="status" hidden></p>
+                                <div class="feedback-actions">
+                                    <button class="button button--primary" type="button" data-feedback-send>
+                                        <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-sent"></use></svg
+                                        ><span class="button-label">Gönder</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="card">
+                        <header class="card-header"><h2 class="card-header-title">Veri Yönetimi</h2></header>
+                        <div class="card-body">
+                            <div class="settings-data">
+                                <div class="settings-data-group">
+                                    <p class="settings-data-text">
+                                        JSON dosyası tam bir yedektir; başka bir bilgisayara taşımak veya geri yüklemek için kullanılır.
+                                    </p>
+                                    <div class="settings-data-buttons">
+                                        <button class="button button--secondary" type="button" data-action="export-json">
+                                            <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-download-01"></use></svg
+                                            ><span class="button-label">JSON Dışa Aktar (Yedekle)</span>
+                                        </button>
+                                        <button class="button button--secondary" type="button" data-action="import-json">
+                                            <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-upload-01"></use></svg
+                                            ><span class="button-label">JSON İçe Aktar (Geri Yükle)</span>
+                                        </button>
+                                        <button class="button button--secondary" type="button" data-action="export-csv">
+                                            <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-file-export"></use></svg
+                                            ><span class="button-label">CSV Dışa Aktar</span>
+                                        </button>
+                                        <input
+                                            class="settings-data-file"
+                                            type="file"
+                                            accept=".json,application/json"
+                                            data-import-input
+                                            hidden />
+                                    </div>
+                                </div>
+                                <div class="settings-data-group">
+                                    <p class="settings-data-text">
+                                        İçe aktarma ve sıfırlama öncesinde mevcut veriler otomatik olarak yedeklenir.
+                                    </p>
+                                    <div class="settings-data-buttons">
+                                        <button class="button button--danger" type="button" data-action="reset-data">
+                                            <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-refresh"></use></svg
+                                            ><span class="button-label">Verileri Sıfırla</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </section>
+            </main>
+        </div>
+
+        <div class="toast-area" aria-live="polite"></div>
+
+        <dialog class="confirm-dialog">
+            <form class="confirm-dialog-form" method="dialog">
+                <h2 class="confirm-dialog-title"></h2>
+                <p class="confirm-dialog-message"></p>
+                <div class="confirm-dialog-actions">
+                    <button class="button button--secondary" type="submit" value="cancel"><span class="button-label">Vazgeç</span></button>
+                    <button class="button button--danger" type="submit" value="confirm"><span class="button-label">Sil</span></button>
+                </div>
+            </form>
+        </dialog>
+
+        <dialog class="food-dialog">
+            <form class="food-dialog-form" method="dialog">
+                <h2 class="food-dialog-title">Yemek Veritabanı</h2>
+                <div class="food-dialog-filters">
+                    <label class="field"
+                        ><span class="field-label">Ara</span
+                        ><input class="field-input" type="text" autocomplete="off" placeholder="Yemek adı yaz" data-food-search
+                    /></label>
+                    <label class="field"
+                        ><span class="field-label">Kategori</span>
+                        <select class="field-input" data-food-category>
+                            <option value="">Tümü</option>
+                        </select>
+                    </label>
+                </div>
+                <p class="food-dialog-count" data-bind="productCount"></p>
+                <div class="data-table-wrap" data-html="productRows"></div>
+                <div class="food-dialog-actions">
+                    <button class="button button--secondary" type="submit"><span class="button-label">Kapat</span></button>
+                </div>
+            </form>
+        </dialog>
+
+        <dialog class="template-dialog">
+            <form class="template-dialog-form" method="dialog" novalidate>
+                <h2 class="template-dialog-title"></h2>
+                <label class="field"
+                    ><span class="field-label">Şablon adı</span
+                    ><input
+                        class="field-input"
+                        type="text"
+                        maxlength="60"
+                        autocomplete="off"
+                        placeholder="Örn. Standart kahvaltı"
+                        data-template-name
+                /></label>
+                <div class="template-dialog-actions">
+                    <button class="button button--secondary" type="button" data-action="template-dialog-cancel">
+                        <span class="button-label">Vazgeç</span>
+                    </button>
+                    <button class="button button--primary" type="submit"><span class="button-label">Kaydet</span></button>
+                </div>
+            </form>
+        </dialog>
+
+        <dialog class="tab-dialog">
+            <form class="tab-dialog-form" method="dialog">
+                <h2 class="tab-dialog-title"></h2>
+                <p class="tab-dialog-message"></p>
+                <div class="tab-dialog-actions">
+                    <button class="button button--primary" type="button" data-tab-takeover>
+                        <span class="button-label">Bu sekmede devam et</span>
+                    </button>
+                </div>
+            </form>
+        </dialog>
+
+        <dialog class="a2hs" aria-labelledby="a2hs-title">
+            <div class="a2hs-grab"></div>
+<div class="a2-scene a2-ios-scene a2-run" aria-hidden="true">
+<div class="a2-abs a2-pg-h">Diyetistan</div>
+<div class="a2-abs a2-pg-c" style="top:52px"></div><div class="a2-abs a2-pg-c" style="top:104px;height:36px"></div>
+<div class="a2-abs a2-sf">
+<div class="a2-sf-pill"><span style="font-size:11px">aA</span><span>okanefe0101.github.io</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#14231c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></div>
+<div class="a2-sf-row">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#007aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b9b9c0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#007aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4M6 11H5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1"/></svg>
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#007aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 2h13"/></svg>
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#007aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="13" height="13" rx="2"/><path d="M5 8H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-1"/></svg>
+</div></div>
+<div class="a2-s1"><div class="a2-abs a2-tap" style="left:154px;top:197px"></div><div class="a2-abs a2-chip">1 · Paylaş düğmesine dokun</div></div>
+<div class="a2-s2"><div class="a2-abs a2-dim"></div>
+<div class="a2-abs a2-ios-sheet a2-in2" style="top:52px">
+<div style="height:40px;display:flex;align-items:center;gap:8px;padding:0 12px;background:#fff;border-radius:14px 14px 0 0;border-bottom:1px solid #ececf0"><span class="a2-app-ic" style="width:24px;height:24px;border-radius:6px;font-size:13px">D</span><span style="line-height:1.15"><b style="font-size:12px">Diyetistan</b><br><span style="font-size:10px;color:#8a8a90">okanefe0101.github.io</span></span></div>
+<div class="a2-ios-list" style="margin-top:8px"><div class="a2-ios-li">Kopyala</div><div class="a2-ios-li">Sık Kullanılanlara Ekle</div><div class="a2-ios-li a2-hl"><b>Ana Ekrana Ekle</b><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14231c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg></div><div class="a2-ios-li">Sayfada Bul</div></div></div>
+<div class="a2-abs a2-tap" style="left:280px;top:168px"></div><div class="a2-abs a2-chip">2 · “Ana Ekrana Ekle”yi seç</div></div>
+<div class="a2-s3"><div class="a2-abs a2-dim"></div>
+<div class="a2-abs a2-ios-sheet a2-in3" style="top:36px">
+<div style="height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:13px;color:#007aff"><span>İptal</span><b style="color:#14231c">Ana Ekrana Ekle</b><b>Ekle</b></div>
+<div class="a2-ios-list" style="padding:10px;display:flex;align-items:center;gap:10px"><span class="a2-app-ic" style="width:48px;height:48px;border-radius:11px;font-size:24px">D</span><span style="flex:1;line-height:1.3"><b style="font-size:14px">Diyetistan</b><div style="border-top:1px solid #ececf0;margin-top:5px;padding-top:5px;font-size:11px;color:#8a8a90">okanefe0101.github.io</div></span></div>
+<div style="margin:10px 16px;font-size:11px;line-height:15px;color:#6b6b72">Ana ekranındaki simge, bu siteyi tek dokunuşla açar.</div></div>
+<div class="a2-abs a2-tap" style="left:298px;top:39px"></div><div class="a2-abs a2-chip">3 · Sağ üstteki “Ekle”ye dokun</div></div>
+<div class="a2-s4"><div class="a2-abs a2-home-ios"></div>
+<div class="a2-abs" style="left:0;right:0;top:44px;display:flex;justify-content:center;gap:14px"><span class="a2-gi"></span><span class="a2-gi"></span><span class="a2-gi"></span><span class="a2-gi"></span></div>
+<div class="a2-abs" style="left:0;right:0;top:112px;display:flex;justify-content:center;gap:14px"><span class="a2-gi"></span><span class="a2-app-ic a2-gi a2-pop" style="background:#179b62;color:#fff;font-size:24px;font-weight:700;border-radius:12px">D</span><span class="a2-gi"></span><span class="a2-gi"></span></div>
+<div class="a2-abs a2-lb" style="left:108px;top:164px">Diyetistan</div>
+<div class="a2-abs" style="left:14px;right:14px;bottom:10px;height:56px;border-radius:20px;background:rgba(255,255,255,.35)"></div>
+<div class="a2-abs a2-chip">4 · Ana ekranında hazır</div></div>
+</div>
+
+<div class="a2-scene a2-android-scene a2-run" aria-hidden="true">
+<div class="a2-abs a2-pg-h" style="top:46px">Diyetistan</div>
+<div class="a2-abs a2-pg-c" style="top:98px"></div><div class="a2-abs a2-pg-c" style="top:150px;height:36px"></div>
+<div class="a2-abs" style="left:0;right:0;top:0;height:46px;background:#fff;border-bottom:1px solid #e3e8e5">
+<div class="a2-abs" style="left:10px;right:84px;top:7px;height:32px;border-radius:16px;background:#eef1ef;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:12px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#14231c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>okanefe0101.github.io</div>
+<svg class="a2-abs" style="right:50px;top:13px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14231c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>
+<svg class="a2-abs" style="right:12px;top:12px" width="22" height="22" viewBox="0 0 24 24" fill="#14231c"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></div>
+<div class="a2-s1"><div class="a2-abs a2-tap" style="left:307px;top:6px"></div><div class="a2-abs a2-chip" style="top:58px">1 · Sağ üstteki ⋮ menüsüne dokun</div></div>
+<div class="a2-s2"><div class="a2-abs a2-dim" style="top:46px"></div>
+<div class="a2-abs a2-menu a2-in2" style="transform-origin:top right"><div class="a2-mi">Yeni sekme</div><div class="a2-mi">Yer işaretleri</div><div class="a2-mi a2-hl"><b>Uygulamayı yükle</b><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14231c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10M8 10l4 4 4-4M5 19h14"/></svg></div><div class="a2-mi">Ayarlar</div></div>
+<div class="a2-abs a2-tap" style="left:270px;top:111px"></div><div class="a2-abs a2-chip" style="top:auto;bottom:10px">2 · “Uygulamayı yükle”yi seç</div></div>
+<div class="a2-s3"><div class="a2-abs a2-dim"></div>
+<div class="a2-abs a2-dlg a2-in3"><div style="display:flex;align-items:center;gap:12px"><span class="a2-app-ic" style="width:44px;height:44px;border-radius:12px;font-size:22px">D</span><span style="line-height:1.3"><b style="font-size:15px;font-weight:500">Uygulamayı yükle</b><div style="font-size:11px;color:#5f6d66">Diyetistan · okanefe0101.github.io</div></span></div>
+<div style="margin-top:12px;font-size:12px;line-height:17px;color:#4b5c54">Uygulama, ana ekranına eklenir ve ayrı bir pencerede açılır.</div>
+<div class="a2-abs" style="right:12px;bottom:12px;display:flex;align-items:center;gap:4px"><span style="padding:9px 12px;font-size:13px;font-weight:500;color:#1a73e8">İptal</span><span style="padding:9px 16px;font-size:13px;font-weight:500;color:#fff;background:#179b62;border-radius:999px">Yükle</span></div></div>
+<div class="a2-abs a2-tap" style="left:243px;top:159px"></div><div class="a2-abs a2-chip">3 · “Yükle”ye dokun</div></div>
+<div class="a2-s4"><div class="a2-abs a2-home-and"></div>
+<div class="a2-abs a2-and" style="left:0;right:0;top:44px;display:flex;justify-content:center;gap:14px"><span class="a2-gi"></span><span class="a2-gi"></span><span class="a2-gi"></span><span class="a2-gi"></span></div>
+<div class="a2-abs a2-and" style="left:0;right:0;top:112px;display:flex;justify-content:center;gap:14px"><span class="a2-gi"></span><span class="a2-app-ic a2-gi a2-pop" style="background:#179b62;color:#fff;font-size:24px;font-weight:700;border-radius:16px">D</span><span class="a2-gi"></span><span class="a2-gi"></span></div>
+<div class="a2-abs a2-lb" style="left:108px;top:164px">Diyetistan</div>
+<div class="a2-abs" style="left:20px;right:20px;bottom:12px;height:38px;border-radius:19px;background:rgba(255,255,255,.3)"></div>
+<div class="a2-abs a2-chip">4 · Ana ekranında hazır</div></div>
+</div>
+            <h2 id="a2hs-title">Diyetistan’ı ana ekranına ekle</h2>
+            <p data-a2hs-text></p>
+            <div class="a2hs-actions">
+                <button class="button button--primary" type="button" data-a2hs-close><span class="button-label">Anladım</span></button>
+                <button class="button button--secondary" type="button" data-a2hs-close><span class="button-label">Daha sonra</span></button>
+            </div>
+        </dialog>
+
+        <div class="tour" hidden>
+            <div class="tour-spotlight"></div>
+            <section class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-card-title">
+                <svg class="tour-card-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-calendar-02"></use></svg>
+                <h2 class="tour-card-title" id="tour-card-title"></h2>
+                <p class="tour-card-text"></p>
+                <div class="tour-card-footer">
+                    <span class="tour-card-progress"></span>
+                    <div class="tour-card-actions">
+                        <button class="button button--secondary" type="button" data-tour="skip">
+                            <span class="button-label">Turu atla</span>
+                        </button>
+                        <button class="button button--secondary" type="button" data-tour="prev">
+                            <span class="button-label">Geri</span>
+                        </button>
+                        <button class="button button--primary" type="button" data-tour="next">
+                            <span class="button-label">Devam</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!--
+            ÖNEMLİ: Bir script dosyası değişirse ?v=N numarasını artır. Bu satırlar: update.js, config.js, auth.js, sidebar.js.
+            storage.js, database.js, charts.js, admin.js, app.js, notifications.js, presence.js numaraları assets/js/auth.js içindeki buildScripts listesindedir.
+            Her değişiklikte ayrıca DIYETISTAN_BUILD (yukarıda) ve version.json "build" sayısını AYNI sayıya artır. Aksi halde kullanıcılar güncellemeyi göremez.
+        -->
+        <script src="assets/js/update.js?v=13"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+        <script src="assets/js/config.js?v=3"></script>
+        <script src="assets/js/auth.js?v=71"></script>
+        <script src="assets/js/sidebar.js?v=3"></script>
+    </body>
+</html>
