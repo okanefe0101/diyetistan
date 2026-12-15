@@ -4693,6 +4693,7 @@
         window.removeEventListener("resize", placeTour);
         window.removeEventListener("scroll", placeTour, true);
         showPage("settings");
+        maybeShowInstallHint();
     }
 
     function tourClamp(v, min, max) {
@@ -4825,7 +4826,35 @@
         var data = tourRead();
         if (data && !data.main && !S.isSetupComplete()) {
             startTour();
+        } else {
+            maybeShowInstallHint();
         }
+    }
+
+    // Yalnızca yeni (kurulumu bitmemiş) kullanıcıya, telefon tarayıcısında gösterilir.
+    function maybeShowInstallHint() {
+        var ua = navigator.userAgent;
+        var platform = /iPhone|iPod/.test(ua) ? "ios" : /Android/.test(ua) && !/; wv\)/.test(ua) ? "android" : "";
+        var installed = navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
+        var dlg = $(".a2hs");
+        if (!platform || installed || !dlg || S.isSetupComplete() || S.get().settings.installHintSeen || $("dialog[open]")) {
+            return;
+        }
+        dlg.classList.add("a2-" + platform);
+        $("[data-a2hs-text]", dlg).textContent =
+            platform === "ios"
+                ? "Safari’de açıkken Paylaş menüsünden ekle. Bir kez yapman yeterli."
+                : "Chrome’da açıkken menüden uygulamayı yükle. Bir kez yapman yeterli.";
+        $$("[data-a2hs-close]", dlg).forEach(function (btn) {
+            btn.onclick = function () {
+                dlg.close();
+            };
+        });
+        // Düğme, geri tuşu ya da Esc: her kapanışta bir daha gösterilmez.
+        dlg.onclose = function () {
+            S.markInstallHintSeen();
+        };
+        dlg.showModal();
     }
 
     /* ----------------------------------------------------------------------

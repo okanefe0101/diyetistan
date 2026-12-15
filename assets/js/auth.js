@@ -18,11 +18,11 @@
     // !!! ZİNCİR: Bu dosyanın (auth.js) KENDİSİ değişirse index.html'deki "auth.js?v=N" numarası da artmalıdır; yoksa tarayıcı eski auth.js'i
     // önbellekten alır, eski listeyi çalıştırır ve yeni app.js hiç yüklenmez. Ayrıntı ve kontrol listesi: index.html başındaki yorum.
     function buildScripts(isAdmin) {
-        var list = ["assets/js/storage.js?v=13", "assets/js/database.js?v=32", "assets/js/charts.js?v=3"];
+        var list = ["assets/js/storage.js?v=14", "assets/js/database.js?v=32", "assets/js/charts.js?v=3"];
         if (isAdmin) {
             list.push("assets/js/admin.js?v=26");
         }
-        list.push("assets/js/app.js?v=32", "assets/js/notifications.js?v=2", "assets/js/presence.js?v=4", "assets/js/feedback.js?v=4");
+        list.push("assets/js/app.js?v=33", "assets/js/notifications.js?v=2", "assets/js/presence.js?v=4", "assets/js/feedback.js?v=4");
         return list;
     }
 

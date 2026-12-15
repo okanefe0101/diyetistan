@@ -225,7 +225,7 @@
             },
             // calories yalnızca manuel kaynakta saklanır; otomatik hedef her seferinde hesaplanır.
             goals: { mode: null, calorieSource: "auto", months: null, calories: null, waterSource: "auto", waterLiters: null },
-            settings: { theme: "light", startPage: "overview" },
+            settings: { theme: "light", startPage: "overview", installHintSeen: false },
             weights: [],
             templates: [],
             days: {},
@@ -684,6 +684,9 @@
             }
         }
 
+        if (isObj(raw.settings) && raw.settings.installHintSeen === true) {
+            d.settings.installHintSeen = true;
+        }
         // Eski yedeklerde "startPage" yoktur; Genel Bakış kalır.
         if (isObj(raw.settings) && raw.settings.startPage !== undefined) {
             if (START_PAGES.indexOf(raw.settings.startPage) < 0) {
@@ -1698,6 +1701,14 @@
             if (startPage !== undefined) {
                 s.settings.startPage = startPage;
             }
+            return { ok: true };
+        });
+    };
+
+    // "Ana ekrana ekle" penceresi kapatıldı: bir daha gösterilmez (hesaba kaydedilir).
+    Store.markInstallHintSeen = function () {
+        return update(function (s) {
+            s.settings.installHintSeen = true;
             return { ok: true };
         });
     };
