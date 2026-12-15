@@ -42,6 +42,16 @@
 // - { action: "delete_completed_feedback" }
 //   Durumu "tamamlandi" olan TÜM önerileri tek sorguyla kalıcı siler (geri alınamaz): { ok: true, deleted: <sayı> }.
 //   Tamamlanan öneri yoksa deleted: 0 döner (hata değildir). Başka duruma dokunmaz.
+// - { action: "list_audit_log", audit_action?: "<işlem adı>", from_date?: "YYYY-MM-DD", to_date?: "YYYY-MM-DD" }
+//   Denetim kaydını (audit_log tablosu) yeniden eskiye döner: { ok: true, items: [...], truncated }.
+//   En çok 500 kayıt döner. Tarihler İstanbul gününe göredir (from_date dahil, to_date dahil). Salt okunur; kayda alınmaz.
+//
+// Denetim kaydı: create_user, delete_user, set_disabled, reset_password, update_full_name, get_user_data,
+// send_notification, update_feedback, delete_feedback, delete_completed_feedback işlemleri audit_log tablosuna yazılır
+// (kim, ne zaman, ne, kime, sonuç). Şifre, bildirim/öneri metni, user_data içeriği ve JWT ASLA yazılmaz.
+// Yetkisiz (401/403) çağrılar tabloya yazılmaz, yalnızca console.warn ile loglanır.
+// get_user_data kaydı veri okunmadan ÖNCE yazılır; yazılamazsa veri verilmez. Diğer işlemlerde kayıt işlemden SONRA
+// yazılır; yazılamazsa işlem geri alınmaz, yalnızca console.error yazılır.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "*";
@@ -90,21 +100,120 @@ function admin() {
     return adminClient;
 }
 
-type Caller = { id: string };
+// ---------- Denetim kaydı altyapısı ----------
+const AUDITED_ACTIONS = new Set([
+    "create_user",
+    "delete_user",
+    "set_disabled",
+    "reset_password",
+    "update_full_name",
+    "get_user_data",
+    "send_notification",
+    "update_feedback",
+    "delete_feedback",
+    "delete_completed_feedback",
+]);
+
+// Yalnızca bu tiplerde değer yazılabilir (metin yalnızca doğrulanmış kısa alanlar için kullanılır).
+type AuditDetails = Record<string, string | number | boolean | null>;
+
+type AuditCtx = {
+    action: string;
+    ip: string | null;
+    userAgent: string | null;
+    targetUserId: string | null;
+    targetUsername: string | null;
+    details: AuditDetails;
+    written: boolean;
+};
+
+type Caller = { id: string; audit: AuditCtx | null };
+
+function cleanHeader(value: string | null, max: number): string | null {
+    if (!value) {
+        return null;
+    }
+    // deno-lint-ignore no-control-regex
+    const s = value.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
+    return s || null;
+}
+
+function clientIp(req: Request): string | null {
+    const cf = req.headers.get("cf-connecting-ip");
+    const xff = req.headers.get("x-forwarded-for");
+    return cleanHeader(cf ?? (xff ? xff.split(",")[0] : null), 64);
+}
+
+// Kullanıcı adı = e-postanın yerel kısmı (uygulamanın kullanıcı adı tanımıyla aynı).
+// deno-lint-ignore no-explicit-any
+function usernameOf(user: any): string | null {
+    const local = String(user?.email ?? "").split("@")[0].toLowerCase();
+    return local ? local.slice(0, 200) : null;
+}
+
+// Hedef kullanıcının kimliğini ve o anki kullanıcı adının kopyasını bağlama yazar.
+// deno-lint-ignore no-explicit-any
+function setAuditUser(caller: Caller, user: any): void {
+    if (!caller.audit || !user) {
+        return;
+    }
+    if (typeof user.id === "string") {
+        caller.audit.targetUserId = user.id.toLowerCase();
+    }
+    caller.audit.targetUsername = usernameOf(user);
+}
+
+// Kaydı yazar. failClosed: true ise yazılamazsa HttpError(500) fırlatır (yalnızca get_user_data).
+// Aksi halde hata yalnızca console.error ile loglanır ve işlem etkilenmez.
+async function writeAudit(caller: Caller, outcome: "ok" | "error", status: number, failClosed = false): Promise<void> {
+    const a = caller.audit;
+    if (!a || a.written) {
+        return;
+    }
+    let failed = false;
+    try {
+        const { error } = await admin().from("audit_log").insert({
+            actor_id: caller.id,
+            action: a.action,
+            outcome,
+            status_code: status,
+            target_user_id: a.targetUserId,
+            target_username: a.targetUsername,
+            details: a.details,
+            ip: a.ip,
+            user_agent: a.userAgent,
+        });
+        if (error) {
+            console.error("audit_log yazılamadı:", error.message);
+            failed = true;
+        } else {
+            a.written = true;
+        }
+    } catch (e) {
+        console.error("audit_log yazılamadı:", e instanceof Error ? e.message : "bilinmiyor");
+        failed = true;
+    }
+    if (failed && failClosed) {
+        throw new HttpError(500, GENERIC_ERROR);
+    }
+}
 
 // JWT'yi Supabase Auth'a doğrulatır (imza + süre + oturum). Rol, sunucudaki güncel
 // kullanıcı kaydından (app_metadata) okunur; istemciden gelen hiçbir şeye güvenilmez.
-async function authenticate(req: Request): Promise<Caller> {
+async function authenticate(req: Request): Promise<{ id: string }> {
     const header = req.headers.get("Authorization") ?? "";
     const match = /^Bearer\s+(.+)$/i.exec(header);
     if (!match) {
+        console.warn("admin-users: oturumsuz çağrı (401)");
         throw new HttpError(401, "Oturum doğrulanamadı. Yeniden giriş yap.");
     }
     const { data, error } = await admin().auth.getUser(match[1]);
     if (error || !data?.user) {
+        console.warn("admin-users: doğrulanamayan oturum (401)");
         throw new HttpError(401, "Oturum doğrulanamadı. Yeniden giriş yap.");
     }
     if (data.user.app_metadata?.role !== "admin") {
+        console.warn("admin-users: yetkisiz çağrı (403), kullanıcı:", data.user.id);
         throw new HttpError(403, "Bu işlem için yetkin yok.");
     }
     return { id: data.user.id };
@@ -217,6 +326,7 @@ async function resetPassword(caller: Caller, body: Record<string, unknown>): Pro
         }
         throw new HttpError(404, "Kullanıcı bulunamadı.");
     }
+    setAuditUser(caller, data.user);
     if (data.user.app_metadata?.role === "admin") {
         throw new HttpError(403, "Yönetici hesabının şifresi buradan sıfırlanamaz.");
     }
@@ -229,6 +339,9 @@ async function resetPassword(caller: Caller, body: Record<string, unknown>): Pro
     } else {
         password = requirePassword(body.password);
     }
+    if (caller.audit) {
+        caller.audit.details.password_generated = generated;
+    }
     const { error: updateError } = await admin().auth.admin.updateUserById(userId, { password });
     if (updateError) {
         // Şifre loglanmaz; yalnızca hata mesajı.
@@ -239,9 +352,12 @@ async function resetPassword(caller: Caller, body: Record<string, unknown>): Pro
     return json(200, generated ? { ok: true, password } : { ok: true });
 }
 
-async function createUser(_caller: Caller, body: Record<string, unknown>): Promise<Response> {
+async function createUser(caller: Caller, body: Record<string, unknown>): Promise<Response> {
     const username = requireUsername(body.username);
     const email = username + "@" + EMAIL_DOMAIN;
+    if (caller.audit) {
+        caller.audit.targetUsername = username;
+    }
 
     let password: string;
     let generated = false;
@@ -250,6 +366,9 @@ async function createUser(_caller: Caller, body: Record<string, unknown>): Promi
         generated = true;
     } else {
         password = requirePassword(body.password);
+    }
+    if (caller.audit) {
+        caller.audit.details.password_generated = generated;
     }
 
     const { data, error } = await admin().auth.admin.createUser({
@@ -265,6 +384,9 @@ async function createUser(_caller: Caller, body: Record<string, unknown>): Promi
         throw new HttpError(500, GENERIC_ERROR);
     }
     const newUserId = data?.user?.id;
+    if (caller.audit && typeof newUserId === "string") {
+        caller.audit.targetUserId = newUserId.toLowerCase();
+    }
     const result: Record<string, unknown> = { ok: true, user_id: newUserId, username };
     if (generated) {
         result.password = password;
@@ -272,7 +394,7 @@ async function createUser(_caller: Caller, body: Record<string, unknown>): Promi
     return json(200, result);
 }
 
-async function updateFullName(_caller: Caller, body: Record<string, unknown>): Promise<Response> {
+async function updateFullName(caller: Caller, body: Record<string, unknown>): Promise<Response> {
     const userId = requireUuid(body.user_id);
     const first = requireName(body.first_name, "Ad");
     const last = requireName(body.last_name, "Soyad");
@@ -284,6 +406,7 @@ async function updateFullName(_caller: Caller, body: Record<string, unknown>): P
         }
         throw new HttpError(404, "Kullanıcı bulunamadı.");
     }
+    setAuditUser(caller, found.user);
 
     // 1) user_data.data.profile: yalnızca name/surname değişir, diğer her şey korunur.
     // Oku-değiştir-yaz arasında kullanıcı kayıt yaparsa updated_at değişir; o durumda yeniden denenir.
@@ -381,6 +504,7 @@ async function loadManageableTarget(caller: Caller, userId: string, selfMessage:
         }
         throw new HttpError(404, "Kullanıcı bulunamadı.");
     }
+    setAuditUser(caller, data.user);
     if (data.user.app_metadata?.role === "admin") {
         throw new HttpError(403, adminMessage);
     }
@@ -391,6 +515,9 @@ async function setDisabled(caller: Caller, body: Record<string, unknown>): Promi
     const userId = requireUuid(body.user_id);
     if (typeof body.disabled !== "boolean") {
         throw new HttpError(400, "Geçersiz istek.");
+    }
+    if (caller.audit) {
+        caller.audit.details.disabled = body.disabled;
     }
     await loadManageableTarget(
         caller,
@@ -445,6 +572,10 @@ const NOTIFICATION_LOOKUP_CHUNK = 100; // .in() sorgusunun URL'si uzamasın diye
 async function sendNotification(caller: Caller, body: Record<string, unknown>): Promise<Response> {
     const title = requireNotificationText(body.title, "Başlık", NOTIFICATION_TITLE_MAX, false);
     const message = requireNotificationText(body.message, "Mesaj", NOTIFICATION_MESSAGE_MAX, true);
+    // Denetim kaydına yalnızca başlık girer; mesaj metni ASLA yazılmaz.
+    if (caller.audit) {
+        caller.audit.details.title = title;
+    }
 
     // Hedef açık olmalı: bir ya da daha fazla kullanıcı (user_ids) XOR herkes (all: true).
     // Hedefsiz istek yanlışlıkla herkese gitmez. Eski tek hedefli biçim (user_id) user_ids: [user_id] sayılır.
@@ -462,6 +593,10 @@ async function sendNotification(caller: Caller, body: Record<string, unknown>): 
         throw new HttpError(400, "Geçersiz istek.");
     }
 
+    if (caller.audit) {
+        caller.audit.details.all = toAll;
+        caller.audit.details.recipient_count = null;
+    }
     let targets: (string | null)[] = [null]; // null: herkese
     if (hasUsers) {
         const raw: unknown[] = hasIds ? (Array.isArray(body.user_ids) ? body.user_ids : []) : [body.user_id];
@@ -486,6 +621,19 @@ async function sendNotification(caller: Caller, body: Record<string, unknown>): 
             throw new HttpError(404, "Kullanıcı bulunamadı.");
         }
         targets = ids;
+        if (caller.audit) {
+            caller.audit.details.recipient_count = ids.length;
+            if (ids.length === 1) {
+                // Tek alıcıda "kime" bilgisi de yazılır (en iyi çaba; başarısızlık gönderimi etkilemez).
+                caller.audit.targetUserId = ids[0];
+                try {
+                    const { data: one } = await admin().auth.admin.getUserById(ids[0]);
+                    setAuditUser(caller, one?.user);
+                } catch {
+                    // kullanıcı adı kopyası alınamadı; kayıt yine de yazılır
+                }
+            }
+        }
     }
 
     const rows = targets.map((t) => ({ title, message, target_user_id: t, created_by: caller.id }));
@@ -505,7 +653,7 @@ function plainObject(value: unknown): Record<string, unknown> {
     return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
-async function getUserData(_caller: Caller, body: Record<string, unknown>): Promise<Response> {
+async function getUserData(caller: Caller, body: Record<string, unknown>): Promise<Response> {
     const userId = requireUuid(body.user_id);
     const { data: found, error: userError } = await admin().auth.admin.getUserById(userId);
     if (userError || !found?.user) {
@@ -514,6 +662,9 @@ async function getUserData(_caller: Caller, body: Record<string, unknown>): Prom
         }
         throw new HttpError(404, "Kullanıcı bulunamadı.");
     }
+    setAuditUser(caller, found.user);
+    // Görüntüleme kaydı veri okunmadan ÖNCE yazılır. Yazılamazsa HttpError(500) fırlar ve veri verilmez.
+    await writeAudit(caller, "ok", 200, true);
     const { data: row, error } = await admin().from("user_data").select("data, updated_at").eq("user_id", userId).maybeSingle();
     if (error) {
         console.error("get_user_data: veri alınamadı:", error.message);
@@ -617,11 +768,15 @@ async function listFeedback(_caller: Caller, body: Record<string, unknown>): Pro
     return json(200, { ok: true, items, new_count: count ?? 0, truncated });
 }
 
-async function updateFeedback(_caller: Caller, body: Record<string, unknown>): Promise<Response> {
+async function updateFeedback(caller: Caller, body: Record<string, unknown>): Promise<Response> {
     const id = requireUuid(body.id);
     const status = optionalChoice(body.status, FEEDBACK_STATUSES);
     if (!status) {
         throw new HttpError(400, "Geçersiz istek.");
+    }
+    if (caller.audit) {
+        caller.audit.details.feedback_id = id;
+        caller.audit.details.status = status;
     }
     const { data, error } = await admin().from("feedback").update({ status }).eq("id", id).select("id");
     if (error) {
@@ -634,8 +789,11 @@ async function updateFeedback(_caller: Caller, body: Record<string, unknown>): P
     return json(200, { ok: true, status });
 }
 
-async function deleteFeedback(_caller: Caller, body: Record<string, unknown>): Promise<Response> {
+async function deleteFeedback(caller: Caller, body: Record<string, unknown>): Promise<Response> {
     const id = requireUuid(body.id);
+    if (caller.audit) {
+        caller.audit.details.feedback_id = id;
+    }
     const { data, error } = await admin().from("feedback").delete().eq("id", id).select("id");
     if (error) {
         console.error("delete_feedback: silinemedi:", error.message);
@@ -647,13 +805,69 @@ async function deleteFeedback(_caller: Caller, body: Record<string, unknown>): P
     return json(200, { ok: true });
 }
 
-async function deleteCompletedFeedback(_caller: Caller, _body: Record<string, unknown>): Promise<Response> {
+async function deleteCompletedFeedback(caller: Caller, _body: Record<string, unknown>): Promise<Response> {
     const { data, error } = await admin().from("feedback").delete().eq("status", "tamamlandi").select("id");
     if (error) {
         console.error("delete_completed_feedback: silinemedi:", error.message);
         throw new HttpError(500, GENERIC_ERROR);
     }
-    return json(200, { ok: true, deleted: Array.isArray(data) ? data.length : 0 });
+    const deleted = Array.isArray(data) ? data.length : 0;
+    if (caller.audit) {
+        caller.audit.details.deleted_count = deleted;
+    }
+    return json(200, { ok: true, deleted });
+}
+
+// Denetim kaydını listeler. Salt okunur; kayda alınmaz. Yalnızca admin (authenticate zaten doğruladı).
+const AUDIT_LIST_MAX = 500;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const ISTANBUL_OFFSET_MS = 3 * 3600 * 1000; // Europe/Istanbul sabit UTC+3 (yaz saati yok)
+
+// "YYYY-MM-DD" → İstanbul gününün başlangıcı (ms). Geçersiz takvim günü (ör. 31 Şubat) reddedilir.
+function optionalIstanbulDayStart(value: unknown): number | null {
+    if (value === undefined || value === null || value === "") {
+        return null;
+    }
+    if (typeof value !== "string" || !DATE_RE.test(value)) {
+        throw new HttpError(400, "Geçersiz istek.");
+    }
+    const t = Date.parse(value + "T00:00:00+03:00");
+    if (!Number.isFinite(t) || new Date(t + ISTANBUL_OFFSET_MS).toISOString().slice(0, 10) !== value) {
+        throw new HttpError(400, "Geçersiz istek.");
+    }
+    return t;
+}
+
+async function listAuditLog(_caller: Caller, body: Record<string, unknown>): Promise<Response> {
+    const action = optionalChoice(body.audit_action, Array.from(AUDITED_ACTIONS));
+    const fromMs = optionalIstanbulDayStart(body.from_date);
+    const toStartMs = optionalIstanbulDayStart(body.to_date);
+    if (fromMs !== null && toStartMs !== null && fromMs > toStartMs) {
+        throw new HttpError(400, "Geçersiz istek.");
+    }
+
+    let query = admin()
+        .from("audit_log")
+        .select("id, created_at, actor_id, action, outcome, status_code, target_user_id, target_username, details, ip, user_agent")
+        .order("created_at", { ascending: false })
+        .limit(AUDIT_LIST_MAX + 1);
+    if (action) {
+        query = query.eq("action", action);
+    }
+    if (fromMs !== null) {
+        query = query.gte("created_at", new Date(fromMs).toISOString());
+    }
+    if (toStartMs !== null) {
+        query = query.lt("created_at", new Date(toStartMs + 86400000).toISOString());
+    }
+    const { data, error } = await query;
+    if (error) {
+        console.error("list_audit_log: kayıtlar alınamadı:", error.message);
+        throw new HttpError(500, GENERIC_ERROR);
+    }
+    const rows: unknown[] = Array.isArray(data) ? data : [];
+    const truncated = rows.length > AUDIT_LIST_MAX;
+    return json(200, { ok: true, items: truncated ? rows.slice(0, AUDIT_LIST_MAX) : rows, truncated });
 }
 
 const actions: Record<string, (caller: Caller, body: Record<string, unknown>) => Promise<Response>> = {
@@ -669,6 +883,7 @@ const actions: Record<string, (caller: Caller, body: Record<string, unknown>) =>
     update_feedback: updateFeedback,
     delete_feedback: deleteFeedback,
     delete_completed_feedback: deleteCompletedFeedback,
+    list_audit_log: listAuditLog,
 };
 
 Deno.serve(async (req: Request): Promise<Response> => {
@@ -679,7 +894,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         if (req.method !== "POST") {
             throw new HttpError(405, "Geçersiz istek.");
         }
-        const caller = await authenticate(req);
+        const authed = await authenticate(req);
         let body: Record<string, unknown>;
         try {
             const parsed = await req.json();
@@ -694,7 +909,30 @@ Deno.serve(async (req: Request): Promise<Response> => {
         if (!handler || !Object.prototype.hasOwnProperty.call(actions, body.action as string)) {
             throw new HttpError(400, "Geçersiz istek.");
         }
-        return await handler(caller, body);
+
+        // Denetlenen işlemlerde bağlam hazırlanır; kayıt, sonuç belli olunca tek yerden yazılır.
+        const actionName = body.action as string;
+        const audit: AuditCtx | null = AUDITED_ACTIONS.has(actionName)
+            ? {
+                action: actionName,
+                ip: clientIp(req),
+                userAgent: cleanHeader(req.headers.get("user-agent"), 200),
+                targetUserId: typeof body.user_id === "string" && UUID_RE.test(body.user_id) ? body.user_id.toLowerCase() : null,
+                targetUsername: null,
+                details: {},
+                written: false,
+            }
+            : null;
+        const caller: Caller = { id: authed.id, audit };
+        let response: Response;
+        try {
+            response = await handler(caller, body);
+        } catch (e) {
+            await writeAudit(caller, "error", e instanceof HttpError ? e.status : 500);
+            throw e;
+        }
+        await writeAudit(caller, response.status < 400 ? "ok" : "error", response.status);
+        return response;
     } catch (e) {
         if (e instanceof HttpError) {
             return json(e.status, { error: e.message });
