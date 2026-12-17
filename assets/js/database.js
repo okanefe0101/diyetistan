@@ -11238,6 +11238,18 @@
             sugar: 0.8,
             category: "Fast food ve spor takviyesi",
         },
+        {
+            id: "f990",
+            name: "Glutensiz Fabrika Sade Karabuğday Patlağı",
+            unit: "adet",
+            amount: 1,
+            calories: 32,
+            protein: 1.4,
+            carbs: 6,
+            fat: 0.3,
+            sugar: 0,
+            category: "Kuruyemiş ve atıştırmalıklar",
+        },
     ];
 
     foods.forEach(Object.freeze);
