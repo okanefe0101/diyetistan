@@ -39,13 +39,13 @@
             Yalnızca yorum satırı değişse bile yukarıdaki maddeler geçerlidir (dosya değişti sayılır).
             Tam anlatım: README.md ("SÜRÜM KURALI"). Otomatik kontrol: python3 tools/surum-kontrol.py <YENİ> <SON_YAYIN> (hata verirse YAYINLAMA).
         -->
-        <script>window.DIYETISTAN_BUILD = 86;</script>
+        <script>window.DIYETISTAN_BUILD = 87;</script>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
         <!-- ÖNEMLİ: Bir CSS dosyası değişirse aşağıdaki ?v=N numarasını artır. Ardından DIYETISTAN_BUILD ve version.json "build" sayısını da artır (yukarıdaki kurala bak). -->
         <link rel="stylesheet" href="assets/css/reset.css?v=1" />
-        <link rel="stylesheet" href="assets/css/style.css?v=45" />
+        <link rel="stylesheet" href="assets/css/style.css?v=46" />
         <link rel="stylesheet" href="assets/css/auth.css?v=2" />
     </head>
     <body class="auth-locked">
@@ -967,6 +967,14 @@
                                         ><span class="field-label">Hedef süre (ay)</span
                                         ><input class="field-input" type="number" name="months" min="1" max="60" step="1"
                                     /></label>
+                                    <p class="card-note" data-bind="goalDurationInfo" hidden></p>
+                                    <p class="card-note" data-bind="goalDurationLive" hidden></p>
+                                    <p class="card-note goal-expired" data-bind="goalExpired" role="alert" hidden></p>
+                                    <p class="card-note" data-goal-restart-wrap hidden>
+                                        <button class="button button--secondary button--small" type="button" data-action="goal-restart">
+                                            Süreyi bugünden yeniden başlat
+                                        </button>
+                                    </p>
                                     <label class="field"
                                         ><span class="field-label">Günlük kalori hedefi</span>
                                         <select class="field-input" name="calorieSource">
@@ -994,8 +1002,9 @@
                                 </div>
                                 <p class="card-note">
                                     Bu değerler senin kendi hedeflerindir. Önerilen kalori genel bir formüle dayanan tahmindir; belirli bir
-                                    sonucu garanti etmez ve hekim ya da diyetisyen önerisinin yerine geçmez. Hedef süre bugünden itibaren
-                                    sayılır ve Genel Bakış'taki kilo tahmininin kaç ay ileriye bakacağını da belirler.
+                                    sonucu garanti etmez ve hekim ya da diyetisyen önerisinin yerine geçmez. Hedef süre, süreyi ya da hedef türünü değiştirip
+                                    kaydettiğin günden itibaren sayılır; hedef kilo, su ya da kalori ayarını değiştirmek süreyi yeniden başlatmaz.
+                                    Süre ayrıca Genel Bakış'taki kilo tahmininin kaç ay ileriye bakacağını belirler.
                                 </p>
                             </div>
                         </section>
@@ -1324,7 +1333,7 @@
         <script src="assets/js/update.js?v=13"></script>
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
         <script src="assets/js/config.js?v=3"></script>
-        <script src="assets/js/auth.js?v=82"></script>
+        <script src="assets/js/auth.js?v=86"></script>
         <script src="assets/js/sidebar.js?v=3"></script>
     </body>
 </html>

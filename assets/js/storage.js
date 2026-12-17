@@ -224,7 +224,8 @@
                 targetWeight: null,
             },
             // calories yalnızca manuel kaynakta saklanır; otomatik hedef her seferinde hesaplanır.
-            goals: { mode: null, calorieSource: "auto", months: null, calories: null, waterSource: "auto", waterLiters: null },
+            // startDate: hedef süre (months) bu tarihten başlar sayılır; bitiş = startDate + months (bkz. Calc.goalDuration).
+            goals: { mode: null, calorieSource: "auto", months: null, calories: null, waterSource: "auto", waterLiters: null, startDate: null },
             settings: { theme: "light", startPage: "overview", installHintSeen: false },
             weights: [],
             templates: [],
@@ -658,7 +659,17 @@
                     // Eski kayıtlarda su hedefi elle girilmişti; aynen korunur.
                     d.goals.waterSource = "manual";
                 }
+                // Biçim doğru değilse ya da hiç yoksa aşağıda bugüne tamamlanır (geçersiz diye hata sayılmaz).
+                if (raw.goals.startDate !== undefined && Util.isDateString(raw.goals.startDate)) {
+                    d.goals.startDate = raw.goals.startDate;
+                }
             }
+        }
+        // startDate olmayan (eski) ya da geçersiz biçimli veride ilk yüklemede bugünün tarihi yazılır.
+        // Calc.goalDuration bugünü asOf olarak aldığında bu, eski sabit-ay formülüyle birebir aynı günlük kaloriyi üretir
+        // (geçmiş günlerin hedefi migrasyondan etkilenmez; bkz. güncel oturumdaki Calc.dailyCalorieGoal).
+        if (!Util.isDateString(d.goals.startDate)) {
+            d.goals.startDate = Util.today();
         }
         if (d.goals.mode === "maintain" && d.profile.targetWeight === null && d.profile.startWeight !== null) {
             d.profile.targetWeight = d.profile.startWeight;
@@ -1088,8 +1099,10 @@
     // Hedef türüne göre önerilen günlük kalori. p: yaş, cinsiyet, aktivite, boy, hedef kilo; g: tür ve hedef süre (ay).
     // Koruma: günlük harcama. Zayıflama: hedef süreye yayılan açık (en çok haftada 1 kg, alt kalori sınırı korunur).
     // Kilo alma: hedef süreye yayılan fazla (en çok haftada 0,5 kg). Hedef süre bugünden itibaren sayılır.
+    // overrideDays (opsiyonel, 4.): verilirse gün sayısı olarak bu kullanılır (ör. Calc.goalDuration'ın effectiveDays'i);
+    // verilmezse eskisi gibi g.months'tan hesaplanır (ör. Ayarlar formundaki canlı önizleme, "bugünden itibaren" varsayımıyla).
     // Dönüş: { ok, status: "ok" | "minor" | "incomplete", value, bmr, tdee, delta, capped, monthsNeeded }
-    Calc.suggestCalories = function (p, g, weight) {
+    Calc.suggestCalories = function (p, g, weight, overrideDays) {
         var out = { ok: false, status: "incomplete" };
         var needsGoal = g.mode === "lose" || g.mode === "gain";
         if (
@@ -1108,7 +1121,7 @@
             return out;
         }
         var e = Calc.energy(p, weight);
-        var days = needsGoal ? Math.max(1, Math.round(g.months * DAYS_PER_MONTH)) : 1;
+        var days = needsGoal ? (validNum(overrideDays) ? overrideDays : Math.max(1, Math.round(g.months * DAYS_PER_MONTH))) : 1;
         var delta = 0;
         var need = 0;
         var kg = 0;
@@ -1147,7 +1160,58 @@
         }
         return Math.ceil(MIN_BMI * (height / 100) * (height / 100) * 10) / 10;
     };
+    // Hedef bitiş tarihi ve kalan gün: startDate + months. Toplam süre (fullDays) DAYS_PER_MONTH ile güne çevrilir
+    // (FORECAST_DAYS ile aynı yöntem) ve geçen gün sayısı kadar düşülür; böylece startDate=bugün olan migrasyon gününde
+    // (elapsed=0) daysRemaining her zaman eski sabit-ay formülüyle birebir aynı gün sayısını verir, takvim ay uzunluğu
+    // farkları (28/30/31 gün) sapma yaratmaz. endDate de aynı gün-sayma modelinden gelir (startDate + fullDays gün), böylece
+    // ekrandaki "Bitiş" ile "Kalan gün" her zaman birbirini tutar.
+    // g: { months, startDate }. asOf: YYYY-AA-GG.
+    // Dönüş: { startDate, endDate, daysRemaining, effectiveDays, expired }.
+    //   daysRemaining: ham kalan gün (negatif/0 olabilir; ekranda gösterilecek gerçek sayı budur, tabana vurulmamış).
+    //   effectiveDays: yalnızca kalori formülünde kullanılır; 28 gün alt sınırına vurulmuş, tam süreyi aşmaz.
+    //   expired: daysRemaining <= 0 ise true.
+    Calc.goalDuration = function (g, asOf) {
+        var fullDays = Math.max(1, Math.round(g.months * DAYS_PER_MONTH));
+        var elapsed = Math.max(0, Util.diffDays(g.startDate, asOf));
+        var daysRemaining = fullDays - elapsed;
+        return {
+            startDate: g.startDate,
+            endDate: Util.addDays(g.startDate, fullDays),
+            daysRemaining: daysRemaining,
+            effectiveDays: Math.min(fullDays, Math.max(28, daysRemaining)),
+            expired: daysRemaining <= 0,
+        };
+    };
+    // Gün sayısını "ay + gün" olarak böler (ekrandaki "Kalan: X ay Y gün" için; DAYS_PER_MONTH ile tutarlı).
+    // days <= 0 ise { months: 0, days: 0 } döner.
+    Calc.splitDays = function (days) {
+        if (!(days > 0)) {
+            return { months: 0, days: 0 };
+        }
+        var m = Math.floor(days / DAYS_PER_MONTH);
+        var d = days - Math.round(m * DAYS_PER_MONTH);
+        if (d < 0) {
+            m -= 1;
+            d = days - Math.round(m * DAYS_PER_MONTH);
+        }
+        return { months: m, days: d };
+    };
+    // Kaydetmede hedef başlangıç tarihinin ne olacağı (tek kaynak; arayüz kuralı kendi içinde yeniden yazmaz).
+    // Bugüne sıfırlanır: eski kayıtta tarih yoksa/geçersizse, hedef süre (months) ya da hedef türü (mode) değiştiyse
+    // (ilk kurulum dahil). Diğer her durumda (hedef kilo, su, elle kalori, tema vb.) eski startDate korunur.
+    // oldG: kayıtlı goals; newG: kaydedilecek goals; today: YYYY-AA-GG.
+    Calc.nextGoalStartDate = function (oldG, newG, today) {
+        if (!oldG || !Util.isDateString(oldG.startDate)) {
+            return today;
+        }
+        if (oldG.mode !== newG.mode || oldG.months !== newG.months) {
+            return today;
+        }
+        return oldG.startDate;
+    };
     // Günlük kalori hedefi: manuelse kullanıcının girdiği değer, otomatikse güncel kiloya göre hesaplanan öneri.
+    // Zayıflama/kilo almada gün sayısı Calc.goalDuration'ın effectiveDays'inden gelir (bkz. Calc.goalDuration);
+    // detail.expired, hedef süresinin dolup dolmadığını taşır (ekrandaki uyarı buradan okunur, ayrıca hesap yapılmaz).
     // Dönüş: { source, value (hesaplanamıyorsa null), detail }
     Calc.dailyCalorieGoal = function (data, asOf) {
         var g = data.goals;
@@ -1155,7 +1219,15 @@
             return { source: "manual", value: typeof g.calories === "number" ? g.calories : null, detail: null };
         }
         var cur = Calc.latestWeight(data, asOf);
-        var detail = Calc.suggestCalories(data.profile, g, cur ? cur.weight : data.profile.startWeight);
+        var needsGoal = g.mode === "lose" || g.mode === "gain";
+        var overrideDays, expired = false;
+        if (needsGoal && validNum(g.months) && Util.isDateString(g.startDate)) {
+            var duration = Calc.goalDuration(g, asOf !== undefined ? asOf : Util.today());
+            overrideDays = duration.effectiveDays;
+            expired = duration.expired;
+        }
+        var detail = Calc.suggestCalories(data.profile, g, cur ? cur.weight : data.profile.startWeight, overrideDays);
+        detail.expired = expired;
         return { source: "auto", value: detail.ok ? detail.value : null, detail: detail };
     };
     // Otomatik su önerisi (litre): kilo başına WATER_ML_PER_KG ml, 0,25 L'ye yuvarlanır ve izin verilen aralıkta tutulur.
@@ -1411,6 +1483,13 @@
         var migrated = needsMigration(parsed);
         var res = sanitize(parsed);
         state = res.data;
+        // Hedef başlangıç tarihi (goals.startDate) kayıtta yoksa ya da geçersizse sanitize() bugünü yazmıştır; bu değer
+        // KALICI kaydedilmezse her açılışta (her gün) yeniden "bugün" olur ve hedef süre hiç ilerlemez. Bu yüzden bir kez
+        // kaydedilir (bulut eşitlemesine de normal kayıt olarak gider). Hatalı kayıtlarda özgün veri korunur, yazılmaz.
+        var needsStartDate = !(isObj(parsed) && isObj(parsed.goals) && Util.isDateString(parsed.goals.startDate));
+        if (needsStartDate && !migrated && !res.errors.length) {
+            persist();
+        }
         if (migrated && !res.errors.length) {
             // Sürüm 1 -> 2 dönüşümü: eski ham kayıt güvence olarak ayrı anahtarda kalır, dönüştürülmüş veri kaydedilir.
             safeSet(PREMIGRATION_KEY, raw);
@@ -1670,6 +1749,13 @@
         if (!Object.prototype.hasOwnProperty.call(ACTIVITY_LEVELS, p.activity)) {
             return fail("Aktivite seviyesi seçimi geçersiz.");
         }
+        // startDate Ayarlar arayüzünden Calc.nextGoalStartDate ile gelir; hiç gelmediyse bugüne tamamlanır, biçimi bozuksa hata verir.
+        if (g.startDate !== undefined && g.startDate !== null && !Util.isDateString(g.startDate)) {
+            return fail("Hedef başlangıç tarihi geçersiz.");
+        }
+        if (!Util.isDateString(g.startDate)) {
+            g.startDate = Util.today();
+        }
         if (typeof p.name !== "string" || p.name.trim().length > NAME_MAX) {
             return fail("Ad en fazla " + NAME_MAX + " karakter olabilir.");
         }
@@ -1701,6 +1787,14 @@
             if (startPage !== undefined) {
                 s.settings.startPage = startPage;
             }
+            return { ok: true };
+        });
+    };
+
+    // "Süreyi bugünden yeniden başlat": yalnızca goals.startDate'i bugüne çeker; başka hiçbir ayara dokunmaz.
+    Store.restartGoalDuration = function () {
+        return update(function (s) {
+            s.goals.startDate = Util.today();
             return { ok: true };
         });
     };
@@ -1871,6 +1965,7 @@
                     ["Hedef kilo (kg)", s.profile.targetWeight],
                     ["Hedef türü", s.goals.mode],
                     ["Hedef süre (ay)", s.goals.months],
+                    ["Hedef başlangıç tarihi", s.goals.startDate],
                     ["Kalori hedefi kaynağı", s.goals.calorieSource],
                     ["Günlük kalori (kcal)", Calc.dailyCalorieGoal(s).value],
                     ["Su hedefi kaynağı", s.goals.waterSource],

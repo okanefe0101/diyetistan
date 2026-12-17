@@ -6381,3 +6381,12 @@ body.app-loading {
 .a2hs p{margin:8px 14px 0;font-size:14px;line-height:21px;color:var(--color-text-secondary)}
 .a2hs-actions{display:grid;gap:8px;margin:18px 14px 0}
 @media (prefers-reduced-motion:reduce){.a2hs,.a2hs *{animation:none!important}}
+
+/* Hedef süre dolduğunda Ayarlar > Kişisel Hedefler uyarısı (Adım 3, build 87) */
+p.card-note.goal-expired[data-bind] {
+    color: var(--color-warning-text);
+    background: var(--color-warning-background);
+    border-radius: var(--radius-8, 8px);
+    padding: var(--space-8) var(--space-12);
+    font-weight: 600;
+}

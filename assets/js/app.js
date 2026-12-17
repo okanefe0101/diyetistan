@@ -3356,7 +3356,10 @@
             calories: null,
             waterSource: el.waterSource.value,
             waterLiters: null,
+            // Hedef süre bitişi: yalnızca süre (months) ya da hedef türü değişince bugüne sıfırlanır (bkz. Calc.nextGoalStartDate).
+            startDate: null,
         };
+        goals.startDate = C.nextGoalStartDate(S.get().goals, goals, U.today());
         if (goals.waterSource === "manual") {
             goals.waterLiters = n("waterLiters", SPEC.goals.waterLiters);
         }
@@ -3477,7 +3480,80 @@
             text += " Hedef kilon BKİ 18,5 sınırının altında; boyuna göre en az " + U.formatNumber(minTarget, 1) + " kg olmalı.";
         }
         setText("calorieSuggestion", text);
+        updateGoalDurationUi(el);
         return s;
+    }
+
+    // Ayarlar > Kişisel Hedefler: hedef süre satırı, canlı not, yeniden başlat düğmesi ve "süre doldu" uyarısı.
+    // Tüm süre mantığı Calc.goalDuration'dan gelir; burada ayrıca hesap yapılmaz. Gösterilen kalan gün HAM sayıdır
+    // (formüldeki 28 gün tabanı burada yoktur).
+    function dmy(s) {
+        return String(s).split("-").reverse().join(".");
+    }
+    function setNote(key, text) {
+        setText(key, text);
+        $$('[data-bind="' + key + '"]').forEach(function (n) {
+            n.hidden = !text;
+        });
+    }
+    function daysLabel(days) {
+        var p = C.splitDays(days);
+        var out = [];
+        if (p.months) {
+            out.push(p.months + " ay");
+        }
+        if (p.days || !p.months) {
+            out.push(p.days + " gün");
+        }
+        return out.join(" ");
+    }
+    function updateGoalDurationUi(el) {
+        var data = S.get();
+        var saved = data.goals;
+        var today = U.today();
+        var formMode = el.goalMode.value;
+        var formMonths = Number(el.months.value);
+        var hasSaved =
+            (saved.mode === "lose" || saved.mode === "gain") &&
+            typeof saved.months === "number" &&
+            saved.months > 0 &&
+            U.isDateString(saved.startDate);
+        var changed = !hasSaved || saved.mode !== formMode || saved.months !== formMonths;
+        var info = "";
+        var live = "";
+        var expired = "";
+        if (hasSaved && !changed) {
+            var d = C.goalDuration(saved, today);
+            info =
+                "Başlangıç: " + dmy(d.startDate) + " · Bitiş: " + dmy(d.endDate) + " · " +
+                (d.expired ? "Süre doldu" : "Kalan: " + daysLabel(d.daysRemaining));
+            var g = C.dailyCalorieGoal(data);
+            if (g.detail && g.detail.expired) {
+                expired = "Hedef süren doldu, yeni süre seç.";
+            }
+        } else if ((formMode === "lose" || formMode === "gain") && formMonths >= 1 && formMonths <= SPEC.goals.months[1]) {
+            var f = C.goalDuration({ months: formMonths, startDate: today }, today);
+            live = "Bugünden itibaren " + formMonths + " ay → bitiş " + dmy(f.endDate);
+        }
+        setNote("goalDurationInfo", info);
+        setNote("goalDurationLive", live);
+        setNote("goalExpired", expired);
+        $$("[data-goal-restart-wrap]").forEach(function (n) {
+            n.hidden = !(hasSaved && !changed);
+        });
+    }
+
+    function restartGoal() {
+        confirmAction({
+            title: "Süre bugünden yeniden başlasın mı?",
+            message: "Hedef süren bugünden itibaren baştan sayılır; bitiş tarihin ve günlük kalori önerin buna göre güncellenir.",
+            confirmLabel: "Yeniden başlat",
+            danger: false,
+        }).then(function (yes) {
+            if (yes && report(S.restartGoalDuration(), "Süre bugünden yeniden başlatıldı.")) {
+                updateGoalUi();
+            }
+        });
     }
 
     function download(name, mime, text) {
@@ -3731,6 +3807,9 @@
             },
             "milk-plus": function () {
                 changeMilk(50);
+            },
+            "goal-restart": function () {
+                restartGoal();
             },
             "export-json": function () {
                 exportFile("json");

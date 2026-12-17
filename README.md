@@ -208,6 +208,7 @@ Ayarlar sayfasının **en altında** (Veri Yönetimi kartının dışında, orta
   | 84 | Sürüm 1.84 |
   | 85 | Sürüm 1.85 |
   | 86 | Sürüm 1.86 |
+  | 87 | Sürüm 1.87 |
   | 99 | Sürüm 1.99 |
   | 100 | Sürüm 2.0 |
   | 101 | Sürüm 2.1 |
@@ -224,3 +225,17 @@ Ayarlar sayfasının **en altında** (Veri Yönetimi kartının dışında, orta
 - **Davranış:** Arama ya da durum filtresi değişince sayfa 1'e döner. 30 sn'lik otomatik yenilemede bulunulan sayfa korunur; kullanıcı azalıp sayfa kalmazsa son sayfaya inilir. Sıralama aynıdır (çevrimiçiler üstte). Kullanıcı sayısı çubukta tekrarlanmaz; tablonun sağ üstündeki özet yeterlidir.
 - **Tarih seçici simgesi:** `enhanceDate` (app.js) artık `data-date-icon` özniteliğini okur. Yönetim > Kayıtları gör penceresindeki iki tarih alanı `hi-calendar-02` kullanır. `data-date-input` özniteliği günü değiştirme davranışı da tetiklediği için bu iş için kullanılmaz. Öteki tarih alanlarının simgesi değişmedi.
 - **Sürüm kaydı (build 86, 17.12.2026):** `admin.js?v` 27, `app.js?v` 35 (`auth.js` listesinde), `auth.js?v` 82 (`index.html`), `style.css?v` 45, `DIYETISTAN_BUILD` ve `version.json` 86. Ekranda bu yayınla `Sürüm 1.86` görünür.
+
+## 16. Kalori hedefi ve hedef süre kuralı (build 87)
+
+Otomatik günlük kalori önerisinde "hedef süre" artık her hesapta baştan sayılmaz; sabit bir bitiş tarihine göre azalır. Sunucu, SQL, Edge Function ve güvenlik kuralları değişmedi.
+
+- **Veri:** `goals.startDate` (`YYYY-AA-GG`). Bitiş ayrı tutulmaz: `endDate = startDate + round(months × 30,4375)` gün (tek kaynak; takvim ayı değil, gün-sayma modeli. Bitiş takvim ayından en çok 1 gün kayabilir, ekrandaki Bitiş ile Kalan gün tutarlıdır).
+- **`Calc.goalDuration(g, asOf)` (storage.js):** süreyle ilgili TÜM mantık burada. Döner: `startDate`, `endDate`, `daysRemaining` (ham; negatif/0 olabilir, ekranda gösterilen sayı budur), `effectiveDays` (yalnızca formülde; 28 gün alt sınırı, tam süreyi aşmaz), `expired` (`daysRemaining <= 0`). `asOf < startDate` ise tam süre. Süreyle ilgili hesabı başka yerde yeniden yazma.
+- **`Calc.suggestCalories(p, g, weight, overrideDays)`:** 4. parametre isteğe bağlı. Verilmezse `g.months`'tan hesaplanır; Ayarlar formundaki canlı önizleme bu şekilde (bugünden itibaren varsayımıyla) çalışır ve DEĞİŞTİRİLMEMELİDİR. `Calc.dailyCalorieGoal`, `goalDuration().effectiveDays`'i `overrideDays` olarak geçirir ve `detail.expired`'ı doldurur ("süre doldu" uyarısı buradan okunur).
+- **`startDate` ne zaman bugüne gelir (`Calc.nextGoalStartDate`):** yalnızca hedef süre (`months`) ya da hedef türü (`mode`) değişip kaydedilince, ilk kurulumda, eski tarih yok/geçersizse ve "Süreyi bugünden yeniden başlat" ile (`Store.restartGoalDuration`). Hedef kilo, su, elle kalori, tema vb. değişince DEĞİŞMEZ.
+- **Migrasyon:** `startDate` olmayan/geçersiz kayıtta açılışta bugün yazılır ve `Store.init` bunu BİR KEZ kalıcı kaydeder (bulut eşitlemesine de gider). Kalıcı kaydedilmezse tarih her gün "bugün" olur ve süre ilerlemez; bu davranışı bozma. Eski yedekler aynı kuralla içe aktarılır. Gelecek tarihli `startDate` olduğu gibi kabul edilir (hesap tam süreyle çalışır).
+- **Etkilenmeyenler:** elle kalori, kilo koruma (süre kullanılmaz), su hedefi, kilo tahmini (`FORECAST_DAYS`), sunucu.
+- **Arayüz (Ayarlar > Kişisel Hedefler):** "Başlangıç · Bitiş · Kalan: X ay Y gün" satırı (`Calc.splitDays`), süre/tür değişince canlı not ("Bugünden itibaren 8 ay → bitiş ..."), "Süreyi bugünden yeniden başlat" düğmesi (onaylı), süre dolunca "Hedef süren doldu, yeni süre seç." uyarısı.
+- **Dışa aktarma:** JSON yeni alanı içerir; CSV'de "Hedef süre (ay)" satırının ardında "Hedef başlangıç tarihi" (ISO) satırı vardır. Yönetim > Kayıtları gör `goals`'ı olduğu gibi geçirir (değişiklik gerekmedi).
+- **Sürüm kaydı (build 87):** `storage.js?v` 18, `app.js?v` 37 (`auth.js` listesinde), `auth.js?v` 86 ve `style.css?v` 46 (`index.html`), `DIYETISTAN_BUILD` ve `version.json` 87. Ekranda `Sürüm 1.87` görünür. Son yayın build 86'ya karşı `tools/surum-kontrol.py` TAMAM verdi.
