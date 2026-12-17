@@ -35,6 +35,8 @@
     var segEl = null;
     var filterText = "";
     var filterStatus = "all"; // all | online | offline
+    var PAGE_SIZE = 10; // kullanıcı listesinde bir sayfadaki satır sayısı
+    var page = 1; // listede gösterilen sayfa (1'den başlar); arama/filtre değişince 1'e döner
     var busy = false; // bir sunucu işlemi sürerken düğmeler devre dışı
     var dlg = null; // admin onay / bilgi penceresi (<dialog>), ilk kullanımda kurulur
     var userDlg = null; // kullanıcı ekleme penceresi (<dialog>), ilk kullanımda kurulur
@@ -203,6 +205,7 @@
     function resetFilters() {
         filterText = "";
         filterStatus = "all";
+        page = 1;
         if (searchEl) {
             searchEl.value = "";
         }
@@ -1953,6 +1956,8 @@
         // Uygulamanın özel takvimi (app.js); yüklenemezse yerel tarih alanı çalışmaya devam eder.
         var controlsApi = global.DiyetistanControls;
         if (controlsApi && typeof controlsApi.enhanceDate === "function") {
+            startInput.setAttribute("data-date-icon", "hi-calendar-02");
+            endInput.setAttribute("data-date-icon", "hi-calendar-02");
             controlsApi.enhanceDate(startInput);
             controlsApi.enhanceDate(endInput);
         }
@@ -2874,6 +2879,7 @@
         searchEl.setAttribute("autocomplete", "off");
         searchEl.addEventListener("input", function () {
             filterText = searchEl.value;
+            page = 1;
             draw();
         });
         searchField.appendChild(searchEl);
@@ -2902,6 +2908,7 @@
                 return;
             }
             filterStatus = b.getAttribute("data-value");
+            page = 1;
             syncSegmented();
             draw();
         });
@@ -3058,8 +3065,19 @@
         thead.appendChild(hr);
         table.appendChild(thead);
 
+        // Sayfalama: süzülmüş listeye uygulanır. Otomatik yenilemede bulunulan sayfa korunur;
+        // kullanıcı azalıp sayfa kalmadıysa son sayfaya inilir.
+        var pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+        if (page > pageCount) {
+            page = pageCount;
+        }
+        if (page < 1) {
+            page = 1;
+        }
+        var visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
         var tbody = el("tbody");
-        filtered.forEach(function (r) {
+        visible.forEach(function (r) {
             var tr = el("tr", "admin-row" + (r.is_online ? " admin-row--online" : ""));
             // Satırın her yerine tıklamak işlemler penceresini açar; klavye için ad hücresinde gerçek bir düğme var.
             tr.addEventListener("click", function () {
@@ -3107,6 +3125,65 @@
         table.appendChild(tbody);
         wrap.appendChild(table);
         listEl.appendChild(wrap);
+        if (pageCount > 1) {
+            listEl.appendChild(buildPager(pageCount));
+        }
+    }
+
+    // Sayfalama çubuğu: "‹ Önceki · 1 / 3 · Sonraki ›". Yalnızca 10'dan fazla sonuç varsa çizilir.
+    function buildPager(pageCount) {
+        var nav = el("nav", "admin-pager");
+        nav.setAttribute("aria-label", "Kullanıcı listesi sayfaları");
+
+        function go(target, dir) {
+            if (target < 1 || target > pageCount || target === page) {
+                return;
+            }
+            page = target;
+            draw();
+            // Liste yeniden çizildiği için tıklanan düğme yok olur; odak aynı yöndeki düğmeye (pasifse diğerine) taşınır.
+            var again = listEl.querySelector('[data-pager="' + dir + '"]');
+            if (!again || again.disabled) {
+                again = listEl.querySelector('.admin-pager .button:not(:disabled)');
+            }
+            if (again) {
+                again.focus({ preventScroll: true });
+            }
+            // Tablonun üstü görünür alanın üstünde kaldıysa liste başına dön.
+            if (listEl.getBoundingClientRect().top < 0) {
+                listEl.scrollIntoView({ block: "start" });
+            }
+        }
+
+        function pagerButton(dir, label, text, iconId, disabled, target) {
+            var b = el("button", "button button--secondary button--small");
+            b.type = "button";
+            b.setAttribute("data-pager", dir);
+            b.setAttribute("aria-label", label);
+            b.disabled = disabled;
+            if (dir === "prev") {
+                var l = svgIcon("button-icon", iconId);
+                l.setAttribute("aria-hidden", "true");
+                b.appendChild(l);
+            }
+            b.appendChild(el("span", "button-label", text));
+            if (dir === "next") {
+                var r = svgIcon("button-icon", iconId);
+                r.setAttribute("aria-hidden", "true");
+                b.appendChild(r);
+            }
+            b.addEventListener("click", function () {
+                go(target, dir);
+            });
+            return b;
+        }
+
+        nav.appendChild(pagerButton("prev", "Önceki sayfa", "Önceki", "hi-arrow-left-01", page <= 1, page - 1));
+        var status = el("span", "admin-pager-status", page + " / " + pageCount);
+        status.setAttribute("aria-live", "polite");
+        nav.appendChild(status);
+        nav.appendChild(pagerButton("next", "Sonraki sayfa", "Sonraki", "hi-arrow-right-01", page >= pageCount, page + 1));
+        return nav;
     }
 
     function drawError() {

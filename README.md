@@ -103,6 +103,8 @@ artırılmalıdır. Artırılmazsa tarayıcı eski `auth.js`'i önbellekten alı
 | `version.json` | Yalnızca build'in kendisi |
 | `README.md`, `tools/`, `supabase/` | Hiçbiri (tarayıcıya yüklenmez) |
 
+**Ekrandaki sürüm yazısı** (Ayarlar sayfasının en altı, ör. "Sürüm 1.86") için ayrıca bir işlem gerekmez: build artınca kendiliğinden artar (bölüm 14).
+
 **İkon dosyası (`assets/icons/sprite.svg`)** değişirse tüm `sprite.svg?v=N` bağlantılarındaki sayı (index.html ve JS dosyaları) birlikte artırılır; değişen JS dosyalarının `?v` numarası ve **build** de artar.
 
 "**build**" demek: `index.html` içindeki `DIYETISTAN_BUILD` **ve** `version.json` içindeki `build`, ikisi de **aynı sayıya** artar
@@ -193,3 +195,32 @@ Denetledikleri: değişen dosyaların `?v` numarası arttı mı (auth.js zinciri
 `↻` bu açılışın, eski sayfanın otomatik tazelenmesiyle geldiğini belirtir. Güncelleme sorunlarını teşhis etmek için geçici açılır.
 Açmak ve kapatmak da birer değişikliktir: `update.js?v` ve build artırılır. Test bitince tekrar `false` yapılır.
 Yayın öncesi kontrol betiği `true` ise uyarı verir.
+
+## 14. Ekranda görünen sürüm (Ayarlar > "Sürüm 1.xx")
+
+Ayarlar sayfasının **en altında** (Veri Yönetimi kartının dışında, ortalanmış, küçük ve soluk) tek satır görünür; yazı her yayında build ile değişir (build 85 → `Sürüm 1.85`, build 86 → `Sürüm 1.86`).
+
+- **Kaynağı yalnızca build'dir.** Yazı, sayfadaki `DIYETISTAN_BUILD` sayısından `app.js` içindeki `renderVersion()` ile hesaplanır. Elle sürüm yazılmaz; `version.json`'a ya da başka bir yere ayrı "görünen sürüm" alanı EKLENMEZ (iki yerde tutulan sayı uyuşmaz ve ek denetim gerektirir).
+- **Biçim (yüzlük devir):** ana sürüm = `build / 100` (tam kısım) + 1, ara sürüm = `build % 100`.
+
+  | build | ekranda |
+  | --- | --- |
+  | 84 | Sürüm 1.84 |
+  | 85 | Sürüm 1.85 |
+  | 86 | Sürüm 1.86 |
+  | 99 | Sürüm 1.99 |
+  | 100 | Sürüm 2.0 |
+  | 101 | Sürüm 2.1 |
+  | 200 | Sürüm 3.0 |
+
+- **Yayında yapılacak ek bir şey yoktur.** Her yayında build zaten artar (bölüm 0); yazı onunla birlikte güncellenir. Build'i asla düşürme kuralı (bölüm 9) bu yazı için de geçerlidir.
+- Bu yazı kullanıcının **açık olan sayfasının** sürümünü gösterir, sunucudakini değil. Eski sürümde kalan cihaz eski sürümü görür; hata bildirimlerinde "hangi sürümdesin?" sorusu için ekran görüntüsü yeterlidir.
+- Yazıyı basan kod, işaretleme ve stil: `index.html` (`data-app-version`), `assets/js/app.js` (`renderVersion`), `assets/css/style.css` (`.settings-version`).
+- Bu özellik build 85 ile eklendi (17.12.2026); sonraki her yayında yazı kendiliğinden bir artar, tabloyu ya da bu bölümü güncellemek gerekmez. Yapay zeka oturumları: bu yazıyı sabit bir metne çevirme, ayrı bir sürüm numarası ekleme ve "sürüm kuralıyla çelişiyor" diye geri alma.
+
+## 15. Yönetim sayfası: kullanıcı listesi sayfalaması ve tarih simgesi (build 86)
+
+- **Sayfalama (yalnızca arayüz):** Yönetim > Kullanıcılar tablosu `admin.js` içinde `PAGE_SIZE = 10` ile sayfalanır. Süzülmüş sonuç 10'dan fazlaysa tablonun altında "‹ Önceki · 1 / 3 · Sonraki ›" çubuğu çıkar; 10 ve altında çıkmaz. Sunucu, Edge Function ve SQL değişmedi (liste zaten istemciye tam gelir).
+- **Davranış:** Arama ya da durum filtresi değişince sayfa 1'e döner. 30 sn'lik otomatik yenilemede bulunulan sayfa korunur; kullanıcı azalıp sayfa kalmazsa son sayfaya inilir. Sıralama aynıdır (çevrimiçiler üstte). Kullanıcı sayısı çubukta tekrarlanmaz; tablonun sağ üstündeki özet yeterlidir.
+- **Tarih seçici simgesi:** `enhanceDate` (app.js) artık `data-date-icon` özniteliğini okur. Yönetim > Kayıtları gör penceresindeki iki tarih alanı `hi-calendar-02` kullanır. `data-date-input` özniteliği günü değiştirme davranışı da tetiklediği için bu iş için kullanılmaz. Öteki tarih alanlarının simgesi değişmedi.
+- **Sürüm kaydı (build 86, 17.12.2026):** `admin.js?v` 27, `app.js?v` 35 (`auth.js` listesinde), `auth.js?v` 82 (`index.html`), `style.css?v` 45, `DIYETISTAN_BUILD` ve `version.json` 86. Ekranda bu yayınla `Sürüm 1.86` görünür.

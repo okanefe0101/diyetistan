@@ -4153,7 +4153,8 @@
             input,
             "custom-date",
             '<svg class="custom-date-trigger-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#' +
-                (input.hasAttribute("data-date-input") ? "hi-calendar-02" : "hi-calendar-01") +
+                // data-date-icon: tarih alanı kendi simgesini seçebilir (ör. Yönetim > Kayıtları gör); yoksa eski kural geçerli.
+                (input.getAttribute("data-date-icon") || (input.hasAttribute("data-date-input") ? "hi-calendar-02" : "hi-calendar-01")) +
                 '"></use></svg><span class="custom-date-trigger-text"></span>',
             popover,
         );
@@ -5039,8 +5040,20 @@
             .catch(tabOnAbort);
     }
 
+    // Ekranda görünen sürüm, sayfanın build sayısından (DIYETISTAN_BUILD) hesaplanır; elle sürüm yazılmaz.
+    // Yüzlük devir: 84 -> 1.84, 85 -> 1.85, 100 -> 2.0, 101 -> 2.1, 200 -> 3.0 (README bölüm 14).
+    function renderVersion() {
+        var el = $("[data-app-version]");
+        var build = Number(window.DIYETISTAN_BUILD);
+        if (!el || !isFinite(build) || build < 0) {
+            return;
+        }
+        el.textContent = "Sürüm " + (Math.floor(build / 100) + 1) + "." + (build % 100);
+    }
+
     function init() {
         S.init();
+        renderVersion();
         buildProductCategories();
         enhanceControls();
         // Yönetim sayfasındaki kayıt penceresi de aynı özel takvimi kullanır.

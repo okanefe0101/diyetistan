@@ -2970,6 +2970,13 @@ body.app-loading {
                 margin-top: var(--space-16);
             }
 
+            & .settings-version {
+                margin-top: var(--space-24);
+                text-align: center;
+                font-size: var(--font-size-13);
+                color: var(--color-text-muted);
+            }
+
             & .card {
                 & .card-body {
                     & .settings-data {
@@ -4899,6 +4906,23 @@ body.app-loading {
 /* Masaüstü: özet yazısı filtre satırında sağa dayalı (align-items: center ile dikeyde ortalı) */
 .admin-filters .admin-summary {
     margin-left: auto;
+}
+
+/* Kullanıcı listesi sayfalama çubuğu (10'dan fazla sonuç varsa) */
+.admin-pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-16);
+    margin-top: var(--space-16);
+}
+
+.admin-pager-status {
+    min-width: 56px;
+    text-align: center;
+    font-size: var(--font-size-13);
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
 }
 
 /* Satır tıklanabilir: tıklayınca işlemler penceresi açılır (klavye için ad hücresindeki düğme) */
