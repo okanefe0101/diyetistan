@@ -4661,6 +4661,27 @@
                     text: "Hedef türünü (kilo koruma, zayıflama, kilo alma) ve hedef süreni seç. Kalori ve su hedefini 'Otomatik' bırakırsan sistem önerir, 'Manuel' seçersen kendi değerini yazarsın. Hedef süre, Genel Bakış'taki kilo tahmininin kaç ay ileriye bakacağını da belirler.",
                 },
                 {
+                    icon: "hi-calendar-clock",
+                    target: '[name="months"]',
+                    closest: ".field",
+                    title: "Hedef süre nasıl işler?",
+                    text: "Süre, kaydettiğin gün başlar ve her gün azalır. Kaydettikten sonra burada Başlangıç, Bitiş ve Kalan süre yazar. Hedef süreyi ya da hedef türünü değiştirip kaydedersen Başlangıç o güne gelir; yeni süre o günden sayılır.",
+                },
+                {
+                    icon: "hi-calendar-02",
+                    target: '[name="months"]',
+                    closest: ".field",
+                    title: "Süreyi yeniden başlatmak",
+                    text: "Ara verdiysen ya da süren dolduysa, kayıttan sonra görünen 'Süreyi bugünden yeniden başlat' düğmesini kullan. Aynı hedef süre bugünden itibaren tekrar sayılır, kayıtların silinmez. Basmadan önce güncel kilonu gir.",
+                },
+                {
+                    icon: "hi-fire-02",
+                    target: '[name="calorieSource"]',
+                    closest: ".field",
+                    title: "Kalori hedefi neden değişir?",
+                    text: "Otomatik hedef, son kilona ve kalan süreye göre yeniden hesaplanır. Zayıflamada planın önündeysen hedefin biraz artabilir, gerisindeysen azalabilir; bu normaldir. 'Manuel' seçersen yazdığın değer sabit kalır.",
+                },
+                {
                     icon: "hi-palette",
                     target: '[name="theme"]',
                     closest: ".card",
@@ -4693,6 +4714,12 @@
                     closest: ".card",
                     title: "Öğün şablonları",
                     text: "Günlük Kayıtlar'daki öğün kartlarından kaydettiğin şablonlar burada listelenir. En fazla 20 şablon saklanabilir.",
+                },
+                {
+                    icon: "hi-edit-02",
+                    target: '[data-feedback]',
+                    title: "Öneri gönder",
+                    text: "Aklına gelen bir öneriyi, gördüğün bir hatayı ya da eklenmesini istediğin bir ürünü buradan yöneticiye yazabilirsin.",
                 },
                 {
                     icon: "hi-file-export",
