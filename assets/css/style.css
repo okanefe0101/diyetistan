@@ -6526,49 +6526,6 @@ p.card-note.goal-expired[data-bind] {
 /* YILBASI-BASLA
    Yılbaşı teması: her şey <html class="theme-newyear"> sınıfına bağlıdır (giriş sonrası auth.js ekler).
    Renkler tema değişkenlerinden gelir (--color-primary*), bu yüzden beş temada da uyumludur. */
-.ny-title-icon {
-    display: none;
-}
-
-.ny-logo {
-    position: relative;
-    display: flex;
-    flex: none;
-}
-
-.theme-newyear .ny-logo::after {
-    content: "";
-    position: absolute;
-    top: -10px;
-    left: -7px;
-    width: 17px;
-    height: 17px;
-    background: url("../logo/hat.svg") center / contain no-repeat;
-    transform: rotate(-18deg);
-    pointer-events: none;
-}
-
-.theme-newyear .ny-title-icon {
-    display: inline-block;
-    flex: none;
-    width: 1em;
-    height: 1em;
-    margin-right: 8px;
-    font-size: 26px;
-    vertical-align: -0.15em;
-    color: var(--color-primary);
-}
-
-.theme-newyear .page-header-titlerow .ny-title-icon {
-    margin-right: 0;
-}
-
-@media (max-width: 880px) {
-    .theme-newyear .ny-title-icon {
-        font-size: 22px;
-    }
-}
-
 .ny-snow {
     position: fixed;
     inset: 0;

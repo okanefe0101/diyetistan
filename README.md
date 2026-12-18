@@ -272,9 +272,8 @@ Kaldırırken `YILBASI-BASLA` ... `YILBASI-BITIS` işaretlerini ara.
 | Parça | Nerede |
 | --- | --- |
 | Sınıfı ekleyen kod | `assets/js/auth.js` (YILBASI işaretli blok) ve `buildScripts()` içindeki `snow.js?v=1` |
-| CSS | `assets/css/style.css` sonundaki YILBASI bloğu (`.ny-*`, `.theme-newyear ...`, `@keyframes ny-glow`) |
-| Noel şapkası | `assets/logo/hat.svg`; `index.html`'de iki logo `<span class="ny-logo">` içine alındı (`app-topbar-logo`, `app-sidebar-brand-logo`) |
+| CSS | `assets/css/style.css` sonundaki YILBASI bloğu (`.ny-snow`, `.theme-newyear body::after`, `@keyframes ny-glow`) |
 | Kar | `assets/js/snow.js` (canvas `.ny-snow` kendini ekler/kaldırır) |
 | Işık dizisi | yalnızca CSS: `.theme-newyear body::after` |
-| Başlık ikonları | `index.html`'de 5 adet `<svg class="ny-title-icon ...">` (Genel Bakış, Günlük, Kilo, Raporlar, Ayarlar); `sprite.svg` içinde `ny-tree`, `ny-cocoa`, `ny-gift`, `ny-star`, `ny-snowflake` (YILBASI işaretli) |
-| Sprite sürümü | `index.html`'deki tüm `sprite.svg?v=` 5'e çıkarıldı (JS dosyalarındaki eski numaralar yılbaşı ikonlarını kullanmadığı için aynı kaldı) |
+
+**Build 95:** Noel şapkası ve başlık ikonları (ilgili CSS, HTML öğeleri ve sprite sembolleri) kaldırıldı. Geriye yalnızca kar, ışık dizisi ve `theme-newyear` sınıfı kaldı. `style.css?v=50`, `sprite.svg?v=6` (`index.html`). Şapka ve ikonlar istenirse build 94'ün içeriği yeni bir build (96) olarak yayınlanır.
