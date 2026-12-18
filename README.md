@@ -271,9 +271,11 @@ Kaldırırken `YILBASI-BASLA` ... `YILBASI-BITIS` işaretlerini ara.
 
 | Parça | Nerede |
 | --- | --- |
-| Sınıfı ekleyen kod | `assets/js/auth.js` (YILBASI işaretli blok) ve `buildScripts()` içindeki `snow.js?v=1` |
+| Sınıfı ekleyen kod | `assets/js/auth.js` (YILBASI işaretli blok) ve `buildScripts()` içindeki `snow.js?v=N` |
 | CSS | `assets/css/style.css` sonundaki YILBASI bloğu (`.ny-snow`, `.theme-newyear body::after`, `@keyframes ny-glow`) |
 | Kar | `assets/js/snow.js` (canvas `.ny-snow` kendini ekler/kaldırır) |
 | Işık dizisi | yalnızca CSS: `.theme-newyear body::after` |
 
 **Build 95:** Noel şapkası ve başlık ikonları (ilgili CSS, HTML öğeleri ve sprite sembolleri) kaldırıldı. Geriye yalnızca kar, ışık dizisi ve `theme-newyear` sınıfı kaldı. `style.css?v=50`, `sprite.svg?v=6` (`index.html`). Şapka ve ikonlar istenirse build 94'ün içeriği yeni bir build (96) olarak yayınlanır.
+
+**Build 96:** Kar taneleri düz daire yerine altı kollu kar tanesi şeklinde çizilir (`snow.js?v=2`, `auth.js?v=94`). Sayı, boyut ve düşüş hızı aynı.

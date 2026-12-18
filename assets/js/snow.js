@@ -1,7 +1,7 @@
 /* ==========================================================================
    snow.js  (YILBASI-BASLA)
    Yılbaşı kar efekti. Yalnızca <html> üzerinde "theme-newyear" sınıfı varken çalışır (giriş sonrası eklenir).
-   Tek canvas, az tanecik, yavaş düşüş. Sekme gizliyken durur; "hareketi azalt" açıksa hiç başlamaz.
+   Tek canvas, az tanecik, yavaş düşüş. Taneler altı kollu, küçük dallı kar tanesi şeklinde çizilir. Sekme gizliyken durur; "hareketi azalt" açıksa hiç başlamaz.
    Renk temaya uyar: koyu temada beyaz, diğerlerinde tema rengi (--color-primary) düşük opaklıkla.
    Sınıf kalkarsa canvas kaldırılır. Dokunmayı engellemez (pointer-events: none).
 ========================================================================== */
@@ -48,6 +48,8 @@
             s: 0.25 + Math.random() * 0.45,
             p: Math.random() * 6.28,
             o: 0.5 + Math.random() * 0.5,
+            a: Math.random() * 6.2832,
+            v: (Math.random() - 0.5) * 0.012,
         };
     }
 
@@ -68,22 +70,43 @@
         flakes.length = count;
     }
 
+    function drawFlake(x, y, r, a) {
+        var L = r * 2;
+        var b = L * 0.4;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(a);
+        ctx.lineWidth = 0.6 + r * 0.25;
+        ctx.beginPath();
+        for (var k = 0; k < 6; k++) {
+            ctx.moveTo(0, 0);
+            ctx.lineTo(L, 0);
+            ctx.moveTo(L * 0.55, 0);
+            ctx.lineTo(L * 0.55 + b * 0.5, b * 0.87);
+            ctx.moveTo(L * 0.55, 0);
+            ctx.lineTo(L * 0.55 + b * 0.5, -b * 0.87);
+            ctx.rotate(1.0472);
+        }
+        ctx.stroke();
+        ctx.restore();
+    }
+
     function tick(t) {
         var dt = last ? Math.min(t - last, 50) : 16;
         last = t;
         ctx.clearRect(0, 0, w, h);
-        ctx.fillStyle = "rgb(" + tint.rgb + ")";
+        ctx.strokeStyle = "rgb(" + tint.rgb + ")";
+        ctx.lineCap = "round";
         for (var i = 0; i < flakes.length; i++) {
             var f = flakes[i];
             f.y += f.s * (0.6 + f.r * 0.2) * (dt / 16);
             f.p += 0.01 * (dt / 16);
+            f.a += f.v * (dt / 16);
             if (f.y > h + 6) {
                 flakes[i] = f = flake(false);
             }
             ctx.globalAlpha = tint.a * f.o;
-            ctx.beginPath();
-            ctx.arc(f.x + Math.sin(f.p) * 12, f.y, f.r, 0, 6.2832);
-            ctx.fill();
+            drawFlake(f.x + Math.sin(f.p) * 12, f.y, f.r, f.a);
         }
         raf = global.requestAnimationFrame(tick);
     }
