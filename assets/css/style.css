@@ -6522,3 +6522,93 @@ p.card-note.goal-expired[data-bind] {
         }
     }
 }
+
+/* YILBASI-BASLA
+   Yılbaşı teması: her şey <html class="theme-newyear"> sınıfına bağlıdır (giriş sonrası auth.js ekler).
+   Renkler tema değişkenlerinden gelir (--color-primary*), bu yüzden beş temada da uyumludur. */
+.ny-title-icon {
+    display: none;
+}
+
+.ny-logo {
+    position: relative;
+    display: flex;
+    flex: none;
+}
+
+.theme-newyear .ny-logo::after {
+    content: "";
+    position: absolute;
+    top: -10px;
+    left: -7px;
+    width: 17px;
+    height: 17px;
+    background: url("../logo/hat.svg") center / contain no-repeat;
+    transform: rotate(-18deg);
+    pointer-events: none;
+}
+
+.theme-newyear .ny-title-icon {
+    display: inline-block;
+    flex: none;
+    width: 1em;
+    height: 1em;
+    margin-right: 8px;
+    font-size: 26px;
+    vertical-align: -0.15em;
+    color: var(--color-primary);
+}
+
+.theme-newyear .page-header-titlerow .ny-title-icon {
+    margin-right: 0;
+}
+
+@media (max-width: 880px) {
+    .theme-newyear .ny-title-icon {
+        font-size: 22px;
+    }
+}
+
+.ny-snow {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.theme-newyear body::after {
+    content: "";
+    position: fixed;
+    top: env(safe-area-inset-top, 0px);
+    right: 0;
+    left: 0;
+    z-index: 85;
+    height: 12px;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 12px 7px, var(--color-primary) 0 3px, transparent 3.6px) 0 0 / 72px 12px repeat-x,
+        radial-gradient(circle at 36px 7px, #f2b134 0 3px, transparent 3.6px) 0 0 / 72px 12px repeat-x,
+        radial-gradient(circle at 60px 7px, var(--color-primary-active) 0 3px, transparent 3.6px) 0 0 / 72px 12px repeat-x,
+        linear-gradient(var(--color-text-secondary), var(--color-text-secondary)) 0 2px / 100% 1px no-repeat;
+    opacity: 0.9;
+    animation: ny-glow 4s ease-in-out infinite;
+}
+
+@keyframes ny-glow {
+    0%,
+    100% {
+        opacity: 0.75;
+    }
+    50% {
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .theme-newyear body::after {
+        animation: none;
+    }
+}
+/* YILBASI-BITIS */

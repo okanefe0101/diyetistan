@@ -80,7 +80,7 @@ index.html
  ├─ assets/js/sidebar.js?v=N
  └─ assets/js/auth.js?v=N   (index.html içindeki <script> satırı)
       └─ buildScripts() listesi (auth.js içinde):
-           storage.js?v=N, database.js?v=N, charts.js?v=N,
+           storage.js?v=N, database.js?v=N, charts.js?v=N, snow.js?v=N (yılbaşı, geçici),
            admin.js?v=N (yalnızca admin), app.js?v=N,
            notifications.js?v=N, presence.js?v=N, feedback.js?v=N, friends.js?v=N
 
@@ -261,3 +261,20 @@ Otomatik günlük kalori önerisinde "hedef süre" artık her hesapta baştan sa
 - Gelen/giden istek kartları koşullu göründüğü için (istek yoksa DOM'da yok) ayrı adım yapılmadı.
 - Yalnızca `app.js` içindeki `TOUR_GROUPS` değişti; yeni SQL, RPC ya da tablo yok.
 - **Sürüm kaydı (build 93):** `app.js?v` 40 (`auth.js` listesinde), `auth.js?v` 92 (`index.html`), `DIYETISTAN_BUILD` ve `version.json` 93.
+
+---
+
+# Yılbaşı ekleri (GEÇİCİ – 15 Ocak civarı tamamen kaldırılacak)
+
+Hepsi `<html class="theme-newyear">` sınıfına bağlıdır. Sınıfı `auth.js` `start()` içinde giriş sonrası ekler (giriş ekranı etkilenmez).
+Kaldırırken `YILBASI-BASLA` ... `YILBASI-BITIS` işaretlerini ara.
+
+| Parça | Nerede |
+| --- | --- |
+| Sınıfı ekleyen kod | `assets/js/auth.js` (YILBASI işaretli blok) ve `buildScripts()` içindeki `snow.js?v=1` |
+| CSS | `assets/css/style.css` sonundaki YILBASI bloğu (`.ny-*`, `.theme-newyear ...`, `@keyframes ny-glow`) |
+| Noel şapkası | `assets/logo/hat.svg`; `index.html`'de iki logo `<span class="ny-logo">` içine alındı (`app-topbar-logo`, `app-sidebar-brand-logo`) |
+| Kar | `assets/js/snow.js` (canvas `.ny-snow` kendini ekler/kaldırır) |
+| Işık dizisi | yalnızca CSS: `.theme-newyear body::after` |
+| Başlık ikonları | `index.html`'de 5 adet `<svg class="ny-title-icon ...">` (Genel Bakış, Günlük, Kilo, Raporlar, Ayarlar); `sprite.svg` içinde `ny-tree`, `ny-cocoa`, `ny-gift`, `ny-star`, `ny-snowflake` (YILBASI işaretli) |
+| Sprite sürümü | `index.html`'deki tüm `sprite.svg?v=` 5'e çıkarıldı (JS dosyalarındaki eski numaralar yılbaşı ikonlarını kullanmadığı için aynı kaldı) |

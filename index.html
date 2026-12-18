@@ -39,13 +39,13 @@
             Yalnızca yorum satırı değişse bile yukarıdaki maddeler geçerlidir (dosya değişti sayılır).
             Tam anlatım: README.md ("SÜRÜM KURALI"). Otomatik kontrol: python3 tools/surum-kontrol.py <YENİ> <SON_YAYIN> (hata verirse YAYINLAMA).
         -->
-        <script>window.DIYETISTAN_BUILD = 93;</script>
+        <script>window.DIYETISTAN_BUILD = 94;</script>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
         <!-- ÖNEMLİ: Bir CSS dosyası değişirse aşağıdaki ?v=N numarasını artır. Ardından DIYETISTAN_BUILD ve version.json "build" sayısını da artır (yukarıdaki kurala bak). -->
         <link rel="stylesheet" href="assets/css/reset.css?v=1" />
-        <link rel="stylesheet" href="assets/css/style.css?v=48" />
+        <link rel="stylesheet" href="assets/css/style.css?v=49" />
         <link rel="stylesheet" href="assets/css/auth.css?v=2" />
     </head>
     <body class="auth-locked">
@@ -58,9 +58,9 @@
                         <p class="auth-panel-tagline">Kilonu, öğünlerini ve hedeflerini tek yerden takip et.</p>
                     </div>
                     <ul class="auth-panel-points">
-                        <li><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-chart-line-data-01"></use></svg>Günlük kalori ve kilo takibi</li>
-                        <li><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-chart"></use></svg>Grafikler ve ilerleme raporları</li>
-                        <li><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-cloud-check"></use></svg>Bulutla otomatik yedekleme</li>
+                        <li><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-chart-line-data-01"></use></svg>Günlük kalori ve kilo takibi</li>
+                        <li><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-chart"></use></svg>Grafikler ve ilerleme raporları</li>
+                        <li><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-cloud-check"></use></svg>Bulutla otomatik yedekleme</li>
                     </ul>
                 </div>
                 <div class="auth-card">
@@ -72,7 +72,7 @@
                         <label class="auth-field">
                             <span class="auth-label">Kullanıcı Adı</span>
                             <span class="auth-input-wrap">
-                                <svg class="auth-input-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-user"></use></svg>
+                                <svg class="auth-input-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-user"></use></svg>
                                 <input
                                     class="auth-input"
                                     id="auth-user"
@@ -87,7 +87,7 @@
                         <label class="auth-field">
                             <span class="auth-label">Şifre</span>
                             <span class="auth-input-wrap">
-                                <svg class="auth-input-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-lock"></use></svg>
+                                <svg class="auth-input-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-lock"></use></svg>
                                 <input
                                     class="auth-input"
                                     id="auth-pass"
@@ -101,14 +101,14 @@
                                     type="button"
                                     aria-label="Şifreyi göster"
                                     aria-pressed="false">
-                                    <svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-view"></use></svg>
+                                    <svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-view"></use></svg>
                                 </button>
                             </span>
                         </label>
                         <p class="auth-error" id="auth-error" role="alert" hidden></p>
                         <button class="auth-button" id="auth-submit" type="submit">
                             <span class="auth-button-label">Giriş yap</span>
-                            <svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-arrow-right-01"></use></svg>
+                            <svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-arrow-right-01"></use></svg>
                         </button>
                         <div class="auth-support">
                             <span>Destek:</span>
@@ -120,7 +120,8 @@
             </div>
         </div>
         <div class="app">
-            <header class="app-topbar">
+            <!-- YILBASI: .ny-logo ve .ny-title-icon öğeleri yılbaşı temasına aittir (kaldırırken "ny-" ara; ayrıntı README sonu) -->
+                <header class="app-topbar">
                 <button
                     class="button button--secondary button--icon app-topbar-toggle"
                     type="button"
@@ -128,47 +129,47 @@
                     aria-controls="app-sidebar"
                     aria-expanded="false"
                     aria-label="Menüyü aç">
-                    <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-menu-01"></use></svg>
+                    <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-menu-01"></use></svg>
                 </button>
-                <img class="app-topbar-logo" src="assets/logo/logo-green.svg" alt="" />
+                <span class="ny-logo"><img class="app-topbar-logo" src="assets/logo/logo-green.svg" alt="" /></span>
                 <span class="app-topbar-title">Diyetistan</span>
                 <button class="streak-badge" type="button" data-streak aria-haspopup="true" aria-expanded="false" hidden>
-                    <svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-fire"></use></svg>
+                    <svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-fire"></use></svg>
                     <span data-streak-count>0</span>
                 </button>
             </header>
             <div class="app-sidebar-backdrop" data-sidebar-close aria-hidden="true"></div>
             <aside class="app-sidebar" id="app-sidebar">
                 <div class="app-sidebar-brand">
-                    <img class="app-sidebar-brand-logo" src="assets/logo/logo-green.svg" alt="" />
+                    <span class="ny-logo"><img class="app-sidebar-brand-logo" src="assets/logo/logo-green.svg" alt="" /></span>
                     <span class="app-sidebar-brand-name">Diyetistan</span>
                     <button
                         class="button button--secondary button--icon app-sidebar-close"
                         type="button"
                         data-sidebar-close
                         aria-label="Menüyü kapat">
-                        <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-cancel-01"></use></svg>
+                        <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-cancel-01"></use></svg>
                     </button>
                 </div>
                 <nav class="app-sidebar-nav" aria-label="Ana menü">
                     <a class="app-sidebar-nav-link" href="#overview" data-nav="overview" data-icon="overview">
-                        <svg class="app-sidebar-nav-link-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-dashboard-square-02"></use></svg>
+                        <svg class="app-sidebar-nav-link-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-dashboard-square-02"></use></svg>
                         <span class="app-sidebar-nav-link-label">Genel Bakış</span>
                     </a>
                     <a class="app-sidebar-nav-link" href="#daily" data-nav="daily" data-icon="daily">
-                        <svg class="app-sidebar-nav-link-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-calendar-03"></use></svg>
+                        <svg class="app-sidebar-nav-link-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-calendar-03"></use></svg>
                         <span class="app-sidebar-nav-link-label">Günlük Kayıtlar</span>
                     </a>
                     <a class="app-sidebar-nav-link" href="#weight" data-nav="weight" data-icon="weight">
-                        <svg class="app-sidebar-nav-link-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-weight-scale"></use></svg>
+                        <svg class="app-sidebar-nav-link-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-weight-scale"></use></svg>
                         <span class="app-sidebar-nav-link-label">Kilo Takibi</span>
                     </a>
                     <a class="app-sidebar-nav-link" href="#reports" data-nav="reports" data-icon="reports">
-                        <svg class="app-sidebar-nav-link-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-chart"></use></svg>
+                        <svg class="app-sidebar-nav-link-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-chart"></use></svg>
                         <span class="app-sidebar-nav-link-label">Raporlar</span>
                     </a>
                     <a class="app-sidebar-nav-link" href="#settings" data-nav="settings" data-icon="settings">
-                        <svg class="app-sidebar-nav-link-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-settings-01"></use></svg>
+                        <svg class="app-sidebar-nav-link-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-settings-01"></use></svg>
                         <span class="app-sidebar-nav-link-label">Ayarlar</span>
                     </a>
                 </nav>
@@ -182,7 +183,7 @@
 
             <main class="app-main">
                 <div class="alert-banner" data-alert hidden role="alert">
-                    <svg class="alert-banner-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-alert-circle"></use></svg>
+                    <svg class="alert-banner-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-alert-circle"></use></svg>
                     <p class="alert-banner-message" data-alert-message></p>
                 </div>
 
@@ -191,9 +192,10 @@
                     <header class="page-header">
                         <div class="page-header-text">
                             <div class="page-header-titlerow">
+                                <svg class="ny-title-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#ny-tree"></use></svg>
                                 <h1 class="page-header-title" data-bind="greeting">Merhaba</h1>
                                 <button class="streak-badge streak-badge--title" type="button" data-streak aria-haspopup="true" aria-expanded="false" hidden>
-                                    <svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-fire"></use></svg>
+                                    <svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-fire"></use></svg>
                                     <span data-streak-count>0</span><span>gün seri</span>
                                 </button>
                             </div>
@@ -206,7 +208,7 @@
                                     type="button"
                                     data-action="date-prev"
                                     aria-label="Önceki gün">
-                                    <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-arrow-left-01"></use></svg>
+                                    <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-arrow-left-01"></use></svg>
                                 </button>
                                 <input class="date-picker-input" type="date" data-date-input aria-label="Tarih" />
                                 <button
@@ -214,7 +216,7 @@
                                     type="button"
                                     data-action="date-next"
                                     aria-label="Sonraki gün">
-                                    <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-arrow-right-01"></use></svg>
+                                    <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-arrow-right-01"></use></svg>
                                 </button>
                                 <button class="button button--secondary" type="button" data-action="date-today">
                                     <span class="button-label">Bugün</span>
@@ -227,7 +229,7 @@
                     <div class="overview-page-summary">
                         <article class="summary-card">
                             <header class="summary-card-header">
-                                <svg class="summary-card-header-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-weight-scale"></use></svg>
+                                <svg class="summary-card-header-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-weight-scale"></use></svg>
                                 <h2 class="summary-card-header-title">Mevcut Kilo</h2>
                             </header>
                             <p class="summary-card-value" data-bind="currentWeight">—</p>
@@ -235,7 +237,7 @@
                         </article>
                         <article class="summary-card">
                             <header class="summary-card-header">
-                                <svg class="summary-card-header-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-target-01"></use></svg>
+                                <svg class="summary-card-header-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-target-01"></use></svg>
                                 <h2 class="summary-card-header-title">Hedef Kilo</h2>
                             </header>
                             <p class="summary-card-value" data-bind="targetWeight">—</p>
@@ -243,7 +245,7 @@
                         </article>
                         <article class="summary-card">
                             <header class="summary-card-header">
-                                <svg class="summary-card-header-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-limitation"></use></svg>
+                                <svg class="summary-card-header-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-limitation"></use></svg>
                                 <h2 class="summary-card-header-title">Hedefe Ulaşma Oranı</h2>
                             </header>
                             <div class="summary-card-donut">
@@ -253,7 +255,7 @@
                         </article>
                         <article class="summary-card">
                             <header class="summary-card-header">
-                                <svg class="summary-card-header-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-fire-02"></use></svg>
+                                <svg class="summary-card-header-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-fire-02"></use></svg>
                                 <h2 class="summary-card-header-title">Günlük Kalori</h2>
                             </header>
                             <p class="summary-card-value">
@@ -272,7 +274,7 @@
                                     aria-expanded="false"
                                     aria-controls="macroMorePopover"
                                 >
-                                    <span>Makro detayı</span><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-arrow-down-01"></use></svg>
+                                    <span>Makro detayı</span><svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-arrow-down-01"></use></svg>
                                 </button>
                                 <div
                                     class="summary-card-macro-more-popover"
@@ -350,7 +352,7 @@
                                             <svg
                                                 class="overview-motivation-hero-badge icon"
                                                 data-bind-icon="motivationIcon"
-                                                aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-rocket-01"></use></svg>
+                                                aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-rocket-01"></use></svg>
                                             <div class="overview-motivation-hero-text">
                                                 <p class="overview-motivation-remaining" data-bind="motivationRemaining">—</p>
                                                 <p class="overview-motivation-stage" data-bind="motivationStage"></p>
@@ -375,7 +377,7 @@
                                 <div class="card-body">
                                     <div class="overview-forecast">
                                         <div class="overview-forecast-hero">
-                                            <svg class="overview-forecast-hero-badge icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-calendar-clock"></use></svg>
+                                            <svg class="overview-forecast-hero-badge icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-calendar-clock"></use></svg>
                                             <div class="overview-forecast-hero-text">
                                                 <p class="overview-forecast-value" data-bind="forecastValue">—</p>
                                                 <p class="overview-forecast-change" data-bind="forecastChange"></p>
@@ -408,7 +410,7 @@
                                 <div class="card-body">
                                     <div class="overview-bmi">
                                         <div class="overview-bmi-hero">
-                                            <svg class="overview-bmi-hero-badge icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-heart-pulse"></use></svg>
+                                            <svg class="overview-bmi-hero-badge icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-heart-pulse"></use></svg>
                                             <div class="overview-bmi-hero-text">
                                                 <p class="overview-bmi-value" data-bind="bmiValue">—</p>
                                                 <p class="overview-bmi-status" data-bind="bmiStatus"></p>
@@ -446,9 +448,10 @@
                     <header class="page-header">
                         <div class="page-header-text">
                             <div class="page-header-titlerow">
+                                <svg class="ny-title-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#ny-cocoa"></use></svg>
                                 <h1 class="page-header-title">Günlük Kayıtlar</h1>
                                 <button class="streak-badge streak-badge--title" type="button" data-streak aria-haspopup="true" aria-expanded="false" hidden>
-                                    <svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-fire"></use></svg>
+                                    <svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-fire"></use></svg>
                                     <span data-streak-count>0</span><span>gün seri</span>
                                 </button>
                             </div>
@@ -461,7 +464,7 @@
                                     type="button"
                                     data-action="date-prev"
                                     aria-label="Önceki gün">
-                                    <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-arrow-left-01"></use></svg>
+                                    <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-arrow-left-01"></use></svg>
                                 </button>
                                 <input class="date-picker-input" type="date" data-date-input aria-label="Tarih" />
                                 <button
@@ -469,7 +472,7 @@
                                     type="button"
                                     data-action="date-next"
                                     aria-label="Sonraki gün">
-                                    <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-arrow-right-01"></use></svg>
+                                    <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-arrow-right-01"></use></svg>
                                 </button>
                                 <button class="button button--secondary" type="button" data-action="date-today">
                                     <span class="button-label">Bugün</span>
@@ -505,9 +508,9 @@
                                                 data-action="template-menu"
                                                 aria-haspopup="menu"
                                                 aria-expanded="false">
-                                                <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-layout-template"></use></svg
+                                                <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-layout-template"></use></svg
                                                 ><span class="button-label">Şablon</span
-                                                ><svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-arrow-down-01"></use></svg>
+                                                ><svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-arrow-down-01"></use></svg>
                                             </button>
                                             <ul class="meal-card-template-menu" role="menu" hidden></ul>
                                         </div>
@@ -517,7 +520,7 @@
                                             <span class="field-label">Yediklerin</span>
                                             <ul class="meal-card-foods-list" data-foods-list></ul>
                                             <button class="button button--secondary" type="button" data-action="food-add">
-                                                <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-add-01"></use></svg
+                                                <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-add-01"></use></svg
                                                 ><span class="button-label">Yemek ekle</span>
                                             </button>
                                         </div>
@@ -554,7 +557,7 @@
                                 <div class="card-body">
                                     <div class="water">
                                         <p class="water-value">
-                                            <svg class="water-value-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-glass-water"></use></svg
+                                            <svg class="water-value-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-glass-water"></use></svg
                                             ><span data-bind="waterValue">0 L</span>
                                         </p>
                                         <p class="water-target" data-bind="waterTarget"></p>
@@ -565,7 +568,7 @@
                                                 type="button"
                                                 data-action="water-minus"
                                                 aria-label="250 ml azalt">
-                                                <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-remove-01"></use></svg>
+                                                <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-remove-01"></use></svg>
                                             </button>
                                             <label class="field water-controls-field"
                                                 ><span class="field-label">Manuel giriş (ml)</span
@@ -583,7 +586,7 @@
                                                 type="button"
                                                 data-action="water-plus"
                                                 aria-label="250 ml ekle">
-                                                <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-add-01"></use></svg>
+                                                <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-add-01"></use></svg>
                                             </button>
                                         </div>
                                         <p class="water-hint">Artı ve eksi düğmeleri 250 ml değiştirir.</p>
@@ -596,7 +599,7 @@
                                 <div class="card-body">
                                     <div class="coffee">
                                         <p class="coffee-value">
-                                            <svg class="coffee-value-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-coffee-02"></use></svg
+                                            <svg class="coffee-value-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-coffee-02"></use></svg
                                             ><span data-bind="coffeeValue">0 tatlı kaşığı</span>
                                         </p>
                                         <p class="coffee-calories" data-bind="coffeeCalories">0 kcal</p>
@@ -606,7 +609,7 @@
                                                 type="button"
                                                 data-action="coffee-minus"
                                                 aria-label="1 tatlı kaşığı azalt">
-                                                <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-remove-01"></use></svg>
+                                                <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-remove-01"></use></svg>
                                             </button>
                                             <label class="field coffee-controls-field"
                                                 ><span class="field-label">Kahve (tatlı kaşığı)</span
@@ -624,7 +627,7 @@
                                                 type="button"
                                                 data-action="coffee-plus"
                                                 aria-label="1 tatlı kaşığı ekle">
-                                                <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-add-01"></use></svg>
+                                                <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-add-01"></use></svg>
                                             </button>
                                         </div>
                                         <div class="coffee-controls">
@@ -633,7 +636,7 @@
                                                 type="button"
                                                 data-action="milk-minus"
                                                 aria-label="50 ml süt azalt">
-                                                <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-remove-01"></use></svg>
+                                                <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-remove-01"></use></svg>
                                             </button>
                                             <label class="field coffee-controls-field"
                                                 ><span class="field-label">Laktozsuz süt (ml)</span
@@ -651,7 +654,7 @@
                                                 type="button"
                                                 data-action="milk-plus"
                                                 aria-label="50 ml süt ekle">
-                                                <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-add-01"></use></svg>
+                                                <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-add-01"></use></svg>
                                             </button>
                                         </div>
                                         <p class="coffee-hint">Kahve düğmeleri 1 tatlı kaşığı, süt düğmeleri 50 ml değiştirir.</p>
@@ -687,9 +690,10 @@
                     <header class="page-header">
                         <div class="page-header-text">
                             <div class="page-header-titlerow">
+                                <svg class="ny-title-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#ny-gift"></use></svg>
                                 <h1 class="page-header-title">Kilo Takibi</h1>
                                 <button class="streak-badge streak-badge--title" type="button" data-streak aria-haspopup="true" aria-expanded="false" hidden>
-                                    <svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-fire"></use></svg>
+                                    <svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-fire"></use></svg>
                                     <span data-streak-count>0</span><span>gün seri</span>
                                 </button>
                             </div>
@@ -748,7 +752,7 @@
                                     /></label>
                                     <div class="entry-form-actions">
                                         <button class="button button--primary" type="submit">
-                                            <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-add-01"></use></svg
+                                            <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-add-01"></use></svg
                                             ><span class="button-label" data-submit-label>Ekle</span>
                                         </button>
                                         <button class="button button--secondary" type="button" data-action="weight-cancel" hidden>
@@ -767,9 +771,10 @@
                     <header class="page-header">
                         <div class="page-header-text">
                             <div class="page-header-titlerow">
+                                <svg class="ny-title-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#ny-star"></use></svg>
                                 <h1 class="page-header-title">Raporlar</h1>
                                 <button class="streak-badge streak-badge--title" type="button" data-streak aria-haspopup="true" aria-expanded="false" hidden>
-                                    <svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-fire"></use></svg>
+                                    <svg class="icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-fire"></use></svg>
                                     <span data-streak-count>0</span><span>gün seri</span>
                                 </button>
                             </div>
@@ -892,7 +897,7 @@
                 <section class="settings-page" data-page-section="settings" hidden>
                     <header class="page-header">
                         <div class="page-header-text">
-                            <h1 class="page-header-title">Ayarlar</h1>
+                            <h1 class="page-header-title"><svg class="ny-title-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#ny-snowflake"></use></svg>Ayarlar</h1>
                             <p class="page-header-description">Kişisel bilgilerini, hedeflerini ve verilerini yönet.</p>
                         </div>
                     </header>
@@ -1051,7 +1056,7 @@
 
                         <div class="settings-page-actions">
                             <button class="button button--primary" type="submit">
-                                <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-floppy-disk"></use></svg
+                                <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-floppy-disk"></use></svg
                                 ><span class="button-label">Ayarları Kaydet</span>
                             </button>
                         </div>
@@ -1067,7 +1072,7 @@
                                     </p>
                                     <div class="settings-data-buttons">
                                         <button class="button button--secondary" type="button" data-action="product-show">
-                                            <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-list"></use></svg
+                                            <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-list"></use></svg
                                             ><span class="button-label">Yemekleri Göster</span>
                                         </button>
                                     </div>
@@ -1110,7 +1115,7 @@
                                 <p class="feedback-status" data-feedback-status role="status" hidden></p>
                                 <div class="feedback-actions">
                                     <button class="button button--primary" type="button" data-feedback-send>
-                                        <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-sent"></use></svg
+                                        <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-sent"></use></svg
                                         ><span class="button-label">Gönder</span>
                                     </button>
                                 </div>
@@ -1128,15 +1133,15 @@
                                     </p>
                                     <div class="settings-data-buttons">
                                         <button class="button button--secondary" type="button" data-action="export-json">
-                                            <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-download-01"></use></svg
+                                            <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-download-01"></use></svg
                                             ><span class="button-label">JSON Dışa Aktar (Yedekle)</span>
                                         </button>
                                         <button class="button button--secondary" type="button" data-action="import-json">
-                                            <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-upload-01"></use></svg
+                                            <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-upload-01"></use></svg
                                             ><span class="button-label">JSON İçe Aktar (Geri Yükle)</span>
                                         </button>
                                         <button class="button button--secondary" type="button" data-action="export-csv">
-                                            <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-file-export"></use></svg
+                                            <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-file-export"></use></svg
                                             ><span class="button-label">CSV Dışa Aktar</span>
                                         </button>
                                         <input
@@ -1153,7 +1158,7 @@
                                     </p>
                                     <div class="settings-data-buttons">
                                         <button class="button button--danger" type="button" data-action="reset-data">
-                                            <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-refresh"></use></svg
+                                            <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-refresh"></use></svg
                                             ><span class="button-label">Verileri Sıfırla</span>
                                         </button>
                                     </div>
@@ -1305,7 +1310,7 @@
         <div class="tour" hidden>
             <div class="tour-spotlight"></div>
             <section class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-card-title">
-                <svg class="tour-card-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=3#hi-calendar-02"></use></svg>
+                <svg class="tour-card-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=5#hi-calendar-02"></use></svg>
                 <h2 class="tour-card-title" id="tour-card-title"></h2>
                 <p class="tour-card-text"></p>
                 <div class="tour-card-footer">
@@ -1333,7 +1338,7 @@
         <script src="assets/js/update.js?v=13"></script>
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
         <script src="assets/js/config.js?v=3"></script>
-        <script src="assets/js/auth.js?v=92"></script>
+        <script src="assets/js/auth.js?v=93"></script>
         <script src="assets/js/sidebar.js?v=3"></script>
     </body>
 </html>
