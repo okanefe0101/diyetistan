@@ -14,6 +14,11 @@
    açıksa tüm arkadaşlara görünür; kişi bazlı ayar yoktur. Karşılıklıdır: iki taraf da açıksa görünür.
    rpc: list_friends_presence, set_share_master. Bu RPC'ler yoksa ya da başarısızsa Paylaşım kartı ve
    çevrimiçi yazısı hiç görünmez, liste eskisi gibi çalışır.
+   Bugünkü yemekler (7. adım): iki genel anahtar (yemekler, kaloriler; varsayılan kapalı, karşılıklı). rpc:
+   get_share_settings, set_share_today, get_friend_today. Arkadaş satırındaki "Bugün" düğmesi, kullanıcının kendi
+   izinlerinden en az biri açıksa görünür; salt okunur pencere yalnızca bugünün kaydını sunucudan ister (tarih
+   parametresi yoktur). Karşı tarafın iznini istemci bilmez; sunucu "not_shared" döner ve mesaj hangi tarafın
+   kapalı olduğunu belli etmez. RPC'ler yoksa/hatalıysa yeni anahtarlar ve düğme görünmez.
 ========================================================================== */
 (function (global) {
     "use strict";
@@ -33,6 +38,9 @@
         cancelId: "p_id",
         removeId: "p_id",
         masterOnline: "p_online",
+        shareCalories: "p_calories",
+        shareMeals: "p_meals",
+        todayId: "p_friendship_id",
     };
     var GENERIC = "İşlem tamamlanamadı. Lütfen tekrar dene.";
     var LOAD_ERROR = "Liste yüklenemedi. Lütfen tekrar dene.";
@@ -60,6 +68,12 @@
     var presenceKey = "";
     var presenceSeq = 0;
     var shareBusy = false;
+    var shareSet = null; // { calories: bool, meals: bool }; null: yok (anahtarlar ve "Bugün" düğmesi gizli)
+    var shareSetSeq = 0;
+    var todayDlg = null;
+    var todayTitleEl = null;
+    var todayBodyEl = null;
+    var todaySeq = 0;
 
     /* ---------- Yardımcılar ---------- */
     function el(tag, cls, text) {
@@ -202,6 +216,7 @@
     function load() {
         var mine = ++seq;
         loadPresence();
+        loadShareSettings();
         sb.client.rpc("list_friends_overview").then(
             function (res) {
                 if (mine !== seq) {
@@ -370,6 +385,31 @@
         }
     }
 
+    function loadShareSettings() {
+        var mine = ++shareSetSeq;
+        try {
+            sb.client.rpc("get_share_settings").then(
+                function (res) {
+                    if (mine !== shareSetSeq) {
+                        return;
+                    }
+                    var d = res && !res.error ? unwrap(res) : null;
+                    if (!d || d.ok !== true || typeof d.share_calories !== "boolean" || typeof d.share_meals !== "boolean") {
+                        return; // eski bilgi kalır; hiç gelmediyse yeni alanlar gizli kalır
+                    }
+                    var changed = !shareSet || shareSet.calories !== d.share_calories || shareSet.meals !== d.share_meals;
+                    shareSet = { calories: d.share_calories, meals: d.share_meals };
+                    if (changed) {
+                        draw();
+                    }
+                },
+                function () {}
+            );
+        } catch (e) {
+            /* eski bilgi kalır */
+        }
+    }
+
     // Paylaşım ayarı kaydeder; done(ok) sonucu bildirir, ardından durum sunucudan tazelenir.
     function callShare(fn, params, done) {
         if (shareBusy) {
@@ -389,6 +429,7 @@
             }
             done(ok);
             loadPresence();
+            loadShareSettings();
         }
         try {
             sb.client.rpc(fn, params).then(
@@ -421,15 +462,64 @@
 
     function shareCard() {
         var c = card("Paylaşım");
-        c.body.appendChild(
-            el(
-                "p",
-                "card-note",
-                "Çevrimiçi durumun varsayılan olarak kimseye gösterilmez. Açarsan tüm arkadaşların görebilir. Karşılıklıdır: durumunu paylaşmayan, arkadaşlarının durumunu da göremez."
-            )
-        );
-        var sw = makeSwitch("Çevrimiçi durumumu paylaş");
-        sw.input.checked = presence.master;
+        if (presence) {
+            c.body.appendChild(
+                el(
+                    "p",
+                    "card-note",
+                    "Çevrimiçi durumun varsayılan olarak kimseye gösterilmez. Açarsan tüm arkadaşların görebilir. Karşılıklıdır: durumunu paylaşmayan, arkadaşlarının durumunu da göremez."
+                )
+            );
+            var sw = makeSwitch("Çevrimiçi durumumu paylaş");
+            sw.input.checked = presence.master;
+            sw.input.disabled = shareBusy;
+            sw.input.addEventListener("change", function () {
+                var on = sw.input.checked;
+                if (shareBusy) {
+                    sw.input.checked = !on;
+                    return;
+                }
+                sw.input.disabled = true;
+                var params = {};
+                params[ARGS.masterOnline] = on;
+                callShare("set_share_master", params, function (ok) {
+                    if (!ok) {
+                        sw.input.checked = !on;
+                    } else {
+                        toast(on ? "Çevrimiçi durumun arkadaşlarına görünür." : "Çevrimiçi durumun kimseye görünmez.", "success");
+                    }
+                    sw.input.disabled = false;
+                });
+            });
+            c.body.appendChild(sw.root);
+        }
+        if (shareSet) {
+            var box = el("div", "share-group");
+            box.appendChild(
+                el(
+                    "p",
+                    "card-note",
+                    "Bugünkü yemekleri ve kaloriyi paylaşmak için iki anahtar vardır; ikisi de varsayılan olarak kapalıdır. Karşılıklıdır: ikiniz de açıksa görünür. Yalnızca bugünün kaydı paylaşılır, geçmiş günler asla."
+                )
+            );
+            box.appendChild(todaySwitch("Bugünkü yemeklerimi paylaş", "meals", "Açarsan, ikiniz de açıksa, arkadaşların yalnızca bugünkü yemeklerini (ara öğünler dahil) görür."));
+            box.appendChild(
+                todaySwitch(
+                    "Bugünkü kalorilerimi paylaş",
+                    "calories",
+                    "Açarsan, ikiniz de açıksa, arkadaşların günlük toplam kalorini görür. Yemeklerini de paylaşıyorsan öğün başına kaloriyi de görür."
+                )
+            );
+            c.body.appendChild(box);
+        }
+        return c.root;
+    }
+
+    // Bugünkü paylaşım anahtarı. key: "meals" | "calories". Her değişiklikte iki değer birlikte yazılır.
+    function todaySwitch(text, key, note) {
+        var wrap = el("div", "share-item");
+        var sw = makeSwitch(text);
+        sw.input.checked = !!shareSet[key];
         sw.input.disabled = shareBusy;
         sw.input.addEventListener("change", function () {
             var on = sw.input.checked;
@@ -438,19 +528,181 @@
                 return;
             }
             sw.input.disabled = true;
+            var next = { calories: shareSet.calories, meals: shareSet.meals };
+            next[key] = on;
             var params = {};
-            params[ARGS.masterOnline] = on;
-            callShare("set_share_master", params, function (ok) {
+            params[ARGS.shareCalories] = next.calories;
+            params[ARGS.shareMeals] = next.meals;
+            callShare("set_share_today", params, function (ok) {
                 if (!ok) {
                     sw.input.checked = !on;
-                } else {
-                    toast(on ? "Çevrimiçi durumun arkadaşlarına görünür." : "Çevrimiçi durumun kimseye görünmez.", "success");
+                    sw.input.disabled = false;
+                    return;
                 }
-                sw.input.disabled = false;
+                shareSet = next;
+                toast(
+                    key === "meals"
+                        ? on ? "Bugünkü yemeklerin paylaşıma açıldı." : "Bugünkü yemeklerin paylaşılmıyor."
+                        : on ? "Bugünkü kalorin paylaşıma açıldı." : "Bugünkü kalorin paylaşılmıyor.",
+                    "success"
+                );
+                draw();
             });
         });
-        c.body.appendChild(sw.root);
-        return c.root;
+        wrap.appendChild(sw.root);
+        wrap.appendChild(el("p", "share-item-note", note));
+        return wrap;
+    }
+
+    /* ---------- Bugün penceresi (salt okunur) ---------- */
+    function fmtKcal(n) {
+        return Number(n).toLocaleString("tr-TR", { maximumFractionDigits: 0 }) + " kcal";
+    }
+
+    function isNum(v) {
+        return typeof v === "number" && isFinite(v);
+    }
+
+    function ensureTodayDialog() {
+        if (todayDlg) {
+            return todayDlg;
+        }
+        var d = el("dialog", "confirm-dialog today-dialog");
+        var form = el("form", "confirm-dialog-form");
+        form.method = "dialog";
+        todayTitleEl = el("h2", "confirm-dialog-title", "Bugün");
+        todayBodyEl = el("div", "today-body");
+        var actions = el("div", "confirm-dialog-actions");
+        var close = el("button", "button button--secondary");
+        close.type = "submit";
+        close.value = "close";
+        close.appendChild(el("span", "button-label", "Kapat"));
+        actions.appendChild(close);
+        form.appendChild(todayTitleEl);
+        form.appendChild(todayBodyEl);
+        form.appendChild(actions);
+        d.appendChild(form);
+        d.addEventListener("close", function () {
+            todaySeq++; // uçuştaki cevap kapanmış pencereyi çizmesin
+            todayBodyEl.textContent = "";
+        });
+        doc.body.appendChild(d);
+        todayDlg = d;
+        return d;
+    }
+
+    function todayNote(text) {
+        todayBodyEl.textContent = "";
+        todayBodyEl.appendChild(el("p", "card-note today-note", text));
+    }
+
+    function foodsList(foods, showCal) {
+        var ul = el("ul", "today-foods");
+        list(foods).forEach(function (f) {
+            var name = String((f && f.name) || "").trim() || "Adsız";
+            var li = el("li", "today-food");
+            li.appendChild(el("span", "today-food-name", name));
+            if (showCal && f && isNum(f.calories)) {
+                li.appendChild(el("span", "today-kcal", fmtKcal(f.calories)));
+            }
+            ul.appendChild(li);
+        });
+        return ul;
+    }
+
+    function renderToday(r) {
+        if (!r) {
+            todayNote("Yüklenemedi. Lütfen tekrar dene.");
+            return;
+        }
+        if (r.ok !== true) {
+            todayNote(String(r.message || "Bulunamadı."));
+            return;
+        }
+        if (r.code === "not_shared") {
+            todayNote("Bugünü görmek için ikinizin de ilgili paylaşımı açması gerekir.");
+            return;
+        }
+        var showMeals = r.show_meals === true;
+        var showCal = r.show_calories === true;
+        todayBodyEl.textContent = "";
+        if (showMeals) {
+            var groups = [
+                ["Öğünler", "Öğün", list(r.meals)],
+                ["Ara öğünler", "Ara öğün", list(r.snacks)],
+            ];
+            var any = false;
+            groups.forEach(function (g) {
+                if (!g[2].length) {
+                    return;
+                }
+                any = true;
+                var sec = el("section", "today-section");
+                sec.appendChild(el("h3", "today-heading", g[0]));
+                g[2].forEach(function (m, i) {
+                    var box = el("div", "today-meal");
+                    var head = el("div", "today-meal-head");
+                    head.appendChild(el("span", "today-meal-title", g[1] + " " + (i + 1)));
+                    if (showCal && m && isNum(m.calories)) {
+                        head.appendChild(el("span", "today-kcal", fmtKcal(m.calories)));
+                    }
+                    box.appendChild(head);
+                    var foods = list(m && m.foods);
+                    if (foods.length) {
+                        box.appendChild(foodsList(foods, showCal));
+                    } else {
+                        box.appendChild(el("p", "card-note today-empty", "Yemek girilmemiş."));
+                    }
+                    sec.appendChild(box);
+                });
+                todayBodyEl.appendChild(sec);
+            });
+            if (!any) {
+                todayBodyEl.appendChild(el("p", "card-note today-note", "Bugün henüz yemek girilmemiş."));
+            }
+        }
+        if (showCal) {
+            var total = el("div", "today-total");
+            total.appendChild(el("span", "today-total-label", "Günlük toplam"));
+            total.appendChild(el("span", "today-kcal", fmtKcal(isNum(r.total_calories) ? r.total_calories : 0)));
+            todayBodyEl.appendChild(total);
+        }
+        todayBodyEl.appendChild(el("p", "card-note today-foot", "Yalnızca bugünün kaydı gösterilir. Arkadaşının verisi cihazı buluta gönderdikçe güncellenir."));
+    }
+
+    function openToday(item) {
+        var d = ensureTodayDialog();
+        var mine = ++todaySeq;
+        var who = fullNameOf(item) || String(item.username || "");
+        todayTitleEl.textContent = who ? "Bugün · " + who : "Bugün";
+        todayNote("Yükleniyor…");
+        if (typeof d.showModal === "function") {
+            if (!d.open) {
+                d.showModal();
+            }
+        } else {
+            d.setAttribute("open", "");
+        }
+        var params = {};
+        params[ARGS.todayId] = item.id;
+        function show(r) {
+            if (mine !== todaySeq) {
+                return;
+            }
+            renderToday(r);
+        }
+        try {
+            sb.client.rpc("get_friend_today", params).then(
+                function (res) {
+                    show(res && !res.error ? unwrap(res) : null);
+                },
+                function () {
+                    show(null);
+                }
+            );
+        } catch (e) {
+            show(null);
+        }
     }
 
     /* ---------- Çizim ---------- */
@@ -512,6 +764,13 @@
         }
         li.appendChild(info);
         var actions = el("div", "friends-row-actions");
+        if (shareSet && (shareSet.meals || shareSet.calories)) {
+            actions.appendChild(
+                actionButton("Bugün", "button--secondary", "hi-restaurant-01", function () {
+                    openToday(item);
+                })
+            );
+        }
         actions.appendChild(
             actionButton("Çıkar", "button--secondary", "hi-cancel-01", function () {
                 remove(item);
@@ -613,7 +872,7 @@
             return an.localeCompare(bn, "tr");
         });
         // Paylaşım kartı yalnızca sunucu RPC'leri çalışıyorsa görünür.
-        if (presence) {
+        if (presence || shareSet) {
             listsEl.appendChild(shareCard());
         }
         listsEl.appendChild(
@@ -736,6 +995,7 @@
     function refreshPresenceIfOpen() {
         if (section && !section.hidden) {
             loadPresence();
+            loadShareSettings();
         }
     }
     global.setInterval(function () {

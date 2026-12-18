@@ -6585,6 +6585,121 @@ p.card-note.goal-expired[data-bind] {
     }
 }
 
+/* Bugünkü yemekler: paylaşım anahtarları ve salt okunur pencere (friends.js, 7. adım) */
+.friends-page {
+    & .share-group {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-12);
+        margin-top: var(--space-16);
+        padding-top: var(--space-16);
+        border-top: 1px solid var(--color-border);
+    }
+
+    & .share-item {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    & .share-item-note {
+        margin: 0;
+        padding-left: 52px;
+        color: var(--color-text-muted);
+        font-size: var(--font-size-13);
+        line-height: 1.5;
+    }
+}
+
+.today-dialog {
+    max-height: calc(100dvh - var(--space-32));
+    overflow-y: auto;
+
+    & .today-body {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-16);
+    }
+
+    & .today-note,
+    & .today-empty,
+    & .today-foot {
+        margin: 0;
+    }
+
+    & .today-foot {
+        font-size: var(--font-size-13);
+    }
+
+    & .today-section {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-8);
+    }
+
+    & .today-heading {
+        margin: 0;
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-13);
+        font-weight: var(--font-weight-semibold);
+    }
+
+    & .today-meal {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-8);
+        padding: var(--space-12);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-medium, 8px);
+    }
+
+    & .today-meal-head,
+    & .today-total,
+    & .today-food {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--space-12);
+    }
+
+    & .today-meal-title,
+    & .today-total-label {
+        font-weight: var(--font-weight-semibold);
+    }
+
+    & .today-foods {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    & .today-food-name {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    & .today-kcal {
+        flex-shrink: 0;
+        color: var(--color-text-muted);
+        font-size: var(--font-size-13);
+        white-space: nowrap;
+    }
+
+    & .today-total {
+        padding-top: var(--space-12);
+        border-top: 1px solid var(--color-border);
+    }
+
+    & .today-total .today-kcal {
+        color: var(--color-text-primary);
+        font-size: var(--font-size-16, 16px);
+        font-weight: var(--font-weight-semibold);
+    }
+}
+
 /* Yeni istek göstergesi (friends.js) */
 .app-sidebar-nav-link .app-sidebar-nav-link-badge {
     min-width: 20px;
