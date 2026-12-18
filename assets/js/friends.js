@@ -6,6 +6,9 @@
    respond_friend_request, cancel_friend_request, remove_friend). Asıl güvenlik veritabanındadır.
    Sunucu cevabı { ok, code, message, status, id } biçimindedir; message doğrudan gösterilir.
    Kullanıcıdan gelen tüm metinler textContent ile yazılır (innerHTML kullanılmaz).
+   Yeni istek göstergesi: menüde "Arkadaşlar" yanında bekleyen gelen istek sayısı, mobilde menü düğmesinde nokta.
+   Sayı count_incoming_requests() ile alınır: açılışta, 60 sn'de bir (sekme görünürken), sekmeye dönünce
+   ve Arkadaşlar listesi her yüklendiğinde tazelenir. Hata olursa eski sayı kalır.
    Sayfa açılınca (bölüm görünür olunca) liste sunucudan tazelenir; app.js render() yalnızca çizer.
 ========================================================================== */
 (function (global) {
@@ -43,6 +46,11 @@
     var statusEl = null;
     var listsEl = null;
     var topEl = null;
+    var badgeEl = null; // menüdeki sayı rozeti
+    var dotEl = null; // mobil menü düğmesindeki nokta
+    var navLink = null;
+    var countSeq = 0;
+    var COUNT_MS = 60 * 1000;
 
     /* ---------- Yardımcılar ---------- */
     function el(tag, cls, text) {
@@ -134,6 +142,38 @@
         return d && typeof d === "object" ? d : null;
     }
 
+    /* ---------- Yeni istek göstergesi ---------- */
+    function setCount(n) {
+        n = Math.max(0, Math.floor(Number(n) || 0));
+        if (badgeEl) {
+            badgeEl.textContent = n > 99 ? "99+" : String(n);
+            badgeEl.hidden = n === 0;
+        }
+        if (dotEl) {
+            dotEl.hidden = n === 0;
+        }
+        if (navLink) {
+            navLink.setAttribute("aria-label", n ? "Arkadaşlar, " + n + " yeni istek" : "Arkadaşlar");
+        }
+    }
+
+    function refreshCount() {
+        var mine = ++countSeq;
+        try {
+            sb.client.rpc("count_incoming_requests").then(
+                function (res) {
+                    if (mine !== countSeq || !res || res.error || typeof res.data !== "number") {
+                        return;
+                    }
+                    setCount(res.data);
+                },
+                function () {}
+            );
+        } catch (e) {
+            /* eski sayı kalır */
+        }
+    }
+
     /* ---------- Sunucu çağrıları ---------- */
     function load() {
         var mine = ++seq;
@@ -148,6 +188,8 @@
                 } else {
                     loadFailed = false;
                     data = { incoming: list(d.incoming), outgoing: list(d.outgoing), friends: list(d.friends) };
+                    countSeq++; // uçuştaki eski sayı cevabı bunu ezmesin
+                    setCount(data.incoming.length);
                 }
                 draw();
             },
@@ -479,12 +521,34 @@
         a.setAttribute("data-nav", "friends");
         a.appendChild(svgIcon("app-sidebar-nav-link-icon", "hi-user-multiple-02"));
         a.appendChild(el("span", "app-sidebar-nav-link-label", "Arkadaşlar"));
+        badgeEl = el("span", "app-sidebar-nav-link-badge", "0");
+        badgeEl.hidden = true;
+        a.appendChild(badgeEl);
+        navLink = a;
+        var toggle = doc.querySelector(".app-topbar-toggle");
+        if (toggle) {
+            dotEl = el("span", "app-topbar-toggle-dot");
+            dotEl.hidden = true;
+            dotEl.setAttribute("aria-hidden", "true");
+            toggle.appendChild(dotEl);
+        }
         var settings = nav.querySelector('[data-nav="settings"]');
         nav.insertBefore(a, settings || null);
     }
 
     buildSection();
     buildNavLink();
+    refreshCount();
+    global.setInterval(function () {
+        if (!doc.hidden) {
+            refreshCount();
+        }
+    }, COUNT_MS);
+    doc.addEventListener("visibilitychange", function () {
+        if (!doc.hidden) {
+            refreshCount();
+        }
+    });
 
     global.DiyetistanFriends = {
         // app.js render() her çağrıldığında: eldeki listeyi çizer (sunucudan yükleme sayfa açılınca yapılır).

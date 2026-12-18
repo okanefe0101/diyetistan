@@ -6485,3 +6485,40 @@ p.card-note.goal-expired[data-bind] {
         }
     }
 }
+
+/* Yeni istek göstergesi (friends.js) */
+.app-sidebar-nav-link .app-sidebar-nav-link-badge {
+    min-width: 20px;
+    margin-left: auto;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--color-primary);
+    color: #fff;
+    font-size: var(--font-size-12);
+    font-weight: var(--font-weight-semibold);
+    line-height: 18px;
+    text-align: center;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.app-topbar-toggle {
+    position: relative;
+
+    & .app-topbar-toggle-dot {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--color-primary);
+        box-shadow: 0 0 0 2px var(--color-surface);
+
+        &[hidden] {
+            display: none;
+        }
+    }
+}

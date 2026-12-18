@@ -247,3 +247,9 @@ Otomatik günlük kalori önerisinde "hedef süre" artık her hesapta baştan sa
 - Sıra: Gelen istekler (varsa) -> Arkadaş ekle -> Giden istekler (varsa) -> Arkadaşlarım (Çıkar için onay penceresi). Sunucudaki `message` doğrudan gösterilir (`textContent`).
 - Simge `hi-user-multiple-02` `sprite.svg`'ye eklendi; yeni simgeyi kullanan yerler `sprite.svg?v=4` kullanır (eski yerler `v=3` kalır, ikisi de çalışır).
 - **Sürüm kaydı (build 91):** `friends.js?v` 1 (yeni, `auth.js` listesinde), `app.js?v` 39 (`auth.js` listesinde), `auth.js?v` 90 ve `style.css?v` 47 (`index.html`), `DIYETISTAN_BUILD` ve `version.json` 91.
+
+## 18. Yeni istek göstergesi (build 92)
+
+- Menüde "Arkadaşlar" yanında bekleyen gelen istek sayısı (0 ise gizli, 99'dan fazlaysa `99+`); mobilde menü düğmesinde nokta (menü kapalıyken de görünsün diye).
+- Sayı `count_incoming_requests()` ile alınır (`friends.js`): açılışta, 60 sn'de bir (sekme görünürken), sekmeye dönünce ve Arkadaşlar listesi yüklendiğinde. Hata olursa eski sayı kalır. `update.js` zamanlayıcısına dokunulmadı.
+- **Sürüm kaydı (build 92):** `friends.js?v` 2 (`auth.js` listesinde), `auth.js?v` 91 ve `style.css?v` 48 (`index.html`), `DIYETISTAN_BUILD` ve `version.json` 92.
