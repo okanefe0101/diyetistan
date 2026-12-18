@@ -253,3 +253,11 @@ Otomatik günlük kalori önerisinde "hedef süre" artık her hesapta baştan sa
 - Menüde "Arkadaşlar" yanında bekleyen gelen istek sayısı (0 ise gizli, 99'dan fazlaysa `99+`); mobilde menü düğmesinde nokta (menü kapalıyken de görünsün diye).
 - Sayı `count_incoming_requests()` ile alınır (`friends.js`): açılışta, 60 sn'de bir (sekme görünürken), sekmeye dönünce ve Arkadaşlar listesi yüklendiğinde. Hata olursa eski sayı kalır. `update.js` zamanlayıcısına dokunulmadı.
 - **Sürüm kaydı (build 92):** `friends.js?v` 2 (`auth.js` listesinde), `auth.js?v` 91 ve `style.css?v` 48 (`index.html`), `DIYETISTAN_BUILD` ve `version.json` 92.
+
+## 19. Tur rehberine Arkadaşlar sayfası eklendi (build 93)
+
+- "Menü" grubuna, Raporlar ile Ayarlar adımları arasına `[data-nav="friends"]` hedefli bir adım eklendi.
+- Yeni "Arkadaşlar" grubu eklendi (Raporlar ile Ayarlar grupları arasına), `page: "friends"`, 3 adım: sayfa başlığı (`.page-header`), "Arkadaş ekle" kartı (`[data-friend-add]`), "Arkadaşlarım" kartını içeren kap (`.friends-slot:last-of-type`, her zaman DOM'da var).
+- Gelen/giden istek kartları koşullu göründüğü için (istek yoksa DOM'da yok) ayrı adım yapılmadı.
+- Yalnızca `app.js` içindeki `TOUR_GROUPS` değişti; yeni SQL, RPC ya da tablo yok.
+- **Sürüm kaydı (build 93):** `app.js?v` 40 (`auth.js` listesinde), `auth.js?v` 92 (`index.html`), `DIYETISTAN_BUILD` ve `version.json` 93.

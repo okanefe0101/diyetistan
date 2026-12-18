@@ -4432,6 +4432,12 @@
                     text: "Seçtiğin tarih aralığı için kilo, beslenme, su ve kahve grafikleri burada.",
                 },
                 {
+                    icon: "hi-user-multiple-02",
+                    target: '[data-nav="friends"]',
+                    title: "Arkadaşlar",
+                    text: "Kullanıcı adıyla arkadaş ekleyebilir, isteklerini yönetebilirsin. Yeni istek geldiğinde burada bir rozet görünür.",
+                },
+                {
                     icon: "hi-settings-01",
                     target: '[data-nav="settings"]',
                     title: "Ayarlar",
@@ -4645,6 +4651,30 @@
                     closest: ".card",
                     title: "Kahve tüketimi",
                     text: "Kahve ve süt tüketimini gösterir.",
+                },
+            ],
+        },
+        {
+            name: "Arkadaşlar",
+            page: "friends",
+            steps: [
+                {
+                    icon: "hi-user-multiple-02",
+                    target: '[data-page-section="friends"] .page-header',
+                    title: "Arkadaşlar",
+                    text: "Kullanıcı adıyla arkadaş ekleyebilir, gelen ve giden isteklerini buradan yönetebilirsin.",
+                },
+                {
+                    icon: "hi-user-add-01",
+                    target: "[data-friend-add]",
+                    title: "Arkadaş ekle",
+                    text: "Eklemek istediğin kişinin kullanıcı adını tam olarak yaz; büyük/küçük harf fark etmez. İstek gönderince karşı taraf kabul veya reddedebilir.",
+                },
+                {
+                    icon: "hi-user-multiple-02",
+                    target: ".friends-slot:last-of-type",
+                    title: "Arkadaşlarım",
+                    text: "Kabul edilen arkadaşların burada listelenir. Gelen istek varsa üstte, giden istek varsa arkadaş listenin üzerinde ayrı kartlarda görünür.",
                 },
             ],
         },
