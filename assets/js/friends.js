@@ -121,6 +121,21 @@
         });
     }
 
+    // Arkadaş satırı için ad soyad (yalnızca kabul edilmiş arkadaşlarda sunucudan gelir; boşsa kullanıcı adı).
+    function fullNameOf(item) {
+        return String((item && item.full_name) || "").trim();
+    }
+
+    // Onay penceresi gibi yerlerde: "Ad Soyad (@kullanıcıadı)" ya da yalnızca kullanıcı adı.
+    function personLabel(item) {
+        var user = String((item && item.username) || "").trim();
+        var full = fullNameOf(item);
+        if (full && user) {
+            return full + " (@" + user + ")";
+        }
+        return full || user || "Bu kullanıcı";
+    }
+
     function formatDate(value) {
         var d = new Date(value);
         if (isNaN(d.getTime())) {
@@ -297,7 +312,7 @@
     }
 
     function remove(item) {
-        confirmRemove(String(item.username || "Bu kullanıcı")).then(function (yes) {
+        confirmRemove(personLabel(item)).then(function (yes) {
             if (!yes) {
                 return;
             }
@@ -321,10 +336,10 @@
         return b;
     }
 
-    function row(item, sub, buttons) {
+    function row(item, sub, buttons, title) {
         var li = el("li", "friends-row");
         var info = el("div", "friends-row-info");
-        info.appendChild(el("span", "friends-row-name", String(item.username || "")));
+        info.appendChild(el("span", "friends-row-name", title !== undefined ? title : String(item.username || "")));
         if (sub) {
             info.appendChild(el("span", "friends-row-sub", sub));
         }
@@ -390,18 +405,25 @@
         }
         // Gelen istekler yalnızca varsa gösterilir (Arkadaş ekle kartının üstünde).
         if (data.incoming.length) {
-            topEl.appendChild(
-                listCard("Gelen istekler", data.incoming, "", function (item) {
-                    return row(item, formatDate(item.created_at), [
-                        actionButton("Kabul et", "button--primary", "hi-checkmark-circle-02", function () {
-                            respond(item, true);
-                        }),
-                        actionButton("Reddet", "button--secondary", "hi-cancel-01", function () {
-                            respond(item, false);
-                        }),
-                    ]);
-                })
-            );
+            var incomingCard = listCard("Gelen istekler", data.incoming, "", function (item) {
+                return row(item, formatDate(item.created_at), [
+                    actionButton("Kabul et", "button--primary", "hi-checkmark-circle-02", function () {
+                        respond(item, true);
+                    }),
+                    actionButton("Reddet", "button--secondary", "hi-cancel-01", function () {
+                        respond(item, false);
+                    }),
+                ]);
+            });
+            // Kabul etmeden önce bilgi: arkadaş olunca ad soyad karşı tarafa görünür.
+            var incomingBody = incomingCard.querySelector(".card-body");
+            if (incomingBody) {
+                incomingBody.insertBefore(
+                    el("p", "card-note", "Kabul edersen ad soyadın bu kişiye görünür."),
+                    incomingBody.firstChild
+                );
+            }
+            topEl.appendChild(incomingCard);
         }
         // Giden istekler yalnızca varsa gösterilir; Arkadaşlarım her zaman.
         if (data.outgoing.length) {
@@ -415,14 +437,25 @@
                 })
             );
         }
+        // Arkadaşlarım: 1. satır ad soyad (yoksa kullanıcı adı), 2. satır @kullanıcıadı; tarih gösterilmez.
+        var sortedFriends = data.friends.slice().sort(function (a, b) {
+            var an = fullNameOf(a) || String(a.username || "");
+            var bn = fullNameOf(b) || String(b.username || "");
+            return an.localeCompare(bn, "tr");
+        });
         listsEl.appendChild(
-            listCard("Arkadaşlarım", data.friends, "Henüz arkadaşın yok. Kullanıcı adını yazarak istek gönderebilirsin.", function (item) {
-                var since = formatDate(item.since);
-                return row(item, since ? since + " tarihinden beri" : "", [
+            listCard("Arkadaşlarım", sortedFriends, "Henüz arkadaşın yok. Kullanıcı adını yazarak istek gönderebilirsin.", function (item) {
+                var full = fullNameOf(item);
+                var user = String(item.username || "");
+                var buttons = [
                     actionButton("Çıkar", "button--secondary", "hi-cancel-01", function () {
                         remove(item);
                     }),
-                ]);
+                ];
+                if (full) {
+                    return row(item, user ? "@" + user : "", buttons, full);
+                }
+                return row(item, "", buttons);
             })
         );
     }
@@ -456,7 +489,7 @@
         var addCard = card("Arkadaş ekle");
         addCard.root.setAttribute("data-friend-add", "");
         addCard.body.appendChild(
-            el("p", "card-note", "Eklemek istediğin kişinin kullanıcı adını tam olarak yaz. Büyük/küçük harf fark etmez.")
+            el("p", "card-note", "Eklemek istediğin kişinin kullanıcı adını tam olarak yaz. Büyük/küçük harf fark etmez. İstek kabul edilirse ad soyadın karşı tarafa görünür.")
         );
         var form = el("div", "friends-add");
         var field = el("label", "field");

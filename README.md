@@ -262,6 +262,14 @@ Otomatik günlük kalori önerisinde "hedef süre" artık her hesapta baştan sa
 - Yalnızca `app.js` içindeki `TOUR_GROUPS` değişti; yeni SQL, RPC ya da tablo yok.
 - **Sürüm kaydı (build 93):** `app.js?v` 40 (`auth.js` listesinde), `auth.js?v` 92 (`index.html`), `DIYETISTAN_BUILD` ve `version.json` 93.
 
+## 20. Arkadaşlarım'da ad soyad (build 97)
+
+- Arkadaşlarım satırı: 1. satır **Ad Soyad**, 2. satır `@kullanıcıadı`; "tarihinden beri" kaldırıldı. Ad soyad boşsa yalnızca kullanıcı adı. Liste ad soyada göre (`tr`) sıralanır.
+- Ad soyad yalnızca **kabul edilmiş arkadaşlarda** sunucudan gelir (`list_friends_overview` → `friends[].full_name`; gelen/giden isteklerde yoktur). Ad soyad kopyalanmaz, her listelemede `profiles.full_name`'den okunur; gizleme ayarı yoktur (arkadaşlıkla sabit görünür).
+- Çıkarma onayında "Ad Soyad (@kullanıcıadı)" yazar. Bilgi notları: gelen istek kartında "Kabul edersen ad soyadın bu kişiye görünür.", Arkadaş ekle kartında "İstek kabul edilirse ad soyadın karşı tarafa görünür."
+- **SQL:** yalnızca `list_friends_overview()` yeniden tanımlandı (tablo, politika, yetki değişmedi). Geri alma: `diyetistan-geri-alma-adim-3-ad-soyad.md`.
+- **Sürüm kaydı (build 97):** `friends.js?v` 3 (`auth.js` listesinde), `auth.js?v` 95 (`index.html`), `DIYETISTAN_BUILD` ve `version.json` 97.
+
 ---
 
 # Yılbaşı ekleri (GEÇİCİ – 15 Ocak civarı tamamen kaldırılacak)
