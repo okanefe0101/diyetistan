@@ -6488,22 +6488,6 @@ p.card-note.goal-expired[data-bind] {
 
 /* Paylaşım: arkadaş satırı durumu, anahtar ve pencere (friends.js) */
 .friends-page {
-    & .friends-row-open {
-        padding: 0;
-        border: 0;
-        background: none;
-        color: inherit;
-        font: inherit;
-        text-align: left;
-        cursor: pointer;
-
-        &:focus-visible {
-            outline: 2px solid var(--color-primary);
-            outline-offset: 4px;
-            border-radius: var(--radius-small, 6px);
-        }
-    }
-
     & .friends-presence {
         display: inline-flex;
         align-items: center;
