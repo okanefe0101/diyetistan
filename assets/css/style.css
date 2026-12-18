@@ -6700,6 +6700,66 @@ p.card-note.goal-expired[data-bind] {
     }
 }
 
+/* Gizlilik Ayarları: başlık düğmesi ve modal (friends.js) */
+.friends-page {
+    & .page-header-tools .friends-privacy-btn {
+        flex-shrink: 0;
+    }
+}
+
+@media (max-width: 480px) {
+    .friends-page .page-header-tools .friends-privacy-btn {
+        width: var(--control-height);
+        padding: 0;
+
+        & .button-label {
+            display: none;
+        }
+    }
+}
+
+.privacy-dialog {
+    max-height: calc(100dvh - var(--space-32));
+    overflow-y: auto;
+
+    & .privacy-body {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-16);
+    }
+}
+
+/* .card-note ve .share-group/.share-item normalde yalnızca .card / .friends-page içinde tanımlıdır;
+   modal document.body'ye eklendiği için aynı değerler burada da tekrarlanır. */
+.privacy-dialog .card-note {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-12);
+    line-height: 1.5;
+}
+
+.privacy-dialog .share-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    margin-top: var(--space-16);
+    padding-top: var(--space-16);
+    border-top: 1px solid var(--color-border);
+}
+
+.privacy-dialog .share-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.privacy-dialog .share-item-note {
+    margin: 0;
+    padding-left: 52px;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-13);
+    line-height: 1.5;
+}
+
 /* Yeni istek göstergesi (friends.js) */
 .app-sidebar-nav-link .app-sidebar-nav-link-badge {
     min-width: 20px;

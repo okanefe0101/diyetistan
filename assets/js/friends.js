@@ -47,7 +47,7 @@
     var MAX_NAME = 40;
 
     var SVG_NS = "http://www.w3.org/2000/svg";
-    var ICON_SPRITE = "assets/icons/sprite.svg?v=4";
+    var ICON_SPRITE = "assets/icons/sprite.svg?v=5";
 
     var data = null; // { incoming: [], outgoing: [], friends: [] }; null: henüz yüklenmedi
     var loadFailed = false;
@@ -74,6 +74,9 @@
     var todayTitleEl = null;
     var todayBodyEl = null;
     var todaySeq = 0;
+    var privacyBtn = null;
+    var privacyDlg = null;
+    var privacyBodyEl = null;
 
     /* ---------- Yardımcılar ---------- */
     function el(tag, cls, text) {
@@ -460,10 +463,14 @@
         return { root: label, input: input };
     }
 
-    function shareCard() {
-        var c = card("Paylaşım");
+    // Gizlilik Ayarları modalının içeriği (eski Paylaşım kartının gövdesiyle aynı metinler).
+    function renderPrivacyDialog() {
+        if (!privacyBodyEl) {
+            return;
+        }
+        privacyBodyEl.textContent = "";
         if (presence) {
-            c.body.appendChild(
+            privacyBodyEl.appendChild(
                 el(
                     "p",
                     "card-note",
@@ -491,7 +498,7 @@
                     sw.input.disabled = false;
                 });
             });
-            c.body.appendChild(sw.root);
+            privacyBodyEl.appendChild(sw.root);
         }
         if (shareSet) {
             var box = el("div", "share-group");
@@ -510,9 +517,55 @@
                     "Açarsan, ikiniz de açıksa, arkadaşların günlük toplam kalorini görür. Yemeklerini de paylaşıyorsan öğün başına kaloriyi de görür."
                 )
             );
-            c.body.appendChild(box);
+            privacyBodyEl.appendChild(box);
         }
-        return c.root;
+    }
+
+    function ensurePrivacyDialog() {
+        if (privacyDlg) {
+            return privacyDlg;
+        }
+        var d = el("dialog", "confirm-dialog privacy-dialog");
+        var form = el("form", "confirm-dialog-form");
+        form.method = "dialog";
+        form.appendChild(el("h2", "confirm-dialog-title", "Gizlilik Ayarları"));
+        privacyBodyEl = el("div", "privacy-body");
+        form.appendChild(privacyBodyEl);
+        var actions = el("div", "confirm-dialog-actions");
+        var close = el("button", "button button--secondary");
+        close.type = "submit";
+        close.value = "close";
+        close.appendChild(el("span", "button-label", "Kapat"));
+        actions.appendChild(close);
+        form.appendChild(actions);
+        d.appendChild(form);
+        // Kapanınca durum sunucudan tazelenir (ör. "Bugün" düğmeleri güncel izinlere göre görünsün/gizlensin).
+        d.addEventListener("close", function () {
+            loadPresence();
+            loadShareSettings();
+        });
+        doc.body.appendChild(d);
+        privacyDlg = d;
+        return d;
+    }
+
+    function openPrivacyDialog() {
+        var d = ensurePrivacyDialog();
+        renderPrivacyDialog();
+        if (typeof d.showModal === "function") {
+            if (!d.open) {
+                d.showModal();
+            }
+        } else {
+            d.setAttribute("open", "");
+        }
+    }
+
+    // Düğme yalnızca ilgili RPC'lerden en az biri çalışıyorsa (presence ya da shareSet dolu) görünür.
+    function updatePrivacyButton() {
+        if (privacyBtn) {
+            privacyBtn.hidden = !(presence || shareSet);
+        }
     }
 
     // Bugünkü paylaşım anahtarı. key: "meals" | "calories". Her değişiklikte iki değer birlikte yazılır.
@@ -871,10 +924,6 @@
             var bn = fullNameOf(b) || String(b.username || "");
             return an.localeCompare(bn, "tr");
         });
-        // Paylaşım kartı yalnızca sunucu RPC'leri çalışıyorsa görünür.
-        if (presence || shareSet) {
-            listsEl.appendChild(shareCard());
-        }
         listsEl.appendChild(
             listCard("Arkadaşlarım", sortedFriends, "Henüz arkadaşın yok. Kullanıcı adını yazarak istek gönderebilirsin.", friendRow)
         );
@@ -885,6 +934,11 @@
             return;
         }
         drawLists();
+        updatePrivacyButton();
+        // Modal açıkken anahtar değişince içeriği yerinde güncellenir; modal kapanmaz ya da boşalmaz.
+        if (privacyDlg && privacyDlg.open) {
+            renderPrivacyDialog();
+        }
     }
 
     /* ---------- Kurulum ---------- */
@@ -898,6 +952,18 @@
         text.appendChild(el("h1", "page-header-title", "Arkadaşlar"));
         text.appendChild(el("p", "page-header-description", "Kullanıcı adıyla arkadaş ekle ve isteklerini yönet."));
         header.appendChild(text);
+
+        var tools = el("div", "page-header-tools");
+        privacyBtn = el("button", "button button--secondary friends-privacy-btn");
+        privacyBtn.type = "button";
+        privacyBtn.hidden = true;
+        privacyBtn.setAttribute("aria-label", "Gizlilik Ayarları");
+        privacyBtn.appendChild(svgIcon("button-icon", "hi-anonymous"));
+        privacyBtn.appendChild(el("span", "button-label", "Gizlilik Ayarları"));
+        privacyBtn.addEventListener("click", openPrivacyDialog);
+        tools.appendChild(privacyBtn);
+        header.appendChild(tools);
+
         section.appendChild(header);
 
         var wrap = el("div", "friends-stack");
