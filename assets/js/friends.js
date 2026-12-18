@@ -10,6 +10,9 @@
    Sayı count_incoming_requests() ile alınır: açılışta, 60 sn'de bir (sekme görünürken), sekmeye dönünce
    ve Arkadaşlar listesi her yüklendiğinde tazelenir. Hata olursa eski sayı kalır.
    Sayfa açılınca (bölüm görünür olunca) liste sunucudan tazelenir; app.js render() yalnızca çizer.
+   Paylaşım (6. adım): çevrimiçi durumu varsayılan olarak kimseye gösterilmez. rpc: list_friends_presence,
+   set_share_master (ana anahtar), set_friend_share (arkadaş bazlı). Karşılıklıdır: iki taraf da paylaşıyorsa görünür.
+   Bu RPC'ler yoksa ya da başarısızsa paylaşım alanları hiç görünmez, liste eskisi gibi çalışır.
 ========================================================================== */
 (function (global) {
     "use strict";
@@ -28,6 +31,9 @@
         respondAccept: "p_accept",
         cancelId: "p_id",
         removeId: "p_id",
+        shareId: "p_id",
+        shareOnline: "p_online",
+        masterOnline: "p_online",
     };
     var GENERIC = "İşlem tamamlanamadı. Lütfen tekrar dene.";
     var LOAD_ERROR = "Liste yüklenemedi. Lütfen tekrar dene.";
@@ -51,6 +57,13 @@
     var navLink = null;
     var countSeq = 0;
     var COUNT_MS = 60 * 1000;
+    var presence = null; // { master: bool, byId: { "<arkadaşlık id>": { pref, they_share, online } } }; null: yok
+    var presenceKey = "";
+    var presenceSeq = 0;
+    var shareBusy = false;
+    var shareDialog = null;
+    var shareEls = null;
+    var shareItem = null;
 
     /* ---------- Yardımcılar ---------- */
     function el(tag, cls, text) {
@@ -192,6 +205,7 @@
     /* ---------- Sunucu çağrıları ---------- */
     function load() {
         var mine = ++seq;
+        loadPresence();
         sb.client.rpc("list_friends_overview").then(
             function (res) {
                 if (mine !== seq) {
@@ -322,6 +336,216 @@
         });
     }
 
+    /* ---------- Paylaşım (çevrimiçi durumu) ---------- */
+    function presenceOf(item) {
+        return (presence && presence.byId[String(item.id)]) || null;
+    }
+
+    function loadPresence() {
+        var mine = ++presenceSeq;
+        try {
+            sb.client.rpc("list_friends_presence").then(
+                function (res) {
+                    if (mine !== presenceSeq) {
+                        return;
+                    }
+                    var d = res && !res.error ? unwrap(res) : null;
+                    if (!d || typeof d.master_online !== "boolean") {
+                        return; // eski bilgi kalır; hiç gelmediyse paylaşım alanları gizli kalır
+                    }
+                    var byId = {};
+                    list(d.friends).forEach(function (p) {
+                        if (p && p.id !== undefined && p.id !== null) {
+                            byId[String(p.id)] = p;
+                        }
+                    });
+                    var key = JSON.stringify([d.master_online, byId]);
+                    var changed = key !== presenceKey;
+                    presenceKey = key;
+                    presence = { master: d.master_online, byId: byId };
+                    if (changed) {
+                        draw();
+                    }
+                    renderShare();
+                },
+                function () {}
+            );
+        } catch (e) {
+            /* eski bilgi kalır */
+        }
+    }
+
+    // Paylaşım ayarı kaydeder; done(ok) sonucu bildirir, ardından durum sunucudan tazelenir.
+    function callShare(fn, params, done) {
+        if (shareBusy) {
+            return;
+        }
+        shareBusy = true;
+        var finished = false;
+        function fin(result, failed) {
+            if (finished) {
+                return;
+            }
+            finished = true;
+            shareBusy = false;
+            var ok = !failed && !!result && result.ok === true;
+            if (!ok) {
+                toast((result && result.message && String(result.message)) || GENERIC, "error");
+            }
+            done(ok);
+            loadPresence();
+        }
+        try {
+            sb.client.rpc(fn, params).then(
+                function (res) {
+                    if (res && res.error) {
+                        fin(null, true);
+                        return;
+                    }
+                    fin(unwrap(res), false);
+                },
+                function () {
+                    fin(null, true);
+                }
+            );
+        } catch (e) {
+            fin(null, true);
+        }
+    }
+
+    function makeSwitch(text) {
+        var label = el("label", "share-switch");
+        var input = el("input", "share-switch-input");
+        input.type = "checkbox";
+        input.setAttribute("role", "switch");
+        label.appendChild(input);
+        label.appendChild(el("span", "share-switch-track"));
+        label.appendChild(el("span", "share-switch-text", text));
+        return { root: label, input: input };
+    }
+
+    function shareCard() {
+        var c = card("Paylaşım");
+        c.body.appendChild(
+            el(
+                "p",
+                "card-note",
+                "Çevrimiçi durumun varsayılan olarak kimseye gösterilmez. Ana anahtarı açıp göstermek istediğin arkadaşları kendin seç. Karşılıklıdır: durumunu paylaşmayan, arkadaşlarının durumunu da göremez."
+            )
+        );
+        var sw = makeSwitch("Çevrimiçi durumumu paylaş");
+        sw.input.checked = presence.master;
+        sw.input.disabled = shareBusy;
+        sw.input.addEventListener("change", function () {
+            var on = sw.input.checked;
+            if (shareBusy) {
+                sw.input.checked = !on;
+                return;
+            }
+            sw.input.disabled = true;
+            var params = {};
+            params[ARGS.masterOnline] = on;
+            callShare("set_share_master", params, function (ok) {
+                if (!ok) {
+                    sw.input.checked = !on;
+                } else {
+                    toast(on ? "Paylaşım açıldı. Göstermek istediğin arkadaşları seç." : "Paylaşım kapatıldı.", "success");
+                }
+                sw.input.disabled = false;
+            });
+        });
+        c.body.appendChild(sw.root);
+        return c.root;
+    }
+
+    function ensureShareDialog() {
+        if (shareDialog) {
+            return shareDialog;
+        }
+        var d = el("dialog", "confirm-dialog share-dialog");
+        var form = el("form", "confirm-dialog-form");
+        form.method = "dialog";
+        var title = el("h2", "confirm-dialog-title");
+        var sw = makeSwitch("Çevrimiçi durumumu bu arkadaşıma göster");
+        var note = el("p", "confirm-dialog-message");
+        var theirs = el("p", "confirm-dialog-message");
+        var actions = el("div", "confirm-dialog-actions");
+        var close = el("button", "button button--secondary");
+        close.type = "submit";
+        close.value = "close";
+        close.appendChild(el("span", "button-label", "Kapat"));
+        actions.appendChild(close);
+        form.appendChild(title);
+        form.appendChild(sw.root);
+        form.appendChild(note);
+        form.appendChild(theirs);
+        form.appendChild(actions);
+        d.appendChild(form);
+        doc.body.appendChild(d);
+        sw.input.addEventListener("change", function () {
+            var on = sw.input.checked;
+            if (!shareItem || !presence || shareBusy) {
+                sw.input.checked = !on;
+                return;
+            }
+            sw.input.disabled = true;
+            var params = {};
+            params[ARGS.shareId] = shareItem.id;
+            params[ARGS.shareOnline] = on;
+            callShare("set_friend_share", params, function (ok) {
+                if (!ok) {
+                    sw.input.checked = !on;
+                }
+                sw.input.disabled = false;
+            });
+        });
+        d.addEventListener("close", function () {
+            shareItem = null;
+        });
+        shareDialog = d;
+        shareEls = { title: title, sw: sw, note: note, theirs: theirs };
+        return d;
+    }
+
+    function renderShare() {
+        if (!shareDialog || !shareDialog.open || !shareItem || !presence) {
+            return;
+        }
+        var p = presenceOf(shareItem) || {};
+        shareEls.title.textContent = personLabel(shareItem);
+        shareEls.sw.input.checked = p.pref === true;
+        shareEls.sw.input.disabled = !presence.master || shareBusy;
+        shareEls.note.textContent = presence.master
+            ? "Karşılıklıdır: sen göstermezsen onun durumunu da göremezsin."
+            : "Önce bu sayfadaki Paylaşım kartından ana anahtarı aç.";
+        var line =
+            p.they_share === true
+                ? "Arkadaşın çevrimiçi durumunu seninle paylaşıyor."
+                : "Arkadaşın çevrimiçi durumunu seninle paylaşmıyor.";
+        if (p.online === true) {
+            line += " Şu an çevrimiçi.";
+        } else if (p.online === false) {
+            line += " Şu an çevrimdışı.";
+        }
+        shareEls.theirs.textContent = line;
+    }
+
+    function openShare(item) {
+        if (!presence) {
+            return;
+        }
+        var d = ensureShareDialog();
+        if (typeof d.showModal !== "function") {
+            toast("Bu cihazda paylaşım penceresi açılamadı.", "error");
+            return;
+        }
+        shareItem = item;
+        d.returnValue = "";
+        d.showModal();
+        renderShare();
+        loadPresence();
+    }
+
     /* ---------- Çizim ---------- */
     function actionButton(label, cls, iconId, onClick) {
         var b = el("button", "button button--small " + cls);
@@ -348,6 +572,58 @@
         buttons.forEach(function (b) {
             actions.appendChild(b);
         });
+        li.appendChild(actions);
+        return li;
+    }
+
+    // Arkadaşlarım satırı: ad soyad (yoksa kullanıcı adı), 2. satırda @kullanıcıadı ve (görünürse) çevrimiçi durumu.
+    function friendRow(item) {
+        var full = fullNameOf(item);
+        var user = String(item.username || "");
+        var p = presenceOf(item);
+        var li = el("li", "friends-row");
+        var info = el(p ? "button" : "div", "friends-row-info" + (p ? " friends-row-open" : ""));
+        if (p) {
+            info.type = "button";
+            info.setAttribute("aria-label", "Paylaşım ayarları: " + (full || user));
+            info.addEventListener("click", function () {
+                openShare(item);
+            });
+        }
+        info.appendChild(el("span", "friends-row-name", full || user));
+        var sub = el("span", "friends-row-sub");
+        var hasSub = false;
+        if (full && user) {
+            sub.appendChild(doc.createTextNode("@" + user));
+            hasSub = true;
+        }
+        if (p && typeof p.online === "boolean") {
+            if (hasSub) {
+                sub.appendChild(doc.createTextNode(" · "));
+            }
+            var st = el("span", "friends-presence" + (p.online ? " friends-presence--on" : ""));
+            st.appendChild(el("span", "friends-presence-dot"));
+            st.appendChild(doc.createTextNode(p.online ? "Çevrimiçi" : "Çevrimdışı"));
+            sub.appendChild(st);
+            hasSub = true;
+        }
+        if (hasSub) {
+            info.appendChild(sub);
+        }
+        li.appendChild(info);
+        var actions = el("div", "friends-row-actions");
+        if (p) {
+            actions.appendChild(
+                actionButton("Paylaşım", "button--secondary", null, function () {
+                    openShare(item);
+                })
+            );
+        }
+        actions.appendChild(
+            actionButton("Çıkar", "button--secondary", "hi-cancel-01", function () {
+                remove(item);
+            })
+        );
         li.appendChild(actions);
         return li;
     }
@@ -443,20 +719,12 @@
             var bn = fullNameOf(b) || String(b.username || "");
             return an.localeCompare(bn, "tr");
         });
+        // Paylaşım kartı yalnızca sunucu RPC'leri çalışıyorsa görünür.
+        if (presence) {
+            listsEl.appendChild(shareCard());
+        }
         listsEl.appendChild(
-            listCard("Arkadaşlarım", sortedFriends, "Henüz arkadaşın yok. Kullanıcı adını yazarak istek gönderebilirsin.", function (item) {
-                var full = fullNameOf(item);
-                var user = String(item.username || "");
-                var buttons = [
-                    actionButton("Çıkar", "button--secondary", "hi-cancel-01", function () {
-                        remove(item);
-                    }),
-                ];
-                if (full) {
-                    return row(item, user ? "@" + user : "", buttons, full);
-                }
-                return row(item, "", buttons);
-            })
+            listCard("Arkadaşlarım", sortedFriends, "Henüz arkadaşın yok. Kullanıcı adını yazarak istek gönderebilirsin.", friendRow)
         );
     }
 
@@ -572,14 +840,21 @@
     buildSection();
     buildNavLink();
     refreshCount();
+    function refreshPresenceIfOpen() {
+        if (section && !section.hidden) {
+            loadPresence();
+        }
+    }
     global.setInterval(function () {
         if (!doc.hidden) {
             refreshCount();
+            refreshPresenceIfOpen();
         }
     }, COUNT_MS);
     doc.addEventListener("visibilitychange", function () {
         if (!doc.hidden) {
             refreshCount();
+            refreshPresenceIfOpen();
         }
     });
 

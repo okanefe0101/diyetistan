@@ -6486,6 +6486,121 @@ p.card-note.goal-expired[data-bind] {
     }
 }
 
+/* Paylaşım: arkadaş satırı durumu, anahtar ve pencere (friends.js) */
+.friends-page {
+    & .friends-row-open {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+
+        &:focus-visible {
+            outline: 2px solid var(--color-primary);
+            outline-offset: 4px;
+            border-radius: var(--radius-small, 6px);
+        }
+    }
+
+    & .friends-presence {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+
+        & .friends-presence-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--color-text-muted);
+        }
+
+        &.friends-presence--on {
+            color: var(--color-primary-active);
+
+            & .friends-presence-dot {
+                background: var(--color-success);
+            }
+        }
+    }
+}
+
+.share-switch {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    cursor: pointer;
+
+    &:has(.share-switch-input:disabled) {
+        cursor: not-allowed;
+    }
+
+    & .share-switch-input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        border: 0;
+    }
+
+    & .share-switch-track {
+        position: relative;
+        flex-shrink: 0;
+        width: 40px;
+        height: 24px;
+        border-radius: 999px;
+        background: var(--color-border-strong);
+        transition: background-color 0.15s ease;
+
+        &::after {
+            content: "";
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+            transition: transform 0.15s ease;
+        }
+    }
+
+    & .share-switch-input:checked + .share-switch-track {
+        background: var(--color-primary);
+
+        &::after {
+            transform: translateX(16px);
+        }
+    }
+
+    & .share-switch-input:focus-visible + .share-switch-track {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 2px;
+    }
+
+    & .share-switch-input:disabled + .share-switch-track {
+        opacity: 0.5;
+    }
+
+    & .share-switch-text {
+        font-weight: var(--font-weight-medium);
+        overflow-wrap: anywhere;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .share-switch .share-switch-track,
+    .share-switch .share-switch-track::after {
+        transition: none;
+    }
+}
+
 /* Yeni istek göstergesi (friends.js) */
 .app-sidebar-nav-link .app-sidebar-nav-link-badge {
     min-width: 20px;
