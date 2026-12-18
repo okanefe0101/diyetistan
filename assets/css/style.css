@@ -6637,11 +6637,13 @@ p.card-note.goal-expired[data-bind] {
         gap: var(--space-8);
     }
 
+    /* Alt grup etiketi ("Öğünler", "Ara öğünler"): küçük, soluk; ana başlık "Bugün" ayrıdır (.friend-today-title). */
     & .today-heading {
         margin: 0;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-13);
-        font-weight: var(--font-weight-semibold);
+        color: var(--color-text-muted);
+        font-size: var(--font-size-12);
+        font-weight: var(--font-weight-medium);
+        letter-spacing: 0.02em;
     }
 
     & .today-meal {
@@ -6760,7 +6762,7 @@ p.card-note.goal-expired[data-bind] {
     line-height: 1.5;
 }
 
-/* Tıklanabilir arkadaş satırı ve arkadaş penceresi (friends.js, build 102/103) */
+/* Tıklanabilir arkadaş satırı ve arkadaş penceresi (friends.js, build 102-105) */
 .friends-page {
     & .friends-row--friend {
         margin: 0 calc(-1 * var(--space-8));
@@ -6801,6 +6803,43 @@ p.card-note.goal-expired[data-bind] {
         &:focus-visible {
             outline: none;
         }
+    }
+
+    /* Tek satır: Ad Soyad • @kullanıcıadı. Taşarsa önce @kullanıcıadı üç nokta ile kısalır; ad soyad yalnızca satırdan
+       uzunsa kısalır. */
+    & .friends-row-line {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+        white-space: nowrap;
+    }
+
+    & .friends-row-line .friends-row-name {
+        flex: 0 0 auto;
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+        overflow-wrap: normal;
+        text-overflow: ellipsis;
+    }
+
+    & .friends-row-dot {
+        flex: none;
+        width: 3px;
+        height: 3px;
+        border-radius: 50%;
+        background: var(--color-text-muted);
+        opacity: 0.8;
+    }
+
+    & .friends-row-line .friends-row-user {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     & .friends-row-end {
@@ -6867,6 +6906,61 @@ p.card-note.goal-expired[data-bind] {
 
     & .friend-remove-btn {
         margin-right: auto;
+    }
+
+    /* Öğün bölümü hiyerarşisi (build 105): Bugün (16, yarı kalın) > öğün adı (14, yarı kalın) > yemek (14, normal) >
+       kalori (13, soluk) ve grup etiketi (12, soluk). Boş öğün tek satırlık hafif kart. */
+    & .friend-today-title {
+        margin: 0;
+        color: var(--color-text-primary);
+        font-size: var(--font-size-16, 16px);
+        font-weight: var(--font-weight-semibold);
+    }
+
+    & .today-meal-title {
+        font-size: var(--font-size-14);
+        font-weight: var(--font-weight-semibold);
+    }
+
+    & .today-meal-kcal {
+        color: var(--color-text-primary);
+        font-size: var(--font-size-14);
+        font-weight: var(--font-weight-medium);
+    }
+
+    & .today-kcal {
+        font-variant-numeric: tabular-nums;
+    }
+
+    & .today-meal:not(.today-meal--empty) .today-meal-head {
+        padding-bottom: var(--space-8);
+        border-bottom: 1px solid var(--color-border);
+    }
+
+    & .today-foods {
+        gap: 6px;
+    }
+
+    & .today-food-name {
+        font-size: var(--font-size-14);
+        line-height: 1.4;
+    }
+
+    & .today-meal--empty {
+        gap: 0;
+        padding: var(--space-8) var(--space-12);
+        border-style: dashed;
+
+        & .today-meal-title {
+            color: var(--color-text-muted);
+            font-size: var(--font-size-13);
+            font-weight: var(--font-weight-medium);
+        }
+
+        & .today-empty {
+            color: var(--color-text-muted);
+            font-size: var(--font-size-12);
+        }
     }
 
     & .friend-today {

@@ -16,7 +16,7 @@
    çevrimiçi yazısı hiç görünmez, liste eskisi gibi çalışır.
    Bugünkü yemekler (7. adım): iki genel anahtar (yemekler, kaloriler; varsayılan kapalı, karşılıklı). rpc:
    get_share_settings, set_share_today, get_friend_today. Arkadaşlarım'daki satıra basınca salt okunur
-   arkadaş penceresi açılır (build 102/103): ad soyad, @kullanıcıadı ve arkadaşlık tarihi (list_friends_overview'dan,
+   arkadaş penceresi açılır (build 102-104): ad soyad, @kullanıcıadı ve arkadaşlık tarihi (list_friends_overview'dan,
    yeni sorgu yok) her zaman görünür; "Çıkar" düğmesi satırda değil bu pencerededir (onay penceresi aynı); altındaki "Bugün" bölümü yalnızca bugünün kaydını sunucudan ister (tarih
    parametresi yoktur) ve pencere açılınca otomatik yüklenir. Karşı tarafın iznini istemci bilmez; sunucu "not_shared" döner ve mesaj hangi tarafın
    kapalı olduğunu belli etmez. RPC'ler yoksa/hatalıysa yeni anahtarlar ve düğme görünmez.
@@ -639,7 +639,7 @@
         friendInfoEl = el("div", "friend-info");
         // Bugün bölümü: paylaşım izinlerine göre sunucudan gelir.
         var todayWrap = el("section", "friend-today");
-        todayWrap.appendChild(el("h3", "today-heading", "Bugün"));
+        todayWrap.appendChild(el("h3", "friend-today-title", "Bugün"));
         todayBodyEl = el("div", "today-body");
         todayWrap.appendChild(todayBodyEl);
         var actions = el("div", "confirm-dialog-actions");
@@ -735,18 +735,20 @@
                 var sec = el("section", "today-section");
                 sec.appendChild(el("h3", "today-heading", g[0]));
                 g[2].forEach(function (m, i) {
-                    var box = el("div", "today-meal");
+                    var foods = list(m && m.foods);
+                    var empty = !foods.length;
+                    // Boş öğün: tek satırlık hafif kart (ad solda, "Girilmemiş" sağda); kalori gösterilmez.
+                    var box = el("div", "today-meal" + (empty ? " today-meal--empty" : ""));
                     var head = el("div", "today-meal-head");
                     head.appendChild(el("span", "today-meal-title", g[1] + " " + (i + 1)));
-                    if (showCal && m && isNum(m.calories)) {
-                        head.appendChild(el("span", "today-kcal", fmtKcal(m.calories)));
+                    if (empty) {
+                        head.appendChild(el("span", "today-empty", "Girilmemiş"));
+                    } else if (showCal && m && isNum(m.calories)) {
+                        head.appendChild(el("span", "today-kcal today-meal-kcal", fmtKcal(m.calories)));
                     }
                     box.appendChild(head);
-                    var foods = list(m && m.foods);
-                    if (foods.length) {
+                    if (!empty) {
                         box.appendChild(foodsList(foods, showCal));
-                    } else {
-                        box.appendChild(el("p", "card-note today-empty", "Yemek girilmemiş."));
                     }
                     sec.appendChild(box);
                 });
@@ -841,7 +843,7 @@
         return li;
     }
 
-    // Arkadaşlarım satırı: solda ad soyad (yoksa kullanıcı adı) ve @kullanıcıadı; sağda (görünürse) çevrimiçi durumu ve ok.
+    // Arkadaşlarım satırı: solda tek satırda ad soyad (yoksa kullanıcı adı) • @kullanıcıadı; sağda (görünürse) çevrimiçi durumu ve ok.
     // Satırın tamamı tıklanabilir: arkadaş penceresini açar ("Çıkar" o pencerededir). Klavye/ekran okuyucu için
     // sol taraf gerçek bir düğmedir; sağ taraf süslemedir (tıklama satıra gider).
     function friendRow(item) {
@@ -852,10 +854,16 @@
         var info = el("button", "friends-row-info friends-row-main");
         info.type = "button";
         info.setAttribute("aria-haspopup", "dialog");
-        info.appendChild(el("span", "friends-row-name", full || user));
+        // Tek satır: Ad Soyad • @kullanıcıadı. Sığmazsa önce @kullanıcıadı, ad soyad ancak çok uzunsa kısalır (CSS, üç nokta).
+        var line = el("span", "friends-row-line");
+        line.appendChild(el("span", "friends-row-name", full || user));
         if (full && user) {
-            info.appendChild(el("span", "friends-row-sub", "@" + user));
+            var dot = el("span", "friends-row-dot");
+            dot.setAttribute("aria-hidden", "true");
+            line.appendChild(dot);
+            line.appendChild(el("span", "friends-row-sub friends-row-user", "@" + user));
         }
+        info.appendChild(line);
         li.appendChild(info);
         var end = el("div", "friends-row-end");
         if (p && typeof p.online === "boolean") {
