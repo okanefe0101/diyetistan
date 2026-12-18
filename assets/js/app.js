@@ -18,6 +18,7 @@
         daily: "Günlük Kayıtlar",
         weight: "Kilo Takibi",
         reports: "Raporlar",
+        friends: "Arkadaşlar",
         settings: "Ayarlar",
     };
     // Yönetim sayfası yalnızca admin kullanıcıda vardır; değilse #admin başlangıç sayfasına düşer.
@@ -543,6 +544,11 @@
             daily: renderDaily,
             weight: renderWeightPage,
             reports: renderReports,
+            friends: function () {
+                if (window.DiyetistanFriends && typeof window.DiyetistanFriends.render === "function") {
+                    window.DiyetistanFriends.render();
+                }
+            },
             settings: renderSettings,
         };
         if (IS_ADMIN) {

@@ -11,7 +11,7 @@ Uygulama mobilde **webview / ana ekran uygulaması** olarak kullanılır ve orad
 | `index.html` | Tek sayfa. Sürüm sayısı (`DIYETISTAN_BUILD`), CSS ve ilk script satırları burada. |
 | `version.json` | Sunucudaki yayın numarası (`build`). Kullanıcıların cihazı buna bakar. |
 | `assets/css/` | `reset.css`, `style.css`, `auth.css` |
-| `assets/js/` | `update.js`, `config.js`, `auth.js`, `sidebar.js` (index.html yükler); `storage.js`, `database.js`, `charts.js`, `admin.js`, `app.js`, `notifications.js`, `presence.js`, `feedback.js` (auth.js yükler) |
+| `assets/js/` | `update.js`, `config.js`, `auth.js`, `sidebar.js` (index.html yükler); `storage.js`, `database.js`, `charts.js`, `admin.js`, `app.js`, `notifications.js`, `presence.js`, `feedback.js`, `friends.js` (auth.js yükler) |
 | `supabase/functions/` | Edge Function kaynakları |
 | `tools/surum-kontrol.py` | Sürüm kuralını otomatik denetleyen betik (bölüm 12). Tarayıcıya yüklenmez. |
 | `manifest.json`, `assets/icons`, `assets/logo` | Ana ekrana ekleme, simgeler |
@@ -82,7 +82,7 @@ index.html
       └─ buildScripts() listesi (auth.js içinde):
            storage.js?v=N, database.js?v=N, charts.js?v=N,
            admin.js?v=N (yalnızca admin), app.js?v=N,
-           notifications.js?v=N, presence.js?v=N, feedback.js?v=N
+           notifications.js?v=N, presence.js?v=N, feedback.js?v=N, friends.js?v=N
 
 version.json  →  { "build": N }   (DIYETISTAN_BUILD ile AYNI olmalı)
 ```
@@ -96,7 +96,7 @@ artırılmalıdır. Artırılmazsa tarayıcı eski `auth.js`'i önbellekten alı
 | Değişen dosya | Artırılacaklar |
 | --- | --- |
 | `assets/css/style.css` (ya da `reset.css`, `auth.css`) | `index.html` içindeki ilgili `?v` + **build** |
-| `assets/js/app.js` (ya da `storage.js`, `database.js`, `charts.js`, `admin.js`, `notifications.js`, `presence.js`, `feedback.js`) | `auth.js` içindeki listede ilgili `?v` **+ `index.html` içindeki `auth.js?v`** + **build** |
+| `assets/js/app.js` (ya da `storage.js`, `database.js`, `charts.js`, `admin.js`, `notifications.js`, `presence.js`, `feedback.js`, `friends.js`) | `auth.js` içindeki listede ilgili `?v` **+ `index.html` içindeki `auth.js?v`** + **build** |
 | `assets/js/auth.js` | `index.html` içindeki `auth.js?v` + **build** |
 | `assets/js/update.js`, `config.js`, `sidebar.js` | `index.html` içindeki ilgili `?v` + **build** |
 | `index.html` ya da `manifest.json` | **build** |
@@ -239,3 +239,11 @@ Otomatik günlük kalori önerisinde "hedef süre" artık her hesapta baştan sa
 - **Arayüz (Ayarlar > Kişisel Hedefler):** "Başlangıç · Bitiş · Kalan: X ay Y gün" satırı (`Calc.splitDays`), süre/tür değişince canlı not ("Bugünden itibaren 8 ay → bitiş ..."), "Süreyi bugünden yeniden başlat" düğmesi (onaylı), süre dolunca "Hedef süren doldu, yeni süre seç." uyarısı.
 - **Dışa aktarma:** JSON yeni alanı içerir; CSV'de "Hedef süre (ay)" satırının ardında "Hedef başlangıç tarihi" (ISO) satırı vardır. Yönetim > Kayıtları gör `goals`'ı olduğu gibi geçirir (değişiklik gerekmedi).
 - **Sürüm kaydı (build 87):** `storage.js?v` 18, `app.js?v` 37 (`auth.js` listesinde), `auth.js?v` 86 ve `style.css?v` 46 (`index.html`), `DIYETISTAN_BUILD` ve `version.json` 87. Ekranda `Sürüm 1.87` görünür. Son yayın build 86'ya karşı `tools/surum-kontrol.py` TAMAM verdi.
+
+## 17. Arkadaşlar sayfası (build 91)
+
+- Menüde Raporlar ile Ayarlar arasında "Arkadaşlar" (`#friends`). Bölümü ve menü bağlantısını `friends.js` kendisi kurar; `app.js` yalnızca `PAGES.friends` ve `render()` içinde `DiyetistanFriends.render()` çağırır.
+- Tablolara doğrudan erişilmez; yalnızca RPC'ler kullanılır: `list_friends_overview`, `send_friend_request`, `respond_friend_request`, `cancel_friend_request`, `remove_friend`. Parametre adları `friends.js` başındaki `ARGS` içindedir.
+- Sıra: Gelen istekler (varsa) -> Arkadaş ekle -> Giden istekler (varsa) -> Arkadaşlarım (Çıkar için onay penceresi). Sunucudaki `message` doğrudan gösterilir (`textContent`).
+- Simge `hi-user-multiple-02` `sprite.svg`'ye eklendi; yeni simgeyi kullanan yerler `sprite.svg?v=4` kullanır (eski yerler `v=3` kalır, ikisi de çalışır).
+- **Sürüm kaydı (build 91):** `friends.js?v` 1 (yeni, `auth.js` listesinde), `app.js?v` 39 (`auth.js` listesinde), `auth.js?v` 90 ve `style.css?v` 47 (`index.html`), `DIYETISTAN_BUILD` ve `version.json` 91.

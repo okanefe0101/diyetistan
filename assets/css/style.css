@@ -6390,3 +6390,98 @@ p.card-note.goal-expired[data-bind] {
     padding: var(--space-8) var(--space-12);
     font-weight: 600;
 }
+
+/* Arkadaşlar sayfası (friends.js) */
+.friends-page {
+    & .friends-stack {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-16);
+    }
+
+    & .friends-slot {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-16);
+
+        &:empty {
+            display: none;
+        }
+    }
+
+    & .friends-add {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-12);
+    }
+
+    & .friends-count {
+        margin-left: auto;
+        color: var(--color-text-muted);
+        font-size: var(--font-size-13);
+    }
+
+    & .friends-list {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    & .friends-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-12);
+        padding: var(--space-12) 0;
+        border-top: 1px solid var(--color-border);
+
+        &:first-child {
+            border-top: 0;
+            padding-top: 0;
+        }
+
+        &:last-child {
+            padding-bottom: 0;
+        }
+    }
+
+    & .friends-row-info {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    & .friends-row-name {
+        font-weight: var(--font-weight-medium);
+        overflow-wrap: anywhere;
+    }
+
+    & .friends-row-sub {
+        color: var(--color-text-muted);
+        font-size: var(--font-size-13);
+    }
+
+    & .friends-row-actions {
+        display: flex;
+        flex-shrink: 0;
+        gap: var(--space-8);
+    }
+
+    & .friends-empty {
+        margin: 0;
+    }
+
+    @media (max-width: 520px) {
+        & .friends-row {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        & .friends-row-actions .button {
+            flex: 1 1 0;
+        }
+    }
+}
