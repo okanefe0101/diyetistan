@@ -6760,7 +6760,7 @@ p.card-note.goal-expired[data-bind] {
     line-height: 1.5;
 }
 
-/* Tıklanabilir arkadaş satırı ve arkadaş penceresi (friends.js, build 102) */
+/* Tıklanabilir arkadaş satırı ve arkadaş penceresi (friends.js, build 102/103) */
 .friends-page {
     & .friends-row--friend {
         margin: 0 calc(-1 * var(--space-8));
@@ -6803,14 +6803,34 @@ p.card-note.goal-expired[data-bind] {
         }
     }
 
+    & .friends-row-end {
+        display: flex;
+        flex-shrink: 0;
+        align-items: center;
+        gap: var(--space-8);
+        color: var(--color-text-muted);
+        font-size: var(--font-size-13);
+    }
+
+    /* Dikkat çekmesin: soluk, küçük; yalnızca üzerine gelince/odakta belirginleşir. */
+    & .friends-row-chevron {
+        width: 16px;
+        height: 16px;
+        opacity: 0.55;
+        transition:
+            opacity 0.15s ease,
+            transform 0.15s ease;
+    }
+
+    & .friends-row--friend:has(.friends-row-main:focus-visible) .friends-row-chevron {
+        opacity: 1;
+        transform: translateX(2px);
+    }
+
     @media (max-width: 520px) {
         & .friends-row--friend {
             flex-direction: row;
             align-items: center;
-        }
-
-        & .friends-row--friend .friends-row-actions .button {
-            flex: 0 0 auto;
         }
     }
 }
@@ -6818,6 +6838,11 @@ p.card-note.goal-expired[data-bind] {
 @media (hover: hover) {
     .friends-page .friends-row--friend:hover {
         background: var(--color-surface-secondary);
+
+        & .friends-row-chevron {
+            opacity: 1;
+            transform: translateX(2px);
+        }
     }
 }
 
@@ -6826,6 +6851,7 @@ p.card-note.goal-expired[data-bind] {
         display: flex;
         flex-direction: column;
         gap: 4px;
+        margin-top: calc(-1 * var(--space-8)); /* başlıkla arasındaki form boşluğunu kısar (12px -> ~4px) */
 
         &:empty {
             display: none;
@@ -6837,6 +6863,10 @@ p.card-note.goal-expired[data-bind] {
         margin: 0;
         color: var(--color-text-muted);
         font-size: var(--font-size-13);
+    }
+
+    & .friend-remove-btn {
+        margin-right: auto;
     }
 
     & .friend-today {

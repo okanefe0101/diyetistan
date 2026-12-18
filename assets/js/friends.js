@@ -15,9 +15,9 @@
    rpc: list_friends_presence, set_share_master. Bu RPC'ler yoksa ya da başarısızsa Paylaşım kartı ve
    çevrimiçi yazısı hiç görünmez, liste eskisi gibi çalışır.
    Bugünkü yemekler (7. adım): iki genel anahtar (yemekler, kaloriler; varsayılan kapalı, karşılıklı). rpc:
-   get_share_settings, set_share_today, get_friend_today. Arkadaşlarım'daki satıra ("Çıkar" hariç) basınca salt okunur
-   arkadaş penceresi açılır (build 102): ad soyad, @kullanıcıadı ve arkadaşlık tarihi (list_friends_overview'dan,
-   yeni sorgu yok) her zaman görünür; altındaki "Bugün" bölümü yalnızca bugünün kaydını sunucudan ister (tarih
+   get_share_settings, set_share_today, get_friend_today. Arkadaşlarım'daki satıra basınca salt okunur
+   arkadaş penceresi açılır (build 102/103): ad soyad, @kullanıcıadı ve arkadaşlık tarihi (list_friends_overview'dan,
+   yeni sorgu yok) her zaman görünür; "Çıkar" düğmesi satırda değil bu pencerededir (onay penceresi aynı); altındaki "Bugün" bölümü yalnızca bugünün kaydını sunucudan ister (tarih
    parametresi yoktur) ve pencere açılınca otomatik yüklenir. Karşı tarafın iznini istemci bilmez; sunucu "not_shared" döner ve mesaj hangi tarafın
    kapalı olduğunu belli etmez. RPC'ler yoksa/hatalıysa yeni anahtarlar ve düğme görünmez.
 ========================================================================== */
@@ -75,6 +75,8 @@
     var todayTitleEl = null;
     var todayBodyEl = null;
     var friendInfoEl = null;
+    var friendRemoveBtn = null;
+    var friendCur = null; // arkadaş penceresinde açık olan arkadaş (Çıkar için)
     var todaySeq = 0;
     var privacyBtn = null;
     var privacyDlg = null;
@@ -344,10 +346,14 @@
         run("cancel_friend_request", params, "İstek geri çekildi.");
     }
 
-    function remove(item) {
+    // onYes: onay verilince (işlem başlamadan) çağrılır; arkadaş penceresi bununla kapatılır. Vazgeçilirse çağrılmaz.
+    function remove(item, onYes) {
         confirmRemove(personLabel(item)).then(function (yes) {
             if (!yes) {
                 return;
+            }
+            if (onYes) {
+                onYes();
             }
             var params = {};
             params[ARGS.removeId] = item.id;
@@ -637,6 +643,22 @@
         todayBodyEl = el("div", "today-body");
         todayWrap.appendChild(todayBodyEl);
         var actions = el("div", "confirm-dialog-actions");
+        // Çıkar solda (ikincil stil; kırmızı yalnızca onay penceresinde), Kapat sağda.
+        friendRemoveBtn = el("button", "button button--secondary friend-remove-btn");
+        friendRemoveBtn.type = "button";
+        friendRemoveBtn.appendChild(svgIcon("button-icon", "hi-cancel-01"));
+        friendRemoveBtn.appendChild(el("span", "button-label", "Çıkar"));
+        friendRemoveBtn.addEventListener("click", function () {
+            if (!friendCur || busy) {
+                return;
+            }
+            remove(friendCur, function () {
+                if (todayDlg && todayDlg.open) {
+                    todayDlg.close();
+                }
+            });
+        });
+        actions.appendChild(friendRemoveBtn);
         var close = el("button", "button button--secondary");
         close.type = "submit";
         close.value = "close";
@@ -651,6 +673,7 @@
             todaySeq++; // uçuştaki cevap kapanmış pencereyi çizmesin
             todayBodyEl.textContent = "";
             friendInfoEl.textContent = "";
+            friendCur = null;
         });
         doc.body.appendChild(d);
         todayDlg = d;
@@ -748,6 +771,8 @@
         var full = fullNameOf(item);
         var user = String(item.username || "");
         todayTitleEl.textContent = full || user || "Arkadaş";
+        friendCur = item;
+        friendRemoveBtn.setAttribute("aria-label", personLabel(item) + " arkadaşlıktan çıkar");
         friendInfoEl.textContent = "";
         if (full && user) {
             friendInfoEl.appendChild(el("p", "friend-info-user", "@" + user));
@@ -816,8 +841,9 @@
         return li;
     }
 
-    // Arkadaşlarım satırı: ad soyad (yoksa kullanıcı adı), 2. satırda @kullanıcıadı ve (görünürse) çevrimiçi durumu.
-    // Satır "Çıkar" hariç tıklanabilir: arkadaş penceresini açar. Klavye/ekran okuyucu için bilgi alanı gerçek bir düğmedir.
+    // Arkadaşlarım satırı: solda ad soyad (yoksa kullanıcı adı) ve @kullanıcıadı; sağda (görünürse) çevrimiçi durumu ve ok.
+    // Satırın tamamı tıklanabilir: arkadaş penceresini açar ("Çıkar" o pencerededir). Klavye/ekran okuyucu için
+    // sol taraf gerçek bir düğmedir; sağ taraf süslemedir (tıklama satıra gider).
     function friendRow(item) {
         var full = fullNameOf(item);
         var user = String(item.username || "");
@@ -827,40 +853,22 @@
         info.type = "button";
         info.setAttribute("aria-haspopup", "dialog");
         info.appendChild(el("span", "friends-row-name", full || user));
-        var sub = el("span", "friends-row-sub");
-        var hasSub = false;
         if (full && user) {
-            sub.appendChild(doc.createTextNode("@" + user));
-            hasSub = true;
+            info.appendChild(el("span", "friends-row-sub", "@" + user));
         }
+        li.appendChild(info);
+        var end = el("div", "friends-row-end");
         if (p && typeof p.online === "boolean") {
-            if (hasSub) {
-                sub.appendChild(doc.createTextNode(" · "));
-            }
             var st = el("span", "friends-presence" + (p.online ? " friends-presence--on" : ""));
             st.appendChild(el("span", "friends-presence-dot"));
             st.appendChild(doc.createTextNode(p.online ? "Çevrimiçi" : "Çevrimdışı"));
-            sub.appendChild(st);
-            hasSub = true;
+            end.appendChild(st);
         }
-        if (hasSub) {
-            info.appendChild(sub);
-        }
-        li.appendChild(info);
-        var actions = el("div", "friends-row-actions");
-        var removeBtn = actionButton("Çıkar", "button--secondary", "hi-cancel-01", function () {
-            remove(item);
-        });
-        removeBtn.setAttribute("aria-label", personLabel(item) + " arkadaşlıktan çıkar");
-        actions.appendChild(removeBtn);
-        li.appendChild(actions);
-        li.addEventListener("click", function (e) {
+        end.appendChild(svgIcon("friends-row-chevron", "hi-arrow-right-01"));
+        li.appendChild(end);
+        li.addEventListener("click", function () {
             if (busy) {
                 return;
-            }
-            var t = e.target;
-            if (t && t.closest && t.closest("[data-friend-act]")) {
-                return; // "Çıkar" kendi onay penceresini açar
             }
             openFriend(item);
         });
