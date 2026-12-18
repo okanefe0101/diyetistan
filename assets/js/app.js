@@ -4674,7 +4674,7 @@
                     icon: "hi-user-multiple-02",
                     target: ".friends-slot:last-of-type",
                     title: "Arkadaşlarım",
-                    text: "Kabul edilen arkadaşların burada listelenir. Gelen istek varsa üstte, giden istek varsa arkadaş listenin üzerinde ayrı kartlarda görünür.",
+                    text: "Kabul edilen arkadaşların burada listelenir. Bir arkadaşının satırına basınca ad soyadı, arkadaşlık tarihin ve (ikiniz de paylaşıyorsanız) bugünkü yemekleri açılır. Gelen istek varsa üstte, giden istek varsa arkadaş listenin üzerinde ayrı kartlarda görünür.",
                 },
             ],
         },

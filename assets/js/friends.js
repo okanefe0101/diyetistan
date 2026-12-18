@@ -15,9 +15,10 @@
    rpc: list_friends_presence, set_share_master. Bu RPC'ler yoksa ya da başarısızsa Paylaşım kartı ve
    çevrimiçi yazısı hiç görünmez, liste eskisi gibi çalışır.
    Bugünkü yemekler (7. adım): iki genel anahtar (yemekler, kaloriler; varsayılan kapalı, karşılıklı). rpc:
-   get_share_settings, set_share_today, get_friend_today. Arkadaş satırındaki "Bugün" düğmesi, kullanıcının kendi
-   izinlerinden en az biri açıksa görünür; salt okunur pencere yalnızca bugünün kaydını sunucudan ister (tarih
-   parametresi yoktur). Karşı tarafın iznini istemci bilmez; sunucu "not_shared" döner ve mesaj hangi tarafın
+   get_share_settings, set_share_today, get_friend_today. Arkadaşlarım'daki satıra ("Çıkar" hariç) basınca salt okunur
+   arkadaş penceresi açılır (build 102): ad soyad, @kullanıcıadı ve arkadaşlık tarihi (list_friends_overview'dan,
+   yeni sorgu yok) her zaman görünür; altındaki "Bugün" bölümü yalnızca bugünün kaydını sunucudan ister (tarih
+   parametresi yoktur) ve pencere açılınca otomatik yüklenir. Karşı tarafın iznini istemci bilmez; sunucu "not_shared" döner ve mesaj hangi tarafın
    kapalı olduğunu belli etmez. RPC'ler yoksa/hatalıysa yeni anahtarlar ve düğme görünmez.
 ========================================================================== */
 (function (global) {
@@ -68,11 +69,12 @@
     var presenceKey = "";
     var presenceSeq = 0;
     var shareBusy = false;
-    var shareSet = null; // { calories: bool, meals: bool }; null: yok (anahtarlar ve "Bugün" düğmesi gizli)
+    var shareSet = null; // { calories: bool, meals: bool }; null: yok (anahtarlar gizli; arkadaş penceresinde kendi-durum ipucu çıkmaz)
     var shareSetSeq = 0;
     var todayDlg = null;
     var todayTitleEl = null;
     var todayBodyEl = null;
+    var friendInfoEl = null;
     var todaySeq = 0;
     var privacyBtn = null;
     var privacyDlg = null;
@@ -163,6 +165,9 @@
     }
 
     function formatDate(value) {
+        if (value === null || value === undefined || value === "") {
+            return ""; // new Date(null) 1970 olur; boş tarih hiç gösterilmez
+        }
         var d = new Date(value);
         if (isNaN(d.getTime())) {
             return "";
@@ -539,7 +544,7 @@
         actions.appendChild(close);
         form.appendChild(actions);
         d.appendChild(form);
-        // Kapanınca durum sunucudan tazelenir (ör. "Bugün" düğmeleri güncel izinlere göre görünsün/gizlensin).
+        // Kapanınca durum sunucudan tazelenir (anahtarların güncel değeri arkadaş penceresindeki ipucu için de kullanılır).
         d.addEventListener("close", function () {
             loadPresence();
             loadShareSettings();
@@ -623,8 +628,14 @@
         var d = el("dialog", "confirm-dialog today-dialog");
         var form = el("form", "confirm-dialog-form");
         form.method = "dialog";
-        todayTitleEl = el("h2", "confirm-dialog-title", "Bugün");
+        todayTitleEl = el("h2", "confirm-dialog-title", "Arkadaş");
+        // Arkadaşlık bilgisi (ad soyad başlıkta; altında @kullanıcıadı ve tarih). Her zaman görünür.
+        friendInfoEl = el("div", "friend-info");
+        // Bugün bölümü: paylaşım izinlerine göre sunucudan gelir.
+        var todayWrap = el("section", "friend-today");
+        todayWrap.appendChild(el("h3", "today-heading", "Bugün"));
         todayBodyEl = el("div", "today-body");
+        todayWrap.appendChild(todayBodyEl);
         var actions = el("div", "confirm-dialog-actions");
         var close = el("button", "button button--secondary");
         close.type = "submit";
@@ -632,12 +643,14 @@
         close.appendChild(el("span", "button-label", "Kapat"));
         actions.appendChild(close);
         form.appendChild(todayTitleEl);
-        form.appendChild(todayBodyEl);
+        form.appendChild(friendInfoEl);
+        form.appendChild(todayWrap);
         form.appendChild(actions);
         d.appendChild(form);
         d.addEventListener("close", function () {
             todaySeq++; // uçuştaki cevap kapanmış pencereyi çizmesin
             todayBodyEl.textContent = "";
+            friendInfoEl.textContent = "";
         });
         doc.body.appendChild(d);
         todayDlg = d;
@@ -674,6 +687,12 @@
         }
         if (r.code === "not_shared") {
             todayNote("Bugünü görmek için ikinizin de ilgili paylaşımı açması gerekir.");
+            // İpucu yalnızca kullanıcının KENDİ durumuna dayanır; karşı tarafın durumu hakkında bir şey söylemez.
+            if (shareSet && !shareSet.meals && !shareSet.calories) {
+                todayBodyEl.appendChild(
+                    el("p", "card-note today-note today-hint", "Kendi paylaşımların kapalı. Gizlilik Ayarları’ndan açabilirsin.")
+                );
+            }
             return;
         }
         var showMeals = r.show_meals === true;
@@ -723,11 +742,20 @@
         todayBodyEl.appendChild(el("p", "card-note today-foot", "Yalnızca bugünün kaydı gösterilir. Arkadaşının verisi cihazı buluta gönderdikçe güncellenir."));
     }
 
-    function openToday(item) {
+    function openFriend(item) {
         var d = ensureTodayDialog();
         var mine = ++todaySeq;
-        var who = fullNameOf(item) || String(item.username || "");
-        todayTitleEl.textContent = who ? "Bugün · " + who : "Bugün";
+        var full = fullNameOf(item);
+        var user = String(item.username || "");
+        todayTitleEl.textContent = full || user || "Arkadaş";
+        friendInfoEl.textContent = "";
+        if (full && user) {
+            friendInfoEl.appendChild(el("p", "friend-info-user", "@" + user));
+        }
+        var since = formatDate(item.since);
+        if (since) {
+            friendInfoEl.appendChild(el("p", "friend-info-since", since + " tarihinden beri arkadaşsınız."));
+        }
         todayNote("Yükleniyor…");
         if (typeof d.showModal === "function") {
             if (!d.open) {
@@ -789,12 +817,15 @@
     }
 
     // Arkadaşlarım satırı: ad soyad (yoksa kullanıcı adı), 2. satırda @kullanıcıadı ve (görünürse) çevrimiçi durumu.
+    // Satır "Çıkar" hariç tıklanabilir: arkadaş penceresini açar. Klavye/ekran okuyucu için bilgi alanı gerçek bir düğmedir.
     function friendRow(item) {
         var full = fullNameOf(item);
         var user = String(item.username || "");
         var p = presenceOf(item);
-        var li = el("li", "friends-row");
-        var info = el("div", "friends-row-info");
+        var li = el("li", "friends-row friends-row--friend");
+        var info = el("button", "friends-row-info friends-row-main");
+        info.type = "button";
+        info.setAttribute("aria-haspopup", "dialog");
         info.appendChild(el("span", "friends-row-name", full || user));
         var sub = el("span", "friends-row-sub");
         var hasSub = false;
@@ -817,19 +848,22 @@
         }
         li.appendChild(info);
         var actions = el("div", "friends-row-actions");
-        if (shareSet && (shareSet.meals || shareSet.calories)) {
-            actions.appendChild(
-                actionButton("Bugün", "button--secondary", "hi-restaurant-01", function () {
-                    openToday(item);
-                })
-            );
-        }
-        actions.appendChild(
-            actionButton("Çıkar", "button--secondary", "hi-cancel-01", function () {
-                remove(item);
-            })
-        );
+        var removeBtn = actionButton("Çıkar", "button--secondary", "hi-cancel-01", function () {
+            remove(item);
+        });
+        removeBtn.setAttribute("aria-label", personLabel(item) + " arkadaşlıktan çıkar");
+        actions.appendChild(removeBtn);
         li.appendChild(actions);
+        li.addEventListener("click", function (e) {
+            if (busy) {
+                return;
+            }
+            var t = e.target;
+            if (t && t.closest && t.closest("[data-friend-act]")) {
+                return; // "Çıkar" kendi onay penceresini açar
+            }
+            openFriend(item);
+        });
         return li;
     }
 
