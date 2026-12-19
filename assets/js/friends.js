@@ -21,7 +21,7 @@
    parametresi yoktur) ve pencere açılınca otomatik yüklenir. Karşı tarafın iznini istemci bilmez; sunucu "not_shared" döner ve mesaj hangi tarafın
    kapalı olduğunu belli etmez. RPC'ler yoksa/hatalıysa yeni anahtarlar ve düğme görünmez.
    Su ve kahve (build 106): "yemek" açıksa öğünlerin altında "Su ve kahve" kartı (water_ml litre, coffee_large/coffee_small bardak);
-   kahve+süt kcal'ı (drink_calories) yalnızca "kalori" de açıksa yazılır. "Su ve kahve" başlığı görünür; girilmeyen satır (su ya da kahve) "Girilmemiş" yazar, ikisi de yoksa iki boş kart; gün tamamen boşsa bölüm yok (build 107-109). Yeni anahtar/SQL yok; metinler textContent ile basılır.
+   kahve+süt kcal'ı (drink_calories) yalnızca "kalori" de açıksa yazılır. "Su ve kahve" başlığı görünür; su ve kahve her zaman ayrı kart (girilmiş: değerli kart, girilmemiş: kesik çizgili "Girilmemiş" kartı); gün tamamen boşsa bölüm yok (build 107-110). Yeni anahtar/SQL yok; metinler textContent ile basılır.
 ========================================================================== */
 (function (global) {
     "use strict";
@@ -730,22 +730,16 @@
             c.appendChild(h);
             return c;
         }
-        if (!(water > 0) && !hasCoffee) {
-            sec.appendChild(emptyCard("Su"));
-            sec.appendChild(emptyCard("Kahve"));
-            return sec;
+        // Su ve kahve her zaman ayrı karttır: girilmiş olan değerli kartta, girilmeyen kesik çizgili "Girilmemiş" kartında.
+        function valueCard(title, valueEl) {
+            var box = el("div", "today-meal today-drinks");
+            var row = el("div", "today-drink");
+            row.appendChild(el("span", "today-drink-label", title));
+            row.appendChild(valueEl);
+            box.appendChild(row);
+            return box;
         }
-        var box = el("div", "today-meal today-drinks");
-        var w = el("div", "today-drink");
-        w.appendChild(el("span", "today-drink-label", "Su"));
-        w.appendChild(
-            water > 0
-                ? el("span", "today-drink-value", fmtNum(water / 1000, 2) + " L")
-                : el("span", "today-drink-value today-drink-value--empty", "Girilmemiş")
-        );
-        box.appendChild(w);
-        var c = el("div", "today-drink");
-        c.appendChild(el("span", "today-drink-label", "Kahve"));
+        sec.appendChild(water > 0 ? valueCard("Su", el("span", "today-drink-value", fmtNum(water / 1000, 2) + " L")) : emptyCard("Su"));
         if (hasCoffee) {
             var parts = [];
             if (large) {
@@ -758,12 +752,10 @@
             if (showCal && isNum(r.drink_calories)) {
                 val.appendChild(el("span", "today-kcal", fmtKcal(r.drink_calories)));
             }
-            c.appendChild(val);
+            sec.appendChild(valueCard("Kahve", val));
         } else {
-            c.appendChild(el("span", "today-drink-value today-drink-value--empty", "Girilmemiş"));
+            sec.appendChild(emptyCard("Kahve"));
         }
-        box.appendChild(c);
-        sec.appendChild(box);
         return sec;
     }
 
