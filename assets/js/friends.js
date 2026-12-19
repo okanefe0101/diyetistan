@@ -21,7 +21,7 @@
    parametresi yoktur) ve pencere açılınca otomatik yüklenir. Karşı tarafın iznini istemci bilmez; sunucu "not_shared" döner ve mesaj hangi tarafın
    kapalı olduğunu belli etmez. RPC'ler yoksa/hatalıysa yeni anahtarlar ve düğme görünmez.
    Su ve kahve (build 106): "yemek" açıksa öğünlerin altında "Su ve kahve" kartı (water_ml litre, coffee_large/coffee_small bardak);
-   kahve+süt kcal'ı (drink_calories) yalnızca "kalori" de açıksa yazılır. Su ve kahve hiç yoksa: gün tamamen boşsa kart yok, en az bir yemek girilmişse tek satırlık "Girilmemiş" kartı; yalnız su yoksa su satırında "Girilmemiş" (build 107-108). Yeni anahtar/SQL yok; metinler textContent ile basılır.
+   kahve+süt kcal'ı (drink_calories) yalnızca "kalori" de açıksa yazılır. "Su ve kahve" başlığı görünür; girilmeyen satır (su ya da kahve) "Girilmemiş" yazar, ikisi de yoksa iki boş kart; gün tamamen boşsa bölüm yok (build 107-109). Yeni anahtar/SQL yok; metinler textContent ile basılır.
 ========================================================================== */
 (function (global) {
     "use strict";
@@ -705,7 +705,9 @@
         return Number(n).toLocaleString("tr-TR", { maximumFractionDigits: max });
     }
 
-    // Su ve kahve kartı (build 106). Alan yoksa (eski RPC) ya da su/kahve verisi hiç yoksa null döner.
+    // Su ve kahve bölümü (build 106, düzen build 109): "Su ve kahve" grup başlığı her zaman görünür.
+    // Su ve kahve satırlarından girilmeyen "Girilmemiş" yazar; ikisi de yoksa iki ayrı boş kart çıkar.
+    // Alan hiç gelmezse (eski RPC) ya da gün tamamen boşsa (gerçek yemek yok) bölüm çizilmez.
     function drinksSection(r, showCal, hasFood) {
         var hasWater = isNum(r.water_ml);
         var large = isNum(r.coffee_large) && r.coffee_large > 0 ? r.coffee_large : 0;
@@ -713,35 +715,38 @@
         if (!hasWater && !large && !small) {
             return null;
         }
-        var sec = el("section", "today-section");
         var water = hasWater ? Math.max(0, r.water_ml) : 0;
-        // Su ve kahve hiç girilmemişse boş öğünle aynı görünüm: tek satırlık kesik çizgili kart ("Girilmemiş").
-        // Gün hiç girdi içermiyorsa (gerçek yemek yok) kart çizilmez; yalnızca "Bugün henüz yemek girilmemiş." görünür.
-        if (!(water > 0) && !large && !small) {
-            if (!hasFood) {
-                return null;
-            }
-            var none = el("div", "today-meal today-meal--empty");
-            var nh = el("div", "today-meal-head");
-            nh.appendChild(el("span", "today-meal-title", "Su ve kahve"));
-            nh.appendChild(el("span", "today-empty", "Girilmemiş"));
-            none.appendChild(nh);
-            sec.appendChild(none);
+        var hasCoffee = large > 0 || small > 0;
+        if (!(water > 0) && !hasCoffee && !hasFood) {
+            return null;
+        }
+        var sec = el("section", "today-section");
+        sec.appendChild(el("h3", "today-heading", "Su ve kahve"));
+        function emptyCard(title) {
+            var c = el("div", "today-meal today-meal--empty");
+            var h = el("div", "today-meal-head");
+            h.appendChild(el("span", "today-meal-title", title));
+            h.appendChild(el("span", "today-empty", "Girilmemiş"));
+            c.appendChild(h);
+            return c;
+        }
+        if (!(water > 0) && !hasCoffee) {
+            sec.appendChild(emptyCard("Su"));
+            sec.appendChild(emptyCard("Kahve"));
             return sec;
         }
-        sec.appendChild(el("h3", "today-heading", "Su ve kahve"));
         var box = el("div", "today-meal today-drinks");
-        if (hasWater) {
-            var w = el("div", "today-drink");
-            w.appendChild(el("span", "today-drink-label", "Su"));
-            w.appendChild(
-                water > 0
-                    ? el("span", "today-drink-value", fmtNum(water / 1000, 2) + " L")
-                    : el("span", "today-drink-value today-drink-value--empty", "Girilmemiş")
-            );
-            box.appendChild(w);
-        }
-        if (large || small) {
+        var w = el("div", "today-drink");
+        w.appendChild(el("span", "today-drink-label", "Su"));
+        w.appendChild(
+            water > 0
+                ? el("span", "today-drink-value", fmtNum(water / 1000, 2) + " L")
+                : el("span", "today-drink-value today-drink-value--empty", "Girilmemiş")
+        );
+        box.appendChild(w);
+        var c = el("div", "today-drink");
+        c.appendChild(el("span", "today-drink-label", "Kahve"));
+        if (hasCoffee) {
             var parts = [];
             if (large) {
                 parts.push(fmtNum(large, 2) + " bardak");
@@ -749,15 +754,15 @@
             if (small) {
                 parts.push(fmtNum(small, 2) + " küçük bardak");
             }
-            var c = el("div", "today-drink");
-            c.appendChild(el("span", "today-drink-label", "Kahve"));
             var val = el("span", "today-drink-value", parts.join(" + "));
             if (showCal && isNum(r.drink_calories)) {
                 val.appendChild(el("span", "today-kcal", fmtKcal(r.drink_calories)));
             }
             c.appendChild(val);
-            box.appendChild(c);
+        } else {
+            c.appendChild(el("span", "today-drink-value today-drink-value--empty", "Girilmemiş"));
         }
+        box.appendChild(c);
         sec.appendChild(box);
         return sec;
     }
