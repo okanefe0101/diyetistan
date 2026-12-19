@@ -6765,27 +6765,22 @@ p.card-note.goal-expired[data-bind] {
 /* Tıklanabilir arkadaş satırı ve arkadaş penceresi (friends.js, build 102-105) */
 .friends-page {
     & .friends-row--friend {
-        position: relative;
         margin: 0 calc(-1 * var(--space-8));
         padding: var(--space-12) var(--space-8);
         border-radius: var(--radius-small);
-        border-top: 0;
         cursor: pointer;
         transition: background-color 0.15s ease;
 
-        /* Satır arası ayırıcı: border-top yerine ayrı, köşe yuvarlaklığından etkilenmeyen dümdüz bir çizgi. */
-        &::before {
-            content: "";
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 1px;
-            background: var(--color-border);
+        /* Komşu satırla buluşan kenar hep düz olsun: yalnızca dış (ilk satırın üstü, son satırın altı) köşeler
+           yuvarlak kalsın. Böylece ayırıcı çizgi ile hover/basılı arka planı sorunsuz, düz birleşir. */
+        &:not(:first-child) {
+            border-top-left-radius: 0;
+            border-top-right-radius: 0;
         }
 
-        &:first-child::before {
-            display: none;
+        &:not(:last-child) {
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
         }
 
         &:first-child {
