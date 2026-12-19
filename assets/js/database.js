@@ -11671,6 +11671,30 @@
             sugar: 1.5,
             category: "Kahvaltılık",
         },
+        {
+            id: "f1028",
+            name: "Pirinç unu",
+            unit: "g",
+            amount: 100,
+            calories: 366,
+            protein: 6,
+            carbs: 80,
+            fat: 1.4,
+            sugar: 0.1,
+            category: "Pilav, makarna ve baklagil",
+        },
+        {
+            id: "f1029",
+            name: "Et sote",
+            unit: "g",
+            amount: 100,
+            calories: 210,
+            protein: 21,
+            carbs: 4,
+            fat: 12,
+            sugar: 1.5,
+            category: "Et, tavuk ve ana yemekler",
+        },
     ];
 
     foods.forEach(Object.freeze);
