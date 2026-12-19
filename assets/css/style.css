@@ -6976,6 +6976,11 @@ p.card-note.goal-expired[data-bind] {
         gap: 4px var(--space-12);
     }
 
+    & .today-drink-value--empty {
+        color: var(--color-text-muted);
+        font-size: var(--font-size-13);
+    }
+
     & .today-drink-label {
         font-size: var(--font-size-14);
         font-weight: var(--font-weight-semibold);

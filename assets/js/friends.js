@@ -21,7 +21,7 @@
    parametresi yoktur) ve pencere açılınca otomatik yüklenir. Karşı tarafın iznini istemci bilmez; sunucu "not_shared" döner ve mesaj hangi tarafın
    kapalı olduğunu belli etmez. RPC'ler yoksa/hatalıysa yeni anahtarlar ve düğme görünmez.
    Su ve kahve (build 106): "yemek" açıksa öğünlerin altında "Su ve kahve" kartı (water_ml litre, coffee_large/coffee_small bardak);
-   kahve+süt kcal'ı (drink_calories) yalnızca "kalori" de açıksa yazılır. Yeni anahtar/SQL yok; metinler textContent ile basılır.
+   kahve+süt kcal'ı (drink_calories) yalnızca "kalori" de açıksa yazılır. Su ve kahve hiç yoksa tek satırlık "Girilmemiş" kartı, yalnız su yoksa su satırında "Girilmemiş" (build 107). Yeni anahtar/SQL yok; metinler textContent ile basılır.
 ========================================================================== */
 (function (global) {
     "use strict";
@@ -714,12 +714,27 @@
             return null;
         }
         var sec = el("section", "today-section");
+        var water = hasWater ? Math.max(0, r.water_ml) : 0;
+        // Su ve kahve hiç girilmemişse boş öğünle aynı görünüm: tek satırlık kesik çizgili kart ("Girilmemiş").
+        if (!(water > 0) && !large && !small) {
+            var none = el("div", "today-meal today-meal--empty");
+            var nh = el("div", "today-meal-head");
+            nh.appendChild(el("span", "today-meal-title", "Su ve kahve"));
+            nh.appendChild(el("span", "today-empty", "Girilmemiş"));
+            none.appendChild(nh);
+            sec.appendChild(none);
+            return sec;
+        }
         sec.appendChild(el("h3", "today-heading", "Su ve kahve"));
         var box = el("div", "today-meal today-drinks");
         if (hasWater) {
             var w = el("div", "today-drink");
             w.appendChild(el("span", "today-drink-label", "Su"));
-            w.appendChild(el("span", "today-drink-value", fmtNum(Math.max(0, r.water_ml) / 1000, 2) + " L"));
+            w.appendChild(
+                water > 0
+                    ? el("span", "today-drink-value", fmtNum(water / 1000, 2) + " L")
+                    : el("span", "today-drink-value today-drink-value--empty", "Girilmemiş")
+            );
             box.appendChild(w);
         }
         if (large || small) {
