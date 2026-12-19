@@ -1486,6 +1486,11 @@ body {
         align-items: center;
         gap: var(--space-8);
 
+        /* display: flex, hidden özniteliğini ezer; "Özel" seçili değilken tarih kutuları gizli kalmalı */
+        &[hidden] {
+            display: none;
+        }
+
         & .date-picker-input {
             flex: 1;
             min-width: 0;
@@ -1493,6 +1498,10 @@ body {
     }
 
     & .pdf-dialog-error {
+        &[hidden] {
+            display: none;
+        }
+
         color: var(--color-danger, #d92d20);
         font-size: var(--font-size-13);
     }
