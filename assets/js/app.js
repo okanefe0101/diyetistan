@@ -2889,25 +2889,28 @@
     /* ----------------------------------------------------------------------
        4. Raporlar
     ---------------------------------------------------------------------- */
-    function getReportRange() {
+    // Aralık türünden (7d / 30d / 3m / 6m / custom) başlangıç-bitiş üretir; geçersizse null. Rapor sayfası ve PDF penceresi ortak kullanır.
+    function rangeFor(kind, customStart, customEnd) {
         var today = U.today();
-        var r = ui.reportRange;
-        if (r === "7d") {
+        if (kind === "7d") {
             return { start: U.addDays(today, -6), end: today };
         }
-        if (r === "30d") {
+        if (kind === "30d") {
             return { start: U.addDays(today, -29), end: today };
         }
-        if (r === "3m") {
+        if (kind === "3m") {
             return { start: U.addDays(U.addMonths(today, -3), 1), end: today };
         }
-        if (r === "6m") {
+        if (kind === "6m") {
             return { start: U.addDays(U.addMonths(today, -6), 1), end: today };
         }
-        if (U.isDateString(ui.customStart) && U.isDateString(ui.customEnd) && ui.customStart <= ui.customEnd) {
-            return { start: ui.customStart, end: ui.customEnd };
+        if (U.isDateString(customStart) && U.isDateString(customEnd) && customStart <= customEnd) {
+            return { start: customStart, end: customEnd };
         }
         return null;
+    }
+    function getReportRange() {
+        return rangeFor(ui.reportRange, ui.customStart, ui.customEnd);
     }
 
     // Haftalık kalori dengesinin aralığı: her zaman geçen haftanın Pazartesi'sinden bugüne (son 2 hafta).
@@ -3590,6 +3593,196 @@
         }
     }
 
+    /* PDF raporu: Raporlar sayfasında seçili tarih aralığını kullanır. Kütüphane ve yazı tipi yalnızca tıklanınca yüklenir;
+       PDF tarayıcıda üretilir, sunucuya bir şey gönderilmez. Çizim assets/js/pdf.js içindedir. */
+    var pdfBusy = false;
+    function loadScriptOnce(src, check) {
+        return new Promise(function (resolve, reject) {
+            if (check()) {
+                resolve();
+                return;
+            }
+            var el = document.createElement("script");
+            el.src = src;
+            el.onload = resolve;
+            el.onerror = function () {
+                reject(new Error("dosya yüklenemedi"));
+            };
+            document.body.appendChild(el);
+        });
+    }
+    function pdfPayload(range) {
+        var data = S.get();
+        var col = C.collect(data, range.start, range.end);
+        var p = data.profile;
+        var calGoal = C.dailyCalorieGoal(data).value;
+        var wl = C.dailyWaterGoal(data).value;
+        var mode = data.goals.mode;
+        var ws = col.weights;
+        var cur = ws.length ? ws[ws.length - 1] : null;
+        var avgW = U.average(C.values(col.water));
+        var mp = U.average(C.values(col.protein));
+        var rows = [];
+        Object.keys(data.days)
+            .filter(function (k) {
+                return k >= range.start && k <= range.end && C.dayHasData(data.days[k]);
+            })
+            .sort()
+            .forEach(function (k) {
+                var d = data.days[k];
+                var meals = [];
+                function add(list, nameFn) {
+                    list.forEach(function (m, i) {
+                        if (C.mealHasData(m)) {
+                            meals.push({ name: nameFn(i), text: C.mealText(m).split("\n").join(", "), cal: m.calories });
+                        }
+                    });
+                }
+                add(d.meals, C.mealName);
+                add(d.snacks, C.snackName);
+                rows.push({ dateLabel: U.formatDate(k, "day"), meals: meals, total: C.dayTotals(d).calories, water: d.waterMl });
+            });
+        return {
+            name: [p.name, p.surname].filter(Boolean).join(" "),
+            rangeStart: range.start,
+            rangeEnd: range.end,
+            rangeText: U.formatDate(range.start, "short") + " – " + U.formatDate(range.end, "short"),
+            generated: U.formatDate(U.today(), "short"),
+            startWeight: p.startWeight,
+            targetWeight: p.targetWeight,
+            curWeight: cur ? cur.weight : null,
+            weightChange: cur ? Math.round((cur.weight - p.startWeight) * 10) / 10 : null,
+            weightChangeLabel: "Başlangıca göre değişim",
+            weights: ws.map(function (r) {
+                return { date: r.date, y: r.weight };
+            }),
+            calories: col.calories,
+            calGoal: calGoal,
+            calWarn: function (v) {
+                return typeof calGoal === "number" && v > calGoal && !C.calorieGoalMet(mode, v, calGoal);
+            },
+            avgCal: U.average(C.values(col.calories)),
+            water: col.water,
+            waterGoalMl: typeof wl === "number" ? wl * 1000 : null,
+            avgWater: avgW,
+            macros:
+                mp === null
+                    ? null
+                    : {
+                          protein: mp,
+                          carbs: U.average(C.values(col.carbs)),
+                          fat: U.average(C.values(col.fat)),
+                          sugar: U.average(C.values(col.sugar)),
+                      },
+            loggedDays: col.loggedDays,
+            mealCount: col.mealCount,
+            snackCount: col.snackCount,
+            rows: rows,
+        };
+    }
+    // PDF penceresi: aralık Raporlar sayfasından bağımsızdır; her açılışta "Son 1 ay" ile başlar.
+    var pdfUi = { range: "30d", start: "", end: "", bound: false };
+    function pdfDialog() {
+        return $(".pdf-dialog");
+    }
+    function renderPdfDialog() {
+        var d = pdfDialog();
+        renderSegmented("pdf", pdfUi.range);
+        $("[data-pdf-custom]", d).hidden = pdfUi.range !== "custom";
+        $("[data-pdf-start]", d).value = pdfUi.start;
+        $("[data-pdf-end]", d).value = pdfUi.end;
+        $("[data-pdf-error]", d).hidden = true;
+    }
+    function openPdfDialog() {
+        var d = pdfDialog();
+        pdfUi.range = "30d";
+        pdfUi.start = U.addDays(U.today(), -29);
+        pdfUi.end = U.today();
+        if (!pdfUi.bound) {
+            pdfUi.bound = true;
+            d.addEventListener("input", function (e) {
+                if (e.target.hasAttribute("data-pdf-start")) {
+                    pdfUi.start = e.target.value;
+                } else if (e.target.hasAttribute("data-pdf-end")) {
+                    pdfUi.end = e.target.value;
+                }
+                $("[data-pdf-error]", d).hidden = true;
+            });
+        }
+        renderPdfDialog();
+        if (typeof d.showModal === "function") {
+            d.showModal();
+        }
+    }
+    function exportPdf() {
+        if (pdfBusy) {
+            return;
+        }
+        var d = pdfDialog();
+        var range = rangeFor(pdfUi.range, pdfUi.start, pdfUi.end);
+        if (!range) {
+            var err = $("[data-pdf-error]", d);
+            err.textContent = "Başlangıç tarihi bitiş tarihinden sonra olamaz.";
+            err.hidden = false;
+            return;
+        }
+        d.close();
+        var payload;
+        try {
+            payload = pdfPayload(range);
+        } catch (e) {
+            toast(e.message, "error");
+            return;
+        }
+        pdfBusy = true;
+        toast("PDF hazırlanıyor…", "success");
+        loadScriptOnce("assets/vendor/jspdf.umd.min.js", function () {
+            return !!(window.jspdf && window.jspdf.jsPDF);
+        })
+            .then(function () {
+                return loadScriptOnce("assets/vendor/pdf-fonts.js?v=1", function () {
+                    return !!window.DiyetistanPdfFonts;
+                });
+            })
+            .then(function () {
+                return loadScriptOnce("assets/js/pdf.js?v=1", function () {
+                    return !!window.DiyetistanPdf;
+                });
+            })
+            .then(function () {
+                return fetch("assets/icons/icon-192.png")
+                    .then(function (r) {
+                        return r.blob();
+                    })
+                    .then(function (b) {
+                        return new Promise(function (res) {
+                            var fr = new FileReader();
+                            fr.onload = function () {
+                                res(fr.result);
+                            };
+                            fr.onerror = function () {
+                                res(null);
+                            };
+                            fr.readAsDataURL(b);
+                        });
+                    })
+                    .catch(function () {
+                        return null;
+                    });
+            })
+            .then(function (logo) {
+                var doc = window.DiyetistanPdf.build(payload, logo);
+                doc.save("diyetistan-rapor-" + U.today() + ".pdf");
+                toast("PDF raporu hazırlandı.", "success");
+            })
+            .catch(function (e) {
+                toast("PDF oluşturulamadı: " + e.message, "error");
+            })
+            .then(function () {
+                pdfBusy = false;
+            });
+    }
+
     function handleImport(file) {
         if (!file) {
             return;
@@ -3672,6 +3865,11 @@
         var seg = event.target.closest(".segmented-button");
         if (seg) {
             var name = seg.closest(".segmented").getAttribute("data-segmented");
+            if (name === "pdf") {
+                pdfUi.range = seg.getAttribute("data-value");
+                renderPdfDialog();
+                return;
+            }
             if (name === "overview") {
                 ui.overviewRange = seg.getAttribute("data-value");
             } else {
@@ -3823,6 +4021,8 @@
             "export-csv": function () {
                 exportFile("csv");
             },
+            "export-pdf": openPdfDialog,
+            "pdf-create": exportPdf,
             "import-json": function () {
                 $("[data-import-input]").click();
             },

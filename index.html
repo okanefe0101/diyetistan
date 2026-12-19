@@ -39,13 +39,13 @@
             Yalnızca yorum satırı değişse bile yukarıdaki maddeler geçerlidir (dosya değişti sayılır).
             Tam anlatım: README.md ("SÜRÜM KURALI"). Otomatik kontrol: python3 tools/surum-kontrol.py <YENİ> <SON_YAYIN> (hata verirse YAYINLAMA).
         -->
-        <script>window.DIYETISTAN_BUILD = 111;</script>
+        <script>window.DIYETISTAN_BUILD = 112;</script>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
         <!-- ÖNEMLİ: Bir CSS dosyası değişirse aşağıdaki ?v=N numarasını artır. Ardından DIYETISTAN_BUILD ve version.json "build" sayısını da artır (yukarıdaki kurala bak). -->
         <link rel="stylesheet" href="assets/css/reset.css?v=1" />
-        <link rel="stylesheet" href="assets/css/style.css?v=61" />
+        <link rel="stylesheet" href="assets/css/style.css?v=62" />
         <link rel="stylesheet" href="assets/css/auth.css?v=2" />
     </head>
     <body class="auth-locked">
@@ -1125,6 +1125,7 @@
                                 <div class="settings-data-group">
                                     <p class="settings-data-text">
                                         JSON dosyası tam bir yedektir; başka bir bilgisayara taşımak veya geri yüklemek için kullanılır.
+                                        PDF raporunda tarih aralığını düğmeye basınca seçersin.
                                     </p>
                                     <div class="settings-data-buttons">
                                         <button class="button button--secondary" type="button" data-action="export-json">
@@ -1136,8 +1137,12 @@
                                             ><span class="button-label">JSON İçe Aktar (Geri Yükle)</span>
                                         </button>
                                         <button class="button button--secondary" type="button" data-action="export-csv">
-                                            <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=6#hi-file-export"></use></svg
+                                            <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=7#hi-csv-02"></use></svg
                                             ><span class="button-label">CSV Dışa Aktar</span>
+                                        </button>
+                                        <button class="button button--secondary" type="button" data-action="export-pdf">
+                                            <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=7#hi-pdf-02"></use></svg
+                                            ><span class="button-label">PDF Dışa Aktar</span>
                                         </button>
                                         <input
                                             class="settings-data-file"
@@ -1152,6 +1157,10 @@
                                         İçe aktarma ve sıfırlama öncesinde mevcut veriler otomatik olarak yedeklenir.
                                     </p>
                                     <div class="settings-data-buttons">
+                                        <button class="button button--secondary settings-pdf-mobile" type="button" data-action="export-pdf">
+                                            <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=7#hi-pdf-02"></use></svg
+                                            ><span class="button-label">PDF Dışa Aktar</span>
+                                        </button>
                                         <button class="button button--danger" type="button" data-action="reset-data">
                                             <svg class="button-icon icon" aria-hidden="true"><use href="assets/icons/sprite.svg?v=6#hi-refresh"></use></svg
                                             ><span class="button-label">Verileri Sıfırla</span>
@@ -1176,6 +1185,30 @@
                 <div class="confirm-dialog-actions">
                     <button class="button button--secondary" type="submit" value="cancel"><span class="button-label">Vazgeç</span></button>
                     <button class="button button--danger" type="submit" value="confirm"><span class="button-label">Sil</span></button>
+                </div>
+            </form>
+        </dialog>
+
+        <dialog class="pdf-dialog" aria-labelledby="pdf-dialog-title">
+            <form class="confirm-dialog-form" method="dialog">
+                <h2 class="confirm-dialog-title" id="pdf-dialog-title">PDF raporu</h2>
+                <p class="confirm-dialog-message">Rapora dahil edilecek tarih aralığını seç.</p>
+                <div class="segmented" data-segmented="pdf" role="group" aria-label="Rapor tarih aralığı">
+                    <button class="segmented-button" type="button" data-value="7d">Son 7 gün</button>
+                    <button class="segmented-button" type="button" data-value="30d">Son 1 ay</button>
+                    <button class="segmented-button" type="button" data-value="3m">Son 3 ay</button>
+                    <button class="segmented-button" type="button" data-value="6m">Son 6 ay</button>
+                    <button class="segmented-button" type="button" data-value="custom">Özel</button>
+                </div>
+                <div class="pdf-dialog-custom" data-pdf-custom hidden>
+                    <input class="date-picker-input" type="date" data-pdf-start aria-label="Başlangıç tarihi" />
+                    <span>–</span>
+                    <input class="date-picker-input" type="date" data-pdf-end aria-label="Bitiş tarihi" />
+                </div>
+                <p class="pdf-dialog-error" data-pdf-error role="alert" hidden></p>
+                <div class="confirm-dialog-actions">
+                    <button class="button button--secondary" type="submit" value="cancel"><span class="button-label">Vazgeç</span></button>
+                    <button class="button button--primary" type="button" data-action="pdf-create"><span class="button-label">PDF Oluştur</span></button>
                 </div>
             </form>
         </dialog>
@@ -1333,7 +1366,7 @@
         <script src="assets/js/update.js?v=13"></script>
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
         <script src="assets/js/config.js?v=3"></script>
-        <script src="assets/js/auth.js?v=109"></script>
+        <script src="assets/js/auth.js?v=110"></script>
         <script src="assets/js/sidebar.js?v=3"></script>
     </body>
 </html>

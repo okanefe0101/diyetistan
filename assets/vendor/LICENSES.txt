@@ -1,0 +1,2 @@
+jspdf.umd.min.js  : jsPDF, MIT License (https://github.com/parallax/jsPDF)
+pdf-fonts.js      : Plus Jakarta Sans, SIL Open Font License 1.1 (alt küme)
