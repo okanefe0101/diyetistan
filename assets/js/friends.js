@@ -21,7 +21,7 @@
    parametresi yoktur) ve pencere açılınca otomatik yüklenir. Karşı tarafın iznini istemci bilmez; sunucu "not_shared" döner ve mesaj hangi tarafın
    kapalı olduğunu belli etmez. RPC'ler yoksa/hatalıysa yeni anahtarlar ve düğme görünmez.
    Su ve kahve (build 106): "yemek" açıksa öğünlerin altında "Su ve kahve" kartı (water_ml litre, coffee_large/coffee_small bardak);
-   kahve+süt kcal'ı (drink_calories) yalnızca "kalori" de açıksa yazılır. Su ve kahve hiç yoksa tek satırlık "Girilmemiş" kartı, yalnız su yoksa su satırında "Girilmemiş" (build 107). Yeni anahtar/SQL yok; metinler textContent ile basılır.
+   kahve+süt kcal'ı (drink_calories) yalnızca "kalori" de açıksa yazılır. Su ve kahve hiç yoksa: gün tamamen boşsa kart yok, en az bir yemek girilmişse tek satırlık "Girilmemiş" kartı; yalnız su yoksa su satırında "Girilmemiş" (build 107-108). Yeni anahtar/SQL yok; metinler textContent ile basılır.
 ========================================================================== */
 (function (global) {
     "use strict";
@@ -706,7 +706,7 @@
     }
 
     // Su ve kahve kartı (build 106). Alan yoksa (eski RPC) ya da su/kahve verisi hiç yoksa null döner.
-    function drinksSection(r, showCal) {
+    function drinksSection(r, showCal, hasFood) {
         var hasWater = isNum(r.water_ml);
         var large = isNum(r.coffee_large) && r.coffee_large > 0 ? r.coffee_large : 0;
         var small = isNum(r.coffee_small) && r.coffee_small > 0 ? r.coffee_small : 0;
@@ -716,7 +716,11 @@
         var sec = el("section", "today-section");
         var water = hasWater ? Math.max(0, r.water_ml) : 0;
         // Su ve kahve hiç girilmemişse boş öğünle aynı görünüm: tek satırlık kesik çizgili kart ("Girilmemiş").
+        // Gün hiç girdi içermiyorsa (gerçek yemek yok) kart çizilmez; yalnızca "Bugün henüz yemek girilmemiş." görünür.
         if (!(water > 0) && !large && !small) {
+            if (!hasFood) {
+                return null;
+            }
             var none = el("div", "today-meal today-meal--empty");
             var nh = el("div", "today-meal-head");
             nh.appendChild(el("span", "today-meal-title", "Su ve kahve"));
@@ -786,11 +790,17 @@
                 ["Ara öğünler", "Ara öğün", list(r.snacks)],
             ];
             var any = false;
+            var hasFood = false;
             groups.forEach(function (g) {
                 if (!g[2].length) {
                     return;
                 }
                 any = true;
+                g[2].forEach(function (m) {
+                    if (list(m && m.foods).length) {
+                        hasFood = true;
+                    }
+                });
                 var sec = el("section", "today-section");
                 sec.appendChild(el("h3", "today-heading", g[0]));
                 g[2].forEach(function (m, i) {
@@ -816,7 +826,7 @@
             if (!any) {
                 todayBodyEl.appendChild(el("p", "card-note today-note", "Bugün henüz yemek girilmemiş."));
             }
-            var drinks = drinksSection(r, showCal);
+            var drinks = drinksSection(r, showCal, hasFood);
             if (drinks) {
                 todayBodyEl.appendChild(drinks);
             }
