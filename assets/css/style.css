@@ -6963,6 +6963,37 @@ p.card-note.goal-expired[data-bind] {
         }
     }
 
+    /* Su ve kahve kartı (build 106): .today-meal çerçevesini kullanır; tema renkleri değişkenlerden gelir. */
+    & .today-drinks {
+        gap: var(--space-8);
+    }
+
+    & .today-drink {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 4px var(--space-12);
+    }
+
+    & .today-drink-label {
+        font-size: var(--font-size-14);
+        font-weight: var(--font-weight-semibold);
+    }
+
+    & .today-drink-value {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: flex-end;
+        gap: 4px var(--space-8);
+        min-width: 0;
+        margin-left: auto;
+        font-size: var(--font-size-14);
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+    }
+
     & .friend-today {
         display: flex;
         flex-direction: column;

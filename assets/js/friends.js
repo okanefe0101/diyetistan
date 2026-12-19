@@ -20,6 +20,8 @@
    yeni sorgu yok) her zaman görünür; "Çıkar" düğmesi satırda değil bu pencerededir (onay penceresi aynı); altındaki "Bugün" bölümü yalnızca bugünün kaydını sunucudan ister (tarih
    parametresi yoktur) ve pencere açılınca otomatik yüklenir. Karşı tarafın iznini istemci bilmez; sunucu "not_shared" döner ve mesaj hangi tarafın
    kapalı olduğunu belli etmez. RPC'ler yoksa/hatalıysa yeni anahtarlar ve düğme görünmez.
+   Su ve kahve (build 106): "yemek" açıksa öğünlerin altında "Su ve kahve" kartı (water_ml litre, coffee_large/coffee_small bardak);
+   kahve+süt kcal'ı (drink_calories) yalnızca "kalori" de açıksa yazılır. Yeni anahtar/SQL yok; metinler textContent ile basılır.
 ========================================================================== */
 (function (global) {
     "use strict";
@@ -485,10 +487,10 @@
                 el(
                     "p",
                     "card-note",
-                    "Çevrimiçi durumun varsayılan olarak kimseye gösterilmez. Açarsan tüm arkadaşların görebilir. Karşılıklıdır: durumunu paylaşmayan, arkadaşlarının durumunu da göremez."
+                    "Çevrimiçi durumun varsayılan olarak kapalıdır. Açarsan arkadaşların çevrimiçi olup olmadığını görür. Karşılıklıdır: durumunu paylaşmayan, arkadaşlarının durumunu da göremez."
                 )
             );
-            var sw = makeSwitch("Çevrimiçi durumumu paylaş");
+            var sw = makeSwitch("Çevrimiçi durum");
             sw.input.checked = presence.master;
             sw.input.disabled = shareBusy;
             sw.input.addEventListener("change", function () {
@@ -517,15 +519,15 @@
                 el(
                     "p",
                     "card-note",
-                    "Bugünkü yemekleri ve kaloriyi paylaşmak için iki anahtar vardır; ikisi de varsayılan olarak kapalıdır. Karşılıklıdır: ikiniz de açıksa görünür. Yalnızca bugünün kaydı paylaşılır, geçmiş günler asla."
+                    "Beslenme ve kalori için iki ayrı anahtar vardır; ikisi de varsayılan olarak kapalıdır. Karşılıklıdır: ikiniz de açıksa görünür. Yalnızca bugünün kaydı paylaşılır, geçmiş günler asla."
                 )
             );
-            box.appendChild(todaySwitch("Bugünkü yemeklerimi paylaş", "meals", "Açarsan, ikiniz de açıksa, arkadaşların yalnızca bugünkü yemeklerini (ara öğünler dahil) görür."));
+            box.appendChild(todaySwitch("Günlük beslenme", "meals", "Açarsan arkadaşların bugünkü öğünlerini, su ve kahve miktarını görür."));
             box.appendChild(
                 todaySwitch(
-                    "Bugünkü kalorilerimi paylaş",
+                    "Günlük kalori",
                     "calories",
-                    "Açarsan, ikiniz de açıksa, arkadaşların günlük toplam kalorini görür. Yemeklerini de paylaşıyorsan öğün başına kaloriyi de görür."
+                    "Açarsan arkadaşların günlük toplam kaloriyi görür. Beslenmeyi de paylaşıyorsan öğün başına kaloriyi de görür."
                 )
             );
             privacyBodyEl.appendChild(box);
@@ -606,8 +608,8 @@
                 shareSet = next;
                 toast(
                     key === "meals"
-                        ? on ? "Bugünkü yemeklerin paylaşıma açıldı." : "Bugünkü yemeklerin paylaşılmıyor."
-                        : on ? "Bugünkü kalorin paylaşıma açıldı." : "Bugünkü kalorin paylaşılmıyor.",
+                        ? on ? "Günlük beslenme paylaşıma açıldı." : "Günlük beslenme paylaşılmıyor."
+                        : on ? "Günlük kalori paylaşıma açıldı." : "Günlük kalori paylaşılmıyor.",
                     "success"
                 );
                 draw();
@@ -699,6 +701,48 @@
         return ul;
     }
 
+    function fmtNum(n, max) {
+        return Number(n).toLocaleString("tr-TR", { maximumFractionDigits: max });
+    }
+
+    // Su ve kahve kartı (build 106). Alan yoksa (eski RPC) ya da su/kahve verisi hiç yoksa null döner.
+    function drinksSection(r, showCal) {
+        var hasWater = isNum(r.water_ml);
+        var large = isNum(r.coffee_large) && r.coffee_large > 0 ? r.coffee_large : 0;
+        var small = isNum(r.coffee_small) && r.coffee_small > 0 ? r.coffee_small : 0;
+        if (!hasWater && !large && !small) {
+            return null;
+        }
+        var sec = el("section", "today-section");
+        sec.appendChild(el("h3", "today-heading", "Su ve kahve"));
+        var box = el("div", "today-meal today-drinks");
+        if (hasWater) {
+            var w = el("div", "today-drink");
+            w.appendChild(el("span", "today-drink-label", "Su"));
+            w.appendChild(el("span", "today-drink-value", fmtNum(Math.max(0, r.water_ml) / 1000, 2) + " L"));
+            box.appendChild(w);
+        }
+        if (large || small) {
+            var parts = [];
+            if (large) {
+                parts.push(fmtNum(large, 2) + " bardak");
+            }
+            if (small) {
+                parts.push(fmtNum(small, 2) + " küçük bardak");
+            }
+            var c = el("div", "today-drink");
+            c.appendChild(el("span", "today-drink-label", "Kahve"));
+            var val = el("span", "today-drink-value", parts.join(" + "));
+            if (showCal && isNum(r.drink_calories)) {
+                val.appendChild(el("span", "today-kcal", fmtKcal(r.drink_calories)));
+            }
+            c.appendChild(val);
+            box.appendChild(c);
+        }
+        sec.appendChild(box);
+        return sec;
+    }
+
     function renderToday(r) {
         if (!r) {
             todayNote("Yüklenemedi. Lütfen tekrar dene.");
@@ -756,6 +800,10 @@
             });
             if (!any) {
                 todayBodyEl.appendChild(el("p", "card-note today-note", "Bugün henüz yemek girilmemiş."));
+            }
+            var drinks = drinksSection(r, showCal);
+            if (drinks) {
+                todayBodyEl.appendChild(drinks);
             }
         }
         if (showCal) {
@@ -1032,6 +1080,7 @@
         field.appendChild(el("span", "field-label", "Kullanıcı adı"));
         inputEl = el("input", "field-input");
         inputEl.type = "text";
+        inputEl.placeholder = "Tam kullanıcı adını girin";
         inputEl.maxLength = MAX_NAME;
         inputEl.autocomplete = "off";
         inputEl.setAttribute("autocapitalize", "none");
