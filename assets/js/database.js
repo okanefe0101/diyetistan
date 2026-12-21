@@ -5836,7 +5836,7 @@
         },
         {
             id: "f652",
-            name: "Piliç Topkapı",
+            name: "Piliç topkapı",
             unit: "g",
             amount: 100,
             calories: 161,
