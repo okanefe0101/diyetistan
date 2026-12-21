@@ -10232,7 +10232,7 @@
         },
         {
             id: "f885",
-            name: "Doyuyo! Ranch",
+            name: "Doyuyo! Ranch Sos",
             unit: "g",
             amount: 100,
             calories: 380,
