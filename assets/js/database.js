@@ -655,7 +655,7 @@
         },
         {
             id: "f509",
-            name: "Dana macar salam",
+            name: "Macar salam (dana)",
             unit: "adet",
             amount: 1,
             calories: 20,
