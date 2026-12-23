@@ -12538,7 +12538,7 @@
         },
         {
             id: "f1101",
-            name: "Protein Ocean High Protein Bar Tiramisu Aromalı",
+            name: "Protein Ocn High Protein Bar Tiramisu Aromalı",
             unit: "g",
             amount: 50,
             calories: 191,
@@ -12550,7 +12550,7 @@
         },
         {
             id: "f1102",
-            name: "Protein Ocean High Protein Bar Çikolata Aromalı",
+            name: "Protein Ocn High Protein Bar Çikolata Aromalı",
             unit: "g",
             amount: 50,
             calories: 191,
@@ -12562,7 +12562,7 @@
         },
         {
             id: "f1103",
-            name: "Protein Ocean High Protein Bar Birthday Cake Aromalı",
+            name: "Protein Ocn High Protein Bar Birthday Cake Aromalı",
             unit: "g",
             amount: 50,
             calories: 189,
@@ -12574,7 +12574,7 @@
         },
         {
             id: "f1104",
-            name: "Protein Ocean High Protein Bar Coconut Aromalı",
+            name: "Protein Ocn High Protein Bar Coconut Aromalı",
             unit: "g",
             amount: 50,
             calories: 193,
@@ -12586,7 +12586,7 @@
         },
         {
             id: "f1105",
-            name: "Protein Ocean High Protein Bar Chocolate & Hazelnut Aromalı",
+            name: "Protein Ocn High Protein Bar Chocolate & Hazelnut Aromalı",
             unit: "g",
             amount: 50,
             calories: 201,
@@ -12598,7 +12598,7 @@
         },
         {
             id: "f1106",
-            name: "Protein Ocean High Protein Bar Strawberry Cheesecake Aromalı",
+            name: "Protein Ocn High Protein Bar Strawberry Cheesecake Aromalı",
             unit: "g",
             amount: 50,
             calories: 194,
@@ -12610,7 +12610,7 @@
         },
         {
             id: "f1107",
-            name: "Protein Ocean High Protein Bar Cookie & Cream Aromalı",
+            name: "Protein Ocn High Protein Bar Cookie & Cream Aromalı",
             unit: "g",
             amount: 50,
             calories: 186,
